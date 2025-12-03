@@ -4,10 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.example.moveup.presentation.auth.LoginScreen
+import com.example.moveup.presentation.auth.OtpVerificationScreen
+import com.example.moveup.presentation.auth.SignUpScreen
+import com.example.moveup.presentation.auth.SuccessScreen
 import com.example.moveup.presentation.home.HomeScreen
 import com.example.moveup.presentation.onboarding.OnboardingScreen
 import com.example.moveup.presentation.role_selection.RoleSelectionScreen
 import com.example.moveup.presentation.splash.SplashScreen
+import com.example.moveup.presentation.sport_selection.PickSportScreen
 import com.example.moveup.presentation.users.UsersScreen
 
 @Composable
@@ -42,8 +47,76 @@ fun NavGraph(
         composable(route = Screen.RoleSelection.route) {
             RoleSelectionScreen(
                 onNavigateToHome = {
-                    navController.navigate(Screen.Home.route) {
+                    navController.navigate(Screen.Login.route) {
                         popUpTo(Screen.RoleSelection.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.Login.route) {
+            LoginScreen(
+                onNavigateToSignUp = {
+                    navController.navigate(Screen.SignUp.route)
+                },
+                onNavigateAsGuest = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                },
+                onSignIn = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.SignUp.route) {
+            SignUpScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onNavigateToNext = { email ->
+                    navController.navigate(Screen.OtpVerification.createRoute(email))
+                }
+            )
+        }
+
+        composable(route = Screen.OtpVerification.route) { backStackEntry ->
+            val email = backStackEntry.arguments?.getString("email") ?: ""
+            OtpVerificationScreen(
+                email = email,
+                onNavigateNext = {
+                    navController.navigate(Screen.AuthSuccess.route) {
+                        popUpTo(Screen.SignUp.route) { inclusive = true }
+                    }
+                },
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(route = Screen.AuthSuccess.route) {
+            SuccessScreen(
+                onNavigateNext = {
+                    navController.navigate(Screen.PickSport.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.PickSport.route) {
+            PickSportScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onNavigateNext = { sportId ->
+                    // You might want to save the sportId here or pass it to Home
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.PickSport.route) { inclusive = true }
                     }
                 }
             )

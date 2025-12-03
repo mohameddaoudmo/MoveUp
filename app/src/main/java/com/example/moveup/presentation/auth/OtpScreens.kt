@@ -1,0 +1,349 @@
+package com.example.moveup.presentation.auth
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.google.accompanist.systemuicontroller.rememberSystemUiController
+
+// --- SCREEN 1: EMAIL INPUT ---
+@Composable
+fun EmailInputScreen(onNavigateNext: (String) -> Unit, onBack: () -> Unit) {
+    var email by remember { mutableStateOf("") }
+    val isValid = email.isNotEmpty() // Add real regex validation if needed
+
+    // Force status bar to be transparent with dark icons
+    val systemUiController = rememberSystemUiController()
+    val useDarkIcons = true
+
+    SideEffect {
+        systemUiController.setSystemBarsColor(
+            color = Color.White,
+            darkIcons = useDarkIcons
+        )
+    }
+
+    Scaffold(
+        modifier = Modifier.background(Color.White).systemBarsPadding(),
+        containerColor = Color(0xFFF9F9F9),
+        topBar = { SimpleTopBar(onBack) }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .padding(24.dp)
+                .fillMaxSize()
+        ) {
+            Text("OTP Verification", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                "Enter email address to send one time\nPassword",
+                color = Color.Gray,
+                fontSize = 16.sp
+            )
+            
+            Spacer(modifier = Modifier.height(32.dp))
+            
+            // Label outside
+            Text("E-mail Address", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+            
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it },
+                placeholder = { Text("Enter your email", color = Color.Gray.copy(0.5f)) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    focusedBorderColor = Color(0xFF007AFF),
+                    unfocusedBorderColor = Color.LightGray.copy(0.5f)
+                ),
+                singleLine = true
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+            
+            // Continue Button
+            BlueButton(text = "Continue", enabled = isValid) {
+                onNavigateNext(email)
+            }
+        }
+    }
+}
+
+// --- SCREEN 2: OTP VERIFICATION CODE ---
+@Composable
+fun OtpVerificationScreen(email: String, onNavigateNext: () -> Unit, onBack: () -> Unit) {
+    // State for 4 digits
+    val otpValues = remember { mutableStateListOf("", "", "", "") }
+    val focusRequesters = remember { List(4) { FocusRequester() } }
+    
+    // Check if all filled to enable button
+    val isFull = otpValues.all { it.isNotEmpty() }
+
+    // Force status bar to be transparent with dark icons
+    val systemUiController = rememberSystemUiController()
+    val useDarkIcons = true
+
+    SideEffect {
+        systemUiController.setSystemBarsColor(
+            color = Color.White,
+            darkIcons = useDarkIcons
+        )
+    }
+
+    // Auto-focus first field
+    LaunchedEffect(Unit) {
+        focusRequesters[0].requestFocus()
+    }
+
+    Scaffold(
+        modifier = Modifier.background(Color.White).systemBarsPadding(),
+        containerColor = Color(0xFFF9F9F9),
+        topBar = { SimpleTopBar(onBack) }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .padding(24.dp)
+                .fillMaxSize()
+        ) {
+            Text("Verification Code", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                "We have sent the verification code to your\nemail address",
+                color = Color.Gray,
+                fontSize = 16.sp
+            )
+
+            Spacer(modifier = Modifier.height(40.dp))
+
+            // OTP BOXES ROW
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                repeat(4) { index ->
+                    OtpDigitBox(
+                        value = otpValues[index],
+                        focusRequester = focusRequesters[index],
+                        onValueChange = { newValue ->
+                            if (newValue.length <= 1) {
+                                otpValues[index] = newValue
+                                // Logic to move focus forward
+                                if (newValue.isNotEmpty() && index < 3) {
+                                    focusRequesters[index + 1].requestFocus()
+                                }
+                                // If filled last digit, hide keyboard or trigger action
+                                if (index == 3 && newValue.isNotEmpty()) {
+                                    // optional: onNavigateNext()
+                                }
+                            }
+                        },
+                        onBackspace = {
+                            // Logic to move focus backward
+                            if (otpValues[index].isEmpty() && index > 0) {
+                                focusRequesters[index - 1].requestFocus()
+                            }
+                        }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            BlueButton(text = "Confirm", enabled = isFull) {
+                onNavigateNext()
+            }
+        }
+    }
+}
+
+// --- SCREEN 3: SUCCESS ---
+@Composable
+fun SuccessScreen(onNavigateNext: () -> Unit) {
+    // Force status bar to be transparent with dark icons
+    val systemUiController = rememberSystemUiController()
+    val useDarkIcons = true
+
+    SideEffect {
+        systemUiController.setSystemBarsColor(
+            color = Color.White,
+            darkIcons = useDarkIcons
+        )
+    }
+
+    Scaffold(
+        modifier = Modifier.background(Color.White).systemBarsPadding(),
+        containerColor = Color(0xFFF9F9F9),
+        // topBar = { SimpleTopBar(onBack) } // No back button on success usually, or it goes back to start
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .padding(24.dp)
+                .fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Green Circle Icon
+            Box(
+                modifier = Modifier
+                    .size(100.dp)
+                    .background(Color(0xFFE8F5E9), CircleShape) // Light green background
+                    .border(2.dp, Color(0xFF4CD964), CircleShape), // Dark green border
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = "Success",
+                    tint = Color(0xFF4CD964),
+                    modifier = Modifier.size(48.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text("Success!", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                "Congratulations! You have been\nsuccessfully authenticated",
+                color = Color.Gray,
+                fontSize = 16.sp,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            BlueButton(text = "Continue", enabled = true) {
+                onNavigateNext()
+            }
+        }
+    }
+}
+
+// --- REUSABLE COMPONENTS ---
+
+@Composable
+fun OtpDigitBox(
+    value: String,
+    focusRequester: FocusRequester,
+    onValueChange: (String) -> Unit,
+    onBackspace: () -> Unit
+) {
+    // Colors
+    val blueColor = Color(0xFF007AFF)
+    val grayColor = Color.LightGray.copy(alpha = 0.5f)
+    
+    var isFocused by remember { mutableStateOf(false) }
+
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier
+            .size(70.dp) // Square size
+            .focusRequester(focusRequester)
+            .onFocusChanged { isFocused = it.isFocused }
+            .onKeyEvent { event ->
+                // Detect Backspace to move focus back
+                if (event.key == Key.Backspace) {
+                    onBackspace()
+                    false
+                } else {
+                    false
+                }
+            },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        decorationBox = { innerTextField ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.White, RoundedCornerShape(16.dp))
+                    .border(
+                        width = 1.5.dp,
+                        color = if (isFocused || value.isNotEmpty()) blueColor else grayColor,
+                        shape = RoundedCornerShape(16.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (value.isNotEmpty()) {
+                    Text(
+                        text = value,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                }
+            }
+        },
+        // We use cursor color Transparent to hide the blinking cursor inside the box
+        cursorBrush = SolidColor(Color.Transparent), 
+        textStyle = TextStyle(color = Color.Transparent) // Hide actual text input, we show custom Text
+    )
+}
+
+@Composable
+fun BlueButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color(0xFF007AFF),
+            disabledContainerColor = Color(0xFF007AFF).copy(alpha = 0.5f), // Dimmed blue
+            contentColor = Color.White
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+    ) {
+        Text(text = text, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+    }
+}
+
+@Composable
+fun SimpleTopBar(onBack: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                tint = Color.Black
+            )
+        }
+    }
+}

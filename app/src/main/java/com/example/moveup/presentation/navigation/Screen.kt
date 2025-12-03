@@ -4,6 +4,13 @@ sealed class Screen(val route: String) {
     data object Splash : Screen("splash_screen")
     data object Onboarding : Screen("onboarding_screen")
     data object RoleSelection : Screen("role_selection_screen")
+    data object Login : Screen("login_screen")
+    data object SignUp : Screen("sign_up_screen")
+    data object OtpVerification : Screen("otp_verification_screen/{email}") {
+        fun createRoute(email: String) = "otp_verification_screen/$email"
+    }
+    data object AuthSuccess : Screen("auth_success_screen")
+    data object PickSport : Screen("pick_sport_screen")
     data object Home : Screen("home_screen")
     data object Users : Screen("users_screen")
     data object UserDetail : Screen("user_detail_screen/{userId}") {

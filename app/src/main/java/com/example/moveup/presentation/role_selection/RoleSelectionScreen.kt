@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -96,10 +97,9 @@ fun RoleSelectionScreen(
                     color = Color.Black
                 )
                 // Decorative Star to the left
-                Icon(
-                    painter = painterResource(R.drawable.group_5),
-                    contentDescription = null,
-                    tint = Color.White, // Light greyish blue
+                Image(
+                    painter = painterResource(R.drawable.group_6__1_),
+                    contentDescription = null,// Light greyish blue
                     modifier = Modifier
                         .offset(x = (-140).dp) // Move star to left
                         .size(32.dp)
@@ -186,9 +186,11 @@ fun PlayerCard(
 
 
             // Decorative star inside card
-            Image(
-                painter = painterResource(R.drawable.group_6__1_),
+            Icon(
+                painter = painterResource(R.drawable.group_5),
                 contentDescription = null,
+                tint = Color.White, // Light greyish blue
+
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .padding(bottom = 40.dp, end = 20.dp) // Adjusted position
