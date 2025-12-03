@@ -1,0 +1,92 @@
+package com.example.moveup.data.repository
+
+import com.example.moveup.core.util.Resource
+import com.example.moveup.data.local.dao.UserDao
+import com.example.moveup.data.local.entity.toDomain
+import com.example.moveup.data.local.entity.toEntity
+import com.example.moveup.data.remote.api.ApiService
+import com.example.moveup.data.remote.dto.toDomain
+import com.example.moveup.domain.model.User
+import com.example.moveup.domain.repository.UserRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import retrofit2.HttpException
+import java.io.IOException
+import javax.inject.Inject
+
+class UserRepositoryImpl @Inject constructor(
+    private val api: ApiService,
+    private val dao: UserDao
+) : UserRepository {
+
+    override suspend fun getUsers(): Flow<Resource<List<User>>> = flow {
+        emit(Resource.Loading())
+        
+        // First, emit cached data
+        val localUsers = dao.getAllUsers()
+        localUsers.collect { entities ->
+            emit(Resource.Loading(data = entities.map { it.toDomain() }))
+        }
+        
+        // Then fetch from remote
+        try {
+            val remoteUsers = api.getUsers()
+            val users = remoteUsers.map { it.toDomain() }
+            
+            // Update local cache
+            dao.deleteAllUsers()
+            dao.insertUsers(users.map { it.toEntity() })
+            
+            emit(Resource.Success(users))
+        } catch (e: HttpException) {
+            emit(Resource.Error(
+                message = "Oops, something went wrong!",
+                data = null
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
+    override suspend fun getUserById(id: Int): Flow<Resource<User>> = flow {
+        emit(Resource.Loading())
+        
+        // First, try to get from local
+        val localUser = dao.getUserById(id)
+        if (localUser != null) {
+            emit(Resource.Loading(data = localUser.toDomain()))
+        }
+        
+        // Then fetch from remote
+        try {
+            val remoteUser = api.getUserById(id)
+            val user = remoteUser.toDomain()
+            
+            // Update local cache
+            dao.insertUser(user.toEntity())
+            
+            emit(Resource.Success(user))
+        } catch (e: HttpException) {
+            emit(Resource.Error(
+                message = "Oops, something went wrong!",
+                data = localUser?.toDomain()
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = localUser?.toDomain()
+            ))
+        }
+    }
+
+    override suspend fun insertUser(user: User) {
+        dao.insertUser(user.toEntity())
+    }
+
+    override suspend fun deleteUser(user: User) {
+        dao.deleteUser(user.toEntity())
+    }
+}
