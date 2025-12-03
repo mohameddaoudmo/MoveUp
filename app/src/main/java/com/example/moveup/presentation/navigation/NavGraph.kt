@@ -6,6 +6,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.moveup.presentation.home.HomeScreen
 import com.example.moveup.presentation.onboarding.OnboardingScreen
+import com.example.moveup.presentation.role_selection.RoleSelectionScreen
 import com.example.moveup.presentation.splash.SplashScreen
 import com.example.moveup.presentation.users.UsersScreen
 
@@ -31,8 +32,18 @@ fun NavGraph(
         composable(route = Screen.Onboarding.route) {
             OnboardingScreen(
                 onNavigateToHome = {
-                    navController.navigate(Screen.Home.route) {
+                    navController.navigate(Screen.RoleSelection.route) {
                         popUpTo(Screen.Onboarding.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.RoleSelection.route) {
+            RoleSelectionScreen(
+                onNavigateToHome = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.RoleSelection.route) { inclusive = true }
                     }
                 }
             )
