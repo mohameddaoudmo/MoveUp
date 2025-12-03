@@ -35,20 +35,32 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.moveup.data.local.UserPreferencesManager
 // 1. Data Model for a Sport Option
 data class SportOption(
     val id: String,
     val title: String,
     val subtitle: String,
-    val emoji: String // Using Emoji for demo, replace with R.drawable.image_id
-)
+    val emoji: String )
+
+
+
 
 @Composable
 fun PickSportScreen(
     onBackClick: () -> Unit,
-    onNavigateNext: (String) -> Unit
+    onNavigateNext: (String, String?) -> Unit, // Changed to accept sportId and role
+    pickSportViewModel: PickSportViewModel = hiltViewModel()
 ) {
+    // Observe selected role
+    val selectedRole by pickSportViewModel.selectedSport.collectAsState()
+    
+    // We need to get the role from UserPreferencesManager
+    // Let's create a simple way to access it
+    val viewModel: com.example.moveup.presentation.auth.LoginViewModel = hiltViewModel()
+    val userRole by viewModel.selectedRole.collectAsState()
+    
     // State to control whether loading is complete
     var isLoadingComplete by remember { mutableStateOf(false) }
 
@@ -58,7 +70,10 @@ fun PickSportScreen(
     } else {
         SportSelectionContent(
             onBackClick = onBackClick,
-            onNavigateNext = onNavigateNext
+            onNavigateNext = { sportId ->
+                pickSportViewModel.selectSport(sportId) // Save sport
+                onNavigateNext(sportId, userRole) // Pass both sportId and role
+            }
         )
     }
 }
@@ -450,5 +465,5 @@ fun SportItemCard(
 @Preview(showBackground = true)
 @Composable
 fun PickSportPreview() {
-    PickSportScreen(onBackClick = {}, onNavigateNext = {})
+//    PickSportScreen(onBackClick = {}, onNavigateNext = {})
 }

@@ -1,4 +1,5 @@
 package com.example.moveup.presentation.auth
+import androidx.hilt.navigation.compose.hiltViewModel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -104,7 +105,7 @@ fun OtpVerificationScreen(email: String, onNavigateNext: () -> Unit, onBack: () 
     // State for 4 digits
     val otpValues = remember { mutableStateListOf("", "", "", "") }
     val focusRequesters = remember { List(4) { FocusRequester() } }
-    
+
     // Check if all filled to enable button
     val isFull = otpValues.all { it.isNotEmpty() }
 
@@ -186,9 +187,16 @@ fun OtpVerificationScreen(email: String, onNavigateNext: () -> Unit, onBack: () 
     }
 }
 
+
 // --- SCREEN 3: SUCCESS ---
 @Composable
-fun SuccessScreen(onNavigateNext: () -> Unit) {
+fun SuccessScreen(
+    onNavigateNext: (String?) -> Unit, // Changed to accept role
+    viewModel: LoginViewModel = hiltViewModel()
+) {
+    // Observe selected role
+    val selectedRole by viewModel.selectedRole.collectAsState()
+    
     // Force status bar to be transparent with dark icons
     val systemUiController = rememberSystemUiController()
     val useDarkIcons = true
@@ -246,7 +254,7 @@ fun SuccessScreen(onNavigateNext: () -> Unit) {
             Spacer(modifier = Modifier.weight(1f))
 
             BlueButton(text = "Continue", enabled = true) {
-                onNavigateNext()
+                onNavigateNext(selectedRole) // Pass the role
             }
         }
     }

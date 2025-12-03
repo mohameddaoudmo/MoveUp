@@ -47,14 +47,9 @@ fun NavGraph(
 
         composable(route = Screen.RoleSelection.route) {
             RoleSelectionScreen(
-                onNavigateToHome = { selectedRole ->
-                    // Navigate based on selected role
-                    val destination = when (selectedRole) {
-                        "PLAYER" -> Screen.Login.route // Player goes to login then PlayerHome
-                        "MANAGER" -> Screen.Login.route // Manager goes to login (can create ManagerHome later)
-                        else -> Screen.Login.route
-                    }
-                    navController.navigate(destination) {
+                onNavigateToHome = { _ ->
+                    // Just navigate to Login, role is already saved in DataStore
+                    navController.navigate(Screen.Login.route) {
                         popUpTo(Screen.RoleSelection.route) { inclusive = true }
                     }
                 }
@@ -71,8 +66,14 @@ fun NavGraph(
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 },
-                onSignIn = {
-                    navController.navigate(Screen.Home.route) {
+                onSignIn = { role ->
+                    // Navigate based on saved role
+                    val destination = when (role) {
+                        "PLAYER" -> Screen.PlayerHome.route
+                        "MANAGER" -> Screen.Home.route // Or create ManagerHomeScreen later
+                        else -> Screen.Home.route // Default to Home if no role saved
+                    }
+                    navController.navigate(destination) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 }
@@ -107,8 +108,14 @@ fun NavGraph(
 
         composable(route = Screen.AuthSuccess.route) {
             SuccessScreen(
-                onNavigateNext = {
-                    navController.navigate(Screen.PickSport.route) {
+                onNavigateNext = { role ->
+                    // After signup success, navigate based on role
+                    val destination = when (role) {
+                        "PLAYER" -> Screen.PickSport.route // Player goes to pick sport then PlayerHome
+                        "MANAGER" -> Screen.PickSport.route // Manager also picks sport
+                        else -> Screen.PickSport.route 
+                    }
+                    navController.navigate(destination) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 }
@@ -120,9 +127,14 @@ fun NavGraph(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onNavigateNext = { sportId ->
-                    // You might want to save the sportId here or pass it to Home
-                    navController.navigate(Screen.Home.route) {
+                onNavigateNext = { sportId, role ->
+                    // Navigate based on role after sport selection
+                    val destination = when (role) {
+                        "PLAYER" -> Screen.PlayerHome.route
+                        "MANAGER" -> Screen.Home.route
+                        else -> Screen.Home.route
+                    }
+                    navController.navigate(destination) {
                         popUpTo(Screen.PickSport.route) { inclusive = true }
                     }
                 }

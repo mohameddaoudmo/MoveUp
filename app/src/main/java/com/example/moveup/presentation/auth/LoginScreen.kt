@@ -22,15 +22,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 
+import androidx.hilt.navigation.compose.hiltViewModel
+
 @Composable
 fun LoginScreen(
     onNavigateToSignUp: () -> Unit,
     onNavigateAsGuest: () -> Unit,
-    onSignIn: () -> Unit
+    onSignIn: (String?) -> Unit, // Changed to accept role
+    viewModel: LoginViewModel = hiltViewModel()
 ) {
     // 1. State Variables for Inputs
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    
+    // Observe selected role
+    val selectedRole by viewModel.selectedRole.collectAsState()
 
     // 2. Logic: Button is enabled only if both fields have text
     val isFormValid = email.isNotEmpty() && phone.isNotEmpty()
@@ -114,7 +120,7 @@ fun LoginScreen(
 
             // --- Sign In Button ---
             Button(
-                onClick = onSignIn,
+                onClick = { onSignIn(selectedRole) }, // Pass the role
                 enabled = isFormValid, // Disables button if fields are empty
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -230,6 +236,6 @@ fun LoginScreenPreview() {
     LoginScreen(
         onNavigateToSignUp = {},
         onNavigateAsGuest = {},
-        onSignIn = {}
+        onSignIn = { _ -> }
     )
 }

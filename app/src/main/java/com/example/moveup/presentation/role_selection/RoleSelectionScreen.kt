@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.moveup.R
 
 // 1. Define the Role Enum
@@ -33,10 +33,11 @@ enum class UserRole {
 
 @Composable
 fun RoleSelectionScreen(
-    onNavigateToHome: (String) -> Unit
+    onNavigateToHome: (String) -> Unit,
+    viewModel: RoleSelectionViewModel = hiltViewModel()
 ) {
-    // 2. State for Selection
-    var selectedRole by remember { mutableStateOf<UserRole?>(null) }
+    // 2. State for Selection - observe from ViewModel
+    val selectedRole by viewModel.selectedRole.collectAsState()
 
     val backgroundColor = Color(0xFFF9F9F9) // Off-white background
 
@@ -48,6 +49,7 @@ fun RoleSelectionScreen(
                 isEnabled = selectedRole != null,
                 onClick = {
                     selectedRole?.let { role ->
+                        // The role is already saved in ViewModel when selected
                         onNavigateToHome(role.name)
                     }
                 }
@@ -87,7 +89,7 @@ fun RoleSelectionScreen(
             // 4. Player Card
             PlayerCard(
                 isSelected = selectedRole == UserRole.PLAYER,
-                onClick = { selectedRole = UserRole.PLAYER }
+                onClick = { viewModel.selectRole(UserRole.PLAYER) }
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -103,9 +105,9 @@ fun RoleSelectionScreen(
                 // Decorative Star to the left
                 Image(
                     painter = painterResource(R.drawable.group_6__1_),
-                    contentDescription = null,// Light greyish blue
+                    contentDescription = null,
                     modifier = Modifier
-                        .offset(x = (-140).dp) // Move star to left
+                        .offset(x = (-140).dp)
                         .size(32.dp)
                 )
             }
@@ -115,7 +117,7 @@ fun RoleSelectionScreen(
             // 5. Manager Card
             ManagerCard(
                 isSelected = selectedRole == UserRole.MANAGER,
-                onClick = { selectedRole = UserRole.MANAGER }
+                onClick = { viewModel.selectRole(UserRole.MANAGER) }
             )
         }
     }
@@ -186,18 +188,14 @@ fun PlayerCard(
                 )
             }
 
-            // Checkmark Icon (Top Right)
-
-
             // Decorative star inside card
             Icon(
                 painter = painterResource(R.drawable.group_5),
                 contentDescription = null,
-                tint = Color.White, // Light greyish blue
-
+                tint = Color.White,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(bottom = 40.dp, end = 20.dp) // Adjusted position
+                    .padding(bottom = 40.dp, end = 20.dp)
                     .size(24.dp)
             )
         }
@@ -217,7 +215,8 @@ fun PlayerCard(
             Image(
                 painter = painterResource(R.drawable.bluecorrect),
                 contentDescription = "Selected",
-                modifier = Modifier.padding(top = 25.dp , end = 10.dp)
+                modifier = Modifier
+                    .padding(top = 25.dp, end = 10.dp)
                     .align(Alignment.TopEnd)
             )
         }
@@ -250,7 +249,7 @@ fun ManagerCard(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(170.dp)
-                .border(borderWidth, borderColor, RoundedCornerShape(32.dp)) // Rounder corners
+                .border(borderWidth, borderColor, RoundedCornerShape(32.dp))
                 .clip(RoundedCornerShape(32.dp))
                 .background(cardColor)
         ) {
@@ -258,7 +257,7 @@ fun ManagerCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(6.dp) // Inset from edge
+                    .padding(6.dp)
                     .border(2.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(26.dp))
             )
             // --------------------------------------
@@ -284,8 +283,6 @@ fun ManagerCard(
                     color = Color.White.copy(alpha = 0.9f)
                 )
             }
-
-
         }
 
         // The Image (Right Side)
@@ -304,7 +301,8 @@ fun ManagerCard(
             Image(
                 painter = painterResource(R.drawable.yellowcorrect),
                 contentDescription = "Selected",
-                modifier = Modifier.padding(top = 25.dp , end = 10.dp)
+                modifier = Modifier
+                    .padding(top = 25.dp, end = 10.dp)
                     .align(Alignment.TopEnd)
             )
         }
@@ -350,5 +348,5 @@ fun GetStartedButton(
 @Preview
 @Composable
 fun RoleSelectionPreview() {
-    RoleSelectionScreen(onNavigateToHome = {})
+    RoleSelectionScreen(onNavigateToHome = { _ -> })
 }
