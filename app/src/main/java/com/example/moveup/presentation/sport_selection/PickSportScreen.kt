@@ -1,6 +1,14 @@
 package com.example.moveup.presentation.sport_selection
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,16 +17,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 // 1. Data Model for a Sport Option
 data class SportOption(
@@ -33,8 +49,147 @@ fun PickSportScreen(
     onBackClick: () -> Unit,
     onNavigateNext: (String) -> Unit
 ) {
-    // 2. State: Tracks which sport is currently selected
-    // Defaulting to "Football" (index 0) to match screenshot
+    // State to control whether loading is complete
+    var isLoadingComplete by remember { mutableStateOf(false) }
+
+    // Show loader first, then sport selection
+    if (!isLoadingComplete) {
+        SportLoaderScreen(onLoadingComplete = { isLoadingComplete = true })
+    } else {
+        SportSelectionContent(
+            onBackClick = onBackClick,
+            onNavigateNext = onNavigateNext
+        )
+    }
+}
+
+@Composable
+fun SportLoaderScreen(onLoadingComplete: () -> Unit) {
+    // --- State Management ---
+    var targetProgress by remember { mutableFloatStateOf(0f) }
+
+    // Smoothly animate the float value for the Circle
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+        label = "progress"
+    )
+
+    // Smoothly animate the Integer value for the text (0 to 100)
+    val percentageCounter by animateIntAsState(
+        targetValue = (targetProgress * 100).toInt(),
+        animationSpec = tween(durationMillis = 1500),
+        label = "percentage"
+    )
+
+    // Determine the Text Title based on progress
+    val headerText = when {
+        percentageCounter < 50 -> "Analyzing Your\nSport Preferences..."
+        percentageCounter < 90 -> "Setting up your\nsport profile..."
+        else -> "We're getting things\nready for you"
+    }
+
+    // Colors
+    val backgroundColor = Color(0xFFF9F9F9)
+    val primaryBlue = Color(0xFF007AFF)
+
+    // --- Simulation Logic ---
+    LaunchedEffect(Unit) {
+        // Step 1: Start -> 50%
+        delay(500)
+        targetProgress = 0.5f
+        
+        // Step 2: Wait, then -> 90%
+        delay(1500)
+        targetProgress = 0.9f
+
+        // Step 3: Wait, then -> 100%
+        delay(1500)
+        targetProgress = 1f
+        
+        // Wait a bit then transition to sport selection
+        delay(800)
+        onLoadingComplete()
+    }
+
+    Scaffold(
+        containerColor = backgroundColor
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            
+            // 1. Header Text (Top)
+            Spacer(modifier = Modifier.height(40.dp))
+            Text(
+                text = headerText,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.Black,
+                textAlign = TextAlign.Center,
+                lineHeight = 36.sp,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // 2. Circular Loader (Center)
+            Spacer(modifier = Modifier.weight(1f))
+            
+            Box(contentAlignment = Alignment.Center) {
+                // The Custom Circular Progress Bar
+                CustomCircularProgress(
+                    progress = animatedProgress,
+                    size = 200.dp,
+                    color = primaryBlue,
+                    trackColor = Color.LightGray.copy(alpha = 0.4f),
+                    strokeWidth = 16.dp
+                )
+                
+                // The Percentage Text
+                Text(
+                    text = "$percentageCounter%",
+                    fontSize = 48.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color(0xFF424242)
+                )
+            }
+            
+            Spacer(modifier = Modifier.weight(1f))
+
+            // 3. Checklist Items (Bottom)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Item 1: Organizing Data
+                ChecklistItem(
+                    text = "Loading available sports...\nalmost there",
+                    isCompleted = percentageCounter >= 50,
+                    isActive = percentageCounter < 50
+                )
+
+                // Item 2: Analyzing Answers
+                ChecklistItem(
+                    text = "Preparing your personalized\nsport selection...",
+                    isCompleted = percentageCounter >= 100,
+                    isActive = percentageCounter in 50..99
+                )
+            }
+
+            Spacer(modifier = Modifier.height(80.dp))
+        }
+    }
+}
+
+@Composable
+fun SportSelectionContent(
+    onBackClick: () -> Unit,
+    onNavigateNext: (String) -> Unit
+) {
+    // State: Tracks which sport is currently selected
     var selectedSportId by remember { mutableStateOf("football") }
 
     val sports = listOf(
@@ -43,14 +198,14 @@ fun PickSportScreen(
         SportOption("tennis", "Tennis", "Precision, speed, and one-on-one competition", "🎾")
     )
 
-    // Colors from screenshot
+    // Colors
     val primaryBlue = Color(0xFF007AFF)
     val backgroundWhite = Color(0xFFF9F9F9)
 
     Scaffold(
+        modifier = Modifier.background(Color.White).systemBarsPadding(),
         containerColor = backgroundWhite,
         topBar = {
-            // Simple Back Icon
             IconButton(
                 onClick = onBackClick,
                 modifier = Modifier.padding(top = 16.dp, start = 8.dp)
@@ -64,7 +219,6 @@ fun PickSportScreen(
             }
         },
         bottomBar = {
-            // Sticky Bottom Button
             Button(
                 onClick = { onNavigateNext(selectedSportId) },
                 shape = RoundedCornerShape(12.dp),
@@ -125,21 +279,93 @@ fun PickSportScreen(
     }
 }
 
+// --- Custom Circular Progress ---
+@Composable
+fun CustomCircularProgress(
+    progress: Float,
+    size: Dp,
+    color: Color,
+    trackColor: Color,
+    strokeWidth: Dp
+) {
+    Canvas(modifier = Modifier.size(size)) {
+        val stroke = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round)
+        
+        // 1. Draw Track (Gray Circle)
+        drawCircle(
+            color = trackColor,
+            style = stroke
+        )
+
+        // 2. Draw Progress (Blue Arc)
+        drawArc(
+            color = color,
+            startAngle = -90f,
+            sweepAngle = 360 * progress,
+            useCenter = false,
+            style = stroke,
+            size = Size(size.toPx(), size.toPx()),
+            topLeft = Offset(0f, 0f)
+        )
+    }
+}
+
+// --- Checklist Item Component ---
+@Composable
+fun ChecklistItem(
+    text: String,
+    isCompleted: Boolean,
+    isActive: Boolean
+) {
+    val iconTint = when {
+        isCompleted -> Color(0xFF007AFF).copy(alpha = 0.3f)
+        isActive -> Color(0xFFFFC107)
+        else -> Color.LightGray
+    }
+
+    val textColor = if (isActive || isCompleted) Color(0xFF212121) else Color.Gray
+
+    Row(verticalAlignment = Alignment.Top) {
+        if (isCompleted) {
+             Icon(
+                 imageVector = Icons.Default.Check,
+                 contentDescription = null,
+                 tint = Color(0xFF007AFF),
+                 modifier = Modifier.size(24.dp)
+             )
+        } else {
+             Icon(
+                 imageVector = Icons.Default.Check,
+                 contentDescription = null,
+                 tint = iconTint,
+                 modifier = Modifier.size(24.dp)
+             )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Text(
+            text = text,
+            fontSize = 14.sp,
+            color = textColor,
+            fontWeight = if(isActive) FontWeight.SemiBold else FontWeight.Normal,
+            lineHeight = 20.sp
+        )
+    }
+}
+
 @Composable
 fun InfoBanner() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFFF0F0F0)) // Light Gray
+            .background(Color(0xFFF0F0F0))
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Target Icon (Using Emoji for demo)
         Text(text = "🎯", fontSize = 32.sp)
-        
         Spacer(modifier = Modifier.width(16.dp))
-        
         Text(
             text = "Tell us what sport you play to customize your experience.",
             fontSize = 14.sp,
@@ -156,17 +382,20 @@ fun SportItemCard(
     isSelected: Boolean,
     onSelect: () -> Unit
 ) {
-    // Colors
-    val selectedYellow = Color(0xFFF5C518) // Mustard/Gold Yellow
+    val selectedYellow = Color(0xFFF5C518)
     val unselectedWhite = Color.White
-    val selectedBorder = Color(0xFF007AFF) // Blue border
+    val selectedBorder = Color(0xFF007AFF)
     val unselectedBorder = Color.LightGray.copy(alpha = 0.5f)
 
-    // Animation for smooth color change
-    val backgroundColor by animateColorAsState(targetValue = if (isSelected) selectedYellow else unselectedWhite, label = "bg")
-    val borderColor by animateColorAsState(targetValue = if (isSelected) selectedBorder else unselectedBorder, label = "border")
+    val backgroundColor by animateColorAsState(
+        targetValue = if (isSelected) selectedYellow else unselectedWhite, 
+        label = "bg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) selectedBorder else unselectedBorder, 
+        label = "border"
+    )
     
-    // Text Color logic: In screenshot, selected item has white text, unselected has black
     val titleColor = if (isSelected) Color.White else Color.Black
     val subtitleColor = if (isSelected) Color.White.copy(alpha = 0.9f) else Color.Black
 
@@ -185,8 +414,6 @@ fun SportItemCard(
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Sport Icon / Image
-        // In a real app: Image(painter = painterResource(id = R.drawable.football), ...)
         Box(
             modifier = Modifier
                 .size(56.dp)
@@ -199,7 +426,6 @@ fun SportItemCard(
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        // Text Content
         Column(
             verticalArrangement = Arrangement.Center
         ) {
