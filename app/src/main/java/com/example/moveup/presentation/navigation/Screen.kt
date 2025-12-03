@@ -11,6 +11,7 @@ sealed class Screen(val route: String) {
     }
     data object AuthSuccess : Screen("auth_success_screen")
     data object PickSport : Screen("pick_sport_screen")
+    data object PlayerHome : Screen("player_home_screen")
     data object Home : Screen("home_screen")
     data object Users : Screen("users_screen")
     data object UserDetail : Screen("user_detail_screen/{userId}") {

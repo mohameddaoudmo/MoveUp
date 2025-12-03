@@ -33,7 +33,7 @@ enum class UserRole {
 
 @Composable
 fun RoleSelectionScreen(
-    onNavigateToHome: () -> Unit
+    onNavigateToHome: (String) -> Unit
 ) {
     // 2. State for Selection
     var selectedRole by remember { mutableStateOf<UserRole?>(null) }
@@ -46,7 +46,11 @@ fun RoleSelectionScreen(
             // 3. The Sticky Bottom Button
             GetStartedButton(
                 isEnabled = selectedRole != null,
-                onClick = onNavigateToHome
+                onClick = {
+                    selectedRole?.let { role ->
+                        onNavigateToHome(role.name)
+                    }
+                }
             )
         }
     ) { paddingValues ->

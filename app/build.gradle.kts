@@ -86,6 +86,9 @@ dependencies {
     // Gson
     implementation(libs.gson)
     
+    // DataStore
+    implementation(libs.datastore.preferences)
+    
     // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

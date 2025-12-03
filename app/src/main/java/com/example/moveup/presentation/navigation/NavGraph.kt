@@ -9,6 +9,7 @@ import com.example.moveup.presentation.auth.OtpVerificationScreen
 import com.example.moveup.presentation.auth.SignUpScreen
 import com.example.moveup.presentation.auth.SuccessScreen
 import com.example.moveup.presentation.home.HomeScreen
+import com.example.moveup.presentation.home.PlayerHomeScreen
 import com.example.moveup.presentation.onboarding.OnboardingScreen
 import com.example.moveup.presentation.role_selection.RoleSelectionScreen
 import com.example.moveup.presentation.splash.SplashScreen
@@ -46,8 +47,14 @@ fun NavGraph(
 
         composable(route = Screen.RoleSelection.route) {
             RoleSelectionScreen(
-                onNavigateToHome = {
-                    navController.navigate(Screen.Login.route) {
+                onNavigateToHome = { selectedRole ->
+                    // Navigate based on selected role
+                    val destination = when (selectedRole) {
+                        "PLAYER" -> Screen.Login.route // Player goes to login then PlayerHome
+                        "MANAGER" -> Screen.Login.route // Manager goes to login (can create ManagerHome later)
+                        else -> Screen.Login.route
+                    }
+                    navController.navigate(destination) {
                         popUpTo(Screen.RoleSelection.route) { inclusive = true }
                     }
                 }
@@ -120,6 +127,10 @@ fun NavGraph(
                     }
                 }
             )
+        }
+
+        composable(route = Screen.PlayerHome.route) {
+            PlayerHomeScreen()
         }
 
         composable(route = Screen.Home.route) {
