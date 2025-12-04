@@ -154,6 +154,7 @@ fun PlayerHomeScreen(
 }
 
 // --- 1. HEADER SECTION ---
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun TopHeaderSection(
     onAddClick: () -> Unit = {},
@@ -166,15 +167,36 @@ fun TopHeaderSection(
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Profile Image (Clickable)
-        Image(
-            painter = painterResource(id = R.drawable.profileofplayer),
-            contentDescription = "Profile",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(50.dp)
-                .clip(CircleShape)
-                .clickable { onProfileClick() }
-        )
+        val sharedTransitionScope = LocalSharedTransitionScope.current
+        val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
+        
+        if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+            with(sharedTransitionScope) {
+                Image(
+                    painter = painterResource(id = R.drawable.profileofplayer),
+                    contentDescription = "Profile",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(50.dp)
+                        .clip(CircleShape)
+                        .sharedElement(
+                            rememberSharedContentState(key = "profile_image"),
+                            animatedVisibilityScope = animatedVisibilityScope
+                        )
+                        .clickable { onProfileClick() }
+                )
+            }
+        } else {
+            Image(
+                painter = painterResource(id = R.drawable.profileofplayer),
+                contentDescription = "Profile",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(CircleShape)
+                    .clickable { onProfileClick() }
+            )
+        }
         
         Spacer(modifier = Modifier.width(12.dp))
 

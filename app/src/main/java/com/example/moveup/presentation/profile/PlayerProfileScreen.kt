@@ -23,6 +23,8 @@ import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -43,6 +45,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moveup.R
+import com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope
+import com.example.moveup.presentation.home.LocalSharedTransitionScope
 
 // --- Custom Colors ---
 val BrandBlue = Color(0xFF007AFF)
@@ -155,6 +159,7 @@ fun PlayerProfileScreen(
 
 // --- Header Components ---
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun ProfileHeader() {
     Box(
@@ -182,16 +187,43 @@ fun ProfileHeader() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             // Avatar
             Box(contentAlignment = Alignment.BottomEnd) {
-                Image(
-                    painter = painterResource(id = R.drawable.profileofplayer), // Replace with your resource
-                    contentDescription = "Profile",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(100.dp)
-                        .clip(CircleShape)
-                        .border(3.dp, Color.White, CircleShape)
-                        .background(Color.LightGray)
-                )
+                val sharedTransitionScope = LocalSharedTransitionScope.current
+                val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
+                
+                if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+                    with(sharedTransitionScope) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.Transparent,
+                            modifier = Modifier  .size(100.dp)
+                                .clip(CircleShape)
+                                .sharedElement(
+                                    rememberSharedContentState(key = "profile_image"),
+                                    animatedVisibilityScope = animatedVisibilityScope
+                                )
+                                .border(3.dp, Color.White, CircleShape)
+                                .background(Color.LightGray)) {
+                        Image(
+                            painter = painterResource(id = R.drawable.profileofplayer),
+                            contentDescription = "Profile",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(100.dp)
+
+                        )
+                    }}
+                } else {
+                    Image(
+                        painter = painterResource(id = R.drawable.profileofplayer),
+                        contentDescription = "Profile",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(100.dp)
+                            .clip(CircleShape)
+                            .border(3.dp, Color.White, CircleShape)
+                            .background(Color.LightGray)
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(

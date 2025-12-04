@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moveup.R
+import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlinx.coroutines.launch
 
 data class OnboardingPage(
@@ -54,6 +55,15 @@ fun OnboardingScreen(
     val yellowColor = Color(0xFFFFC107)
     val blueColor = Color(0xFF007AFF)
     val whiteColor = Color(0xFFFFFFFF)
+    val systemUiController = rememberSystemUiController()
+    val useDarkIcons = true
+
+    SideEffect {
+        systemUiController.setSystemBarsColor(
+            color = Color.Transparent,
+            darkIcons = useDarkIcons
+        )
+    }
 
     val pages = listOf(
         OnboardingPage(

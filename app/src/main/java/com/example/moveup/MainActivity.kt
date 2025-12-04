@@ -32,6 +32,7 @@ import com.example.moveup.presentation.navigation.NavGraph
 import com.example.moveup.ui.theme.MoveUpTheme
 import com.example.moveup.util.ConnectivityObserver
 import com.example.moveup.util.NetworkConnectivityObserver
+import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -72,19 +73,9 @@ class MainActivity : ComponentActivity() {
                 val view = LocalView.current
                 val window = (view.context as Activity).window
 
-                SideEffect {
-                    // Transparent system bars (status + navigation)
-                    window.statusBarColor = Color.Transparent.toArgb()
-                    window.navigationBarColor = Color.Transparent.toArgb()
-
-                    // Control icon colors in status + nav bar
-                    val controller = WindowCompat.getInsetsController(window, view)
-                    controller.isAppearanceLightStatusBars = !darkTheme
-                    controller.isAppearanceLightNavigationBars = !darkTheme
-                }
-
                 Scaffold(
-                    modifier = Modifier.fillMaxSize().background(Color.White),
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = Color.White,
                     snackbarHost = {
                         SnackbarHost(hostState = snackbarHostState) { snackbarData ->
                             Snackbar(
@@ -95,12 +86,34 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 ) { paddingValues ->
+                    SideEffect {
+                        // Transparent system bars (status + navigation)
+                        window.statusBarColor = Color.Transparent.toArgb()
+                        window.navigationBarColor = Color.Transparent.toArgb()
+
+                        // Control icon colors in status + nav bar
+                        val controller = WindowCompat.getInsetsController(window, view)
+                        controller.isAppearanceLightStatusBars = !darkTheme
+                        controller.isAppearanceLightNavigationBars = !darkTheme
+                    }
+
                     Surface(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(paddingValues),
                         color = Color.White
                     ) {
+                        // Force status bar to be transparent with dark icons
+                        val systemUiController = rememberSystemUiController()
+                        val useDarkIcons = true
+
+                        SideEffect {
+                            systemUiController.setSystemBarsColor(
+                                color = Color.Transparent,
+                                darkIcons = useDarkIcons
+                            )
+                        }
+
                         val navController = rememberNavController()
                         NavGraph(navController = navController)
                     }

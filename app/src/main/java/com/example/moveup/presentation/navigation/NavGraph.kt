@@ -206,11 +206,16 @@ fun NavGraph(
         }
 
         composable(route = Screen.PlayerProfile.route) {
-            com.example.moveup.presentation.profile.PlayerProfileScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                }
-            )
+            CompositionLocalProvider(
+                LocalNavAnimatedVisibilityScope provides this,
+                LocalSharedTransitionScope provides this@SharedTransitionLayout
+            ) {
+                com.example.moveup.presentation.profile.PlayerProfileScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
 
         // Add more destinations here
