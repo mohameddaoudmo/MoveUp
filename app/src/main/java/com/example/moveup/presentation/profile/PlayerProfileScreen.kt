@@ -61,8 +61,8 @@ fun PlayerProfileScreen(
 
     Scaffold(
         topBar = {
-            // Custom Top Bar with transparent background for the wave effect
-            Box(modifier = Modifier.fillMaxWidth()) {
+            // Custom Top Bar
+            Box(modifier = Modifier.fillMaxWidth().background(Color.White)) {
                 Row(
                     modifier = Modifier
                         .statusBarsPadding()
@@ -89,47 +89,61 @@ fun PlayerProfileScreen(
         },
         containerColor = Color.White
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(top = padding.calculateTopPadding())
-                .fillMaxSize()
-        ) {
-            // 1. Header Section (Avatar, Bio, Wave Background)
-            ProfileHeader()
-
-            // 2. Tab Row
-            TabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = Color.White,
-                contentColor = BrandBlue,
-                indicator = { tabPositions ->
-                    TabRowDefaults.SecondaryIndicator(
-                        Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                        color = BrandBlue
-                    )
-                }
+        Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
+            // Background Decoration Image - Behind everything
+            Image(
+                painter = painterResource(id = R.drawable.shape), // Change to your decoration image
+                contentDescription = "Background Decoration",
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .align(Alignment.Center),
+                alpha = 0.15f // Make it subtle
+            )
+            
+            // Content on top of background
+            Column(
+                modifier = Modifier
+                    .padding(top = padding.calculateTopPadding())
+                    .fillMaxSize()
             ) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        text = {
-                            Text(
-                                title,
-                                fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selectedTab == index) BrandBlue else TextGray
-                            )
-                        }
-                    )
-                }
-            }
+                // 1. Header Section (Avatar, Bio, Wave Background)
+                ProfileHeader()
 
-            // 3. Tab Content
-            Box(modifier = Modifier.fillMaxSize().background(Color(0xFFFAFAFA))) {
-                when (selectedTab) {
-                    0 -> ProfileOverviewTab()
-                    1 -> ActivityTab()
-                    2 -> ReviewsTab()
+                // 2. Tab Row
+                TabRow(
+                    selectedTabIndex = selectedTab,
+                    containerColor = Color.White.copy(alpha = 0.95f),
+                    contentColor = BrandBlue,
+                    indicator = { tabPositions ->
+                        TabRowDefaults.SecondaryIndicator(
+                            Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                            color = BrandBlue
+                        )
+                    }
+                ) {
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            text = {
+                                Text(
+                                    title,
+                                    fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (selectedTab == index) BrandBlue else TextGray
+                                )
+                            }
+                        )
+                    }
+                }
+
+                // 3. Tab Content
+                Box(modifier = Modifier.fillMaxSize().background(Color(0xFFFAFAFA).copy(alpha = 0.95f))) {
+                    when (selectedTab) {
+                        0 -> ProfileOverviewTab()
+                        1 -> ActivityTab()
+                        2 -> ReviewsTab()
+                    }
                 }
             }
         }
@@ -146,21 +160,21 @@ fun ProfileHeader() {
             .padding(bottom = 16.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Background Wave Pattern (Simplified decoration)
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val path = Path().apply {
-                moveTo(0f, 0f)
-                cubicTo(size.width * 0.1f, size.height * 0.5f, size.width * 0.9f, 0f, size.width, size.height * 0.8f)
-                lineTo(size.width, 0f)
-                close()
-            }
-            drawPath(
-                path = path,
-                brush = Brush.verticalGradient(
-                    colors = listOf(LightBlueBg.copy(alpha = 0.5f), Color.White)
-                )
-            )
-        }
+//        // Background Wave Pattern (Simplified decoration)
+//        Canvas(modifier = Modifier.matchParentSize()) {
+//            val path = Path().apply {
+//                moveTo(0f, 0f)
+//                cubicTo(size.width * 0.1f, size.height * 0.5f, size.width * 0.9f, 0f, size.width, size.height * 0.8f)
+//                lineTo(size.width, 0f)
+//                close()
+//            }
+//            drawPath(
+//                path = path,
+//                brush = Brush.verticalGradient(
+//                    colors = listOf(LightBlueBg.copy(alpha = 0.5f), Color.White)
+//                )
+//            )
+//        }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             // Avatar

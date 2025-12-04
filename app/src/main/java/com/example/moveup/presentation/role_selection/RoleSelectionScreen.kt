@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -172,8 +173,9 @@ fun PlayerCard(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .fillMaxWidth(0.6f) // Text takes right 60%
-                    .padding(end = 16.dp),
-                verticalArrangement = Arrangement.Center
+                    .padding(end = 20.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.End
             )
             {
                 Text(
@@ -185,7 +187,7 @@ fun PlayerCard(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Meet players & compete",
-                    fontSize = 14.sp,
+                    fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.9f)
                 )
             }
@@ -197,7 +199,7 @@ fun PlayerCard(
                 tint = Color.White,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(bottom = 40.dp, end = 20.dp)
+                    .padding(bottom = 75.dp, end = 20.dp)
                     .size(24.dp)
             )
         }
@@ -207,8 +209,9 @@ fun PlayerCard(
             painter = painterResource(id = R.drawable.player),
             contentDescription = "Player",
             contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
+            modifier = Modifier                    .graphicsLayer {
+            }
+                    .align(Alignment.BottomStart)
                 .padding(start = 12.dp)
                 .fillMaxHeight()
                 .width(160.dp)

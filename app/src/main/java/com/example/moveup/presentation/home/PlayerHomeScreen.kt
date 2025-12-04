@@ -270,6 +270,8 @@ fun UpcomingMatchSection() {
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .graphicsLayer {
+                        scaleX = -1f   // Flip horizontally
+
                         rotationZ = rotation.value
                     }
                     .align(Alignment.BottomEnd)

@@ -45,12 +45,7 @@ class MainActivity : ComponentActivity() {
                     controller.isAppearanceLightStatusBars = !darkTheme
                     controller.isAppearanceLightNavigationBars = !darkTheme
                 }
-                MaterialTheme(
-                    colorScheme = MaterialTheme.colorScheme.copy(
-                        onBackground = Color.Black,
-                        onSurface = Color.Black
-                    )
-                ) {
+
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -61,4 +56,3 @@ class MainActivity : ComponentActivity() {
             }
         }
     }}
-}
