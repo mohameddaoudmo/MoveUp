@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.moveup.R
 
 // --- Colors Definition (Based on your UI) ---
 val PrimaryBlue = Color(0xFF007AFF)
@@ -201,16 +202,16 @@ fun ImageGallerySection() {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.DarkGray)
                 ) {
                    // Replace with Image(painter = painterResource(id = ...))
                    // For now, using an icon for visualization
-                    Icon(
-                        Icons.Default.Stadium, 
-                        contentDescription = null, 
-                        tint = Color.White.copy(alpha = 0.5f),
-                        modifier = Modifier.align(Alignment.Center).size(64.dp)
-                    )
+                    Image(painter = painterResource(R.drawable.staduimindetails), contentScale = ContentScale.FillBounds, contentDescription = "", modifier = Modifier.fillMaxSize())
+//                    Icon(
+//                        Icons.Default.Stadium,
+//                        contentDescription = null,
+//                        tint = Color.White.copy(alpha = 0.5f),
+//                        modifier = Modifier.align(Alignment.Center).size(64.dp)
+//                    )
                 }
             }
             
@@ -473,7 +474,7 @@ fun BottomJoinBar() {
                     .height(50.dp)
                     .width(180.dp)
             ) {
-                Text("Join Match !", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(color = Color.White,text="Join Match !", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }

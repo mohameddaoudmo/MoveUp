@@ -44,11 +44,13 @@ val BackgroundWhite = Color(0xFFF9F9F9)
 
 @Composable
 fun PlayerHomeScreen(
-    onNavigateToMatchDetails: (String) -> Unit = {}
+    onNavigateToMatchDetails: (String) -> Unit = {},
+    onNavigateToAddMatch: () -> Unit = {},
+    onNavigateToProfile: () -> Unit = {}
 ) {
     Scaffold(
         containerColor = BackgroundWhite,
-        bottomBar = { HomeBottomNavigation() }
+        bottomBar = { HomeBottomNavigation(onProfileClick = onNavigateToProfile) }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -57,7 +59,10 @@ fun PlayerHomeScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             // 1. Top Header
-            TopHeaderSection()
+            TopHeaderSection(
+                onAddClick = onNavigateToAddMatch,
+                onProfileClick = onNavigateToProfile
+            )
 
             // 2. Filter Chips
             FilterSection()
@@ -101,14 +106,17 @@ fun PlayerHomeScreen(
 
 // --- 1. HEADER SECTION ---
 @Composable
-fun TopHeaderSection() {
+fun TopHeaderSection(
+    onAddClick: () -> Unit = {},
+    onProfileClick: () -> Unit = {}
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Profile Image
+        // Profile Image (Clickable)
         Image(
             painter = painterResource(id = R.drawable.profileofplayer),
             contentDescription = "Profile",
@@ -116,6 +124,7 @@ fun TopHeaderSection() {
             modifier = Modifier
                 .size(50.dp)
                 .clip(CircleShape)
+                .clickable { onProfileClick() }
         )
         
         Spacer(modifier = Modifier.width(12.dp))
@@ -136,13 +145,15 @@ fun TopHeaderSection() {
         }
 
         // Actions
-        Icon(
-            imageVector = Icons.Default.AddCircleOutline,
-            contentDescription = "Add",
-            tint = TextBlack,
-            modifier = Modifier.size(28.dp)
-        )
-        Spacer(modifier = Modifier.width(16.dp))
+        IconButton(onClick = onAddClick) {
+            Icon(
+                imageVector = Icons.Default.AddCircleOutline,
+                contentDescription = "Add",
+                tint = TextBlack,
+                modifier = Modifier.size(28.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
         Icon(
             imageVector = Icons.Outlined.Notifications,
             contentDescription = "Notifications",
@@ -457,7 +468,7 @@ fun DateRibbon(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun HomeBottomNavigation() {
+fun HomeBottomNavigation(onProfileClick: () -> Unit = {}) {
     NavigationBar(
         containerColor = Color.White,
         contentColor = PrimaryBlue
@@ -507,7 +518,7 @@ fun HomeBottomNavigation() {
             icon = { Icon(Icons.Default.PersonOutline, contentDescription = null) },
             label = { Text("Profile") },
             selected = false,
-            onClick = {},
+            onClick = onProfileClick,
             colors = NavigationBarItemDefaults.colors(
                 unselectedIconColor = TextGray,
                 unselectedTextColor = TextGray

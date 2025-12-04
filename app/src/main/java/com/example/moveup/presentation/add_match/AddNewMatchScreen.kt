@@ -1,0 +1,520 @@
+package com.example.moveup.presentation.add_match
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// --- Colors & Data ---
+val BrandBlue = Color(0xFF007AFF)
+val LightGrayBg = Color(0xFFF5F5F5)
+
+// Holds all the data for the form
+data class MatchFormData(
+    val location: String = "",
+    val date: String = "",
+    val startTime: String = "08:00 PM",
+    val endTime: String = "09:00 PM",
+    val title: String = "",
+    val description: String = "",
+    val gameType: String = "5 a side",
+    val isPrivate: Boolean = true,
+    val gender: String = "Co-ed",
+    val price: String = "10",
+    val currency: String = "EGP",
+    val refundEnabled: Boolean = true
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddNewMatchScreen(
+    onBackClick: () -> Unit = {},
+    onMatchCreated: () -> Unit = {}
+) {
+    var currentStep by remember { mutableIntStateOf(0) } // 0=Intro, 1-4=Steps, 5=Success
+    var formData by remember { mutableStateOf(MatchFormData()) }
+
+    Scaffold(
+        modifier = Modifier.background(Color.White),
+        contentColor = Color.White,
+        containerColor = Color.White,
+        topBar = {
+            if (currentStep in 1..4) {
+                CenterAlignedTopAppBar(
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = Color.White// custom dark
+                    ),
+                    title = { Text("Add New Match", fontWeight = FontWeight.Bold) },
+                    navigationIcon = {
+                        IconButton(onClick = { 
+                            if (currentStep > 1) {
+                                currentStep--
+                            } else {
+                                onBackClick()
+                            }
+                        }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                    }
+                )
+            }
+        },
+        bottomBar = {
+            if (currentStep in 0..4) {
+                Button(
+                    onClick = { 
+                        if (currentStep == 4) {
+                            currentStep = 5 // Go to success
+                        } else {
+                            currentStep++
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                        .height(50.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(color = Color.White, text = "Next", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
+                }
+            }
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+        ) {
+            // Show Stepper only on form steps
+            if (currentStep in 1..4) {
+                WizardStepper(currentStep)
+                HorizontalDivider(color = Color.LightGray.copy(alpha = 0.5f))
+            }
+
+            // Content Switcher
+            Box(modifier = Modifier.weight(1f)) {
+                when (currentStep) {
+                    0 -> IntroStep()
+                    1 -> Step1Where(formData) { formData = formData.copy(location = it) }
+                    2 -> Step2When(formData) { formData = it }
+                    3 -> Step3Settings(formData) { formData = it }
+                    4 -> Step4Payment(formData) { formData = it }
+                    5 -> SuccessStep(
+                        onBackToHome = {
+                            onMatchCreated()
+                        },
+                        onAddAnother = {
+                            currentStep = 0
+                            formData = MatchFormData()
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+// --- Components ---
+
+@Composable
+fun WizardStepper(currentStep: Int) {
+    val steps = listOf("Where", "When", "Settings", "Payment")
+    val activeColor = Color(0xFF007AFF) // Brand Blue
+    val inactiveColor = Color.LightGray.copy(alpha = 0.5f)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        // 1. The Track: Circles and Connecting Lines
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            steps.forEachIndexed { index, _ ->
+                val stepNum = index + 1
+                // A step is "active" (Blue) if we are on it or passed it
+                val isDotActive = stepNum <= currentStep
+
+                // 1. Draw the Circle
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(if (isDotActive) activeColor else inactiveColor)
+                ) {
+                    Text(
+                        text = stepNum.toString(),
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                }
+
+                // 2. Draw the Line (Only if it's NOT the last step)
+                if (index < steps.size - 1) {
+                    // The line is active if the *next* step has been reached
+                    val isLineActive = stepNum < currentStep
+
+                    Spacer(
+                        modifier = Modifier
+                            .weight(1f) // This forces the line to fill available space
+                            .height(2.dp) // Thickness of the line
+                            .padding(horizontal = 2.dp) // Small gap so it doesn't touch the circle
+                            .background(if (isLineActive) activeColor else inactiveColor)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // 2. The Labels Row
+        // We use SpaceBetween to align them under the circles
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            steps.forEachIndexed { index, label ->
+                val isActive = (index + 1) <= currentStep
+
+                // We wrap Text in a Box with fixed width to ensure center alignment
+                // matches the circle's center roughly
+                Box(
+                    modifier = Modifier.width(60.dp), // slightly larger than circle (32.dp)
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        fontSize = 12.sp,
+                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (isActive) activeColor else Color.Gray,
+                        maxLines = 1,
+                        textAlign = TextAlign.End
+                    )
+                }
+            }
+        }
+    }
+}
+
+// --- Step 0: Intro ---
+@Composable
+fun IntroStep() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        // Placeholder for the illustration
+        Icon(
+            Icons.Default.SportsSoccer,
+            contentDescription = null,
+            modifier = Modifier.size(120.dp),
+            tint = BrandBlue
+        )
+        Spacer(modifier = Modifier.height(32.dp))
+        Text("How Match Creation Works?", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            "You set the match preferences, and players will be able to join based on availability. Once confirmed, your match becomes visible to all players.",
+            textAlign = TextAlign.Center,
+            color = Color.Gray
+        )
+    }
+}
+
+// --- Step 1: Where ---
+@Composable
+fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
+    var searchQuery by remember { mutableStateOf("") }
+    val locations = listOf("Westminster", "Barnard Park", "Hyde Park", "Regent's Park")
+
+    Column(modifier = Modifier.padding(16.dp)) {
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Search ...") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = { 
+                if (searchQuery.isNotEmpty()) {
+                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.clickable { searchQuery = "" })
+                }
+            },
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f)
+            )
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        LazyColumn {
+            items(5) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onUpdate("Westminster") }
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = BrandBlue)
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column {
+                        Text("Westminster", fontWeight = FontWeight.SemiBold)
+                        Text("Barnard Park Football Pitch", color = Color.Gray, fontSize = 12.sp)
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.LightGray)
+                }
+                HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
+            }
+        }
+    }
+}
+
+// --- Step 2: When ---
+@Composable
+fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text("Select Date", fontWeight = FontWeight.SemiBold)
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = "Select Dates",
+            onValueChange = {},
+            readOnly = true,
+            leadingIcon = { Icon(Icons.Default.DateRange, contentDescription = null, tint = BrandBlue) },
+            trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp)
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text("Start Time", fontWeight = FontWeight.SemiBold)
+        TimePickerRow(data.startTime)
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text("End Time", fontWeight = FontWeight.SemiBold)
+        TimePickerRow(data.endTime)
+    }
+}
+
+@Composable
+fun TimePickerRow(time: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+        Box(
+            modifier = Modifier
+                .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp))
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) { Text(" | ", color = Color.Transparent) /* Placeholder for hour input */ }
+        
+        Text(" : ", fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp))
+        
+        Box(
+            modifier = Modifier
+                .background(Color.LightGray.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) { Text("00") }
+
+        Spacer(modifier = Modifier.width(16.dp))
+        
+        // AM/PM Toggle
+        Row(modifier = Modifier.border(1.dp, Color.LightGray, RoundedCornerShape(4.dp))) {
+            Box(modifier = Modifier
+                .background(BrandBlue)
+                .padding(8.dp)) { Text("AM", color = Color.White, fontSize = 12.sp) }
+            Box(modifier = Modifier.padding(8.dp)) { Text("PM", color = Color.Gray, fontSize = 12.sp) }
+        }
+    }
+}
+
+// --- Step 3: Settings ---
+@Composable
+fun Step3Settings(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
+    Column(modifier = Modifier
+        .padding(16.dp)
+        .verticalScroll(rememberScrollState())) {
+        
+        InputGroup("Title", "Westminster")
+        InputGroup("Description", "Fill in the match details below...", lines = 3)
+
+        Text(color = Color.Black,text="Game Type", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+        OutlinedTextField(
+            value = data.gameType,
+            onValueChange = {},
+            readOnly = true,
+            trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp)
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Radios
+        Row(modifier = Modifier.fillMaxWidth()) {
+            RadioButtonOption(selected = data.isPrivate, label = "Private Match", onClick = { onUpdate(data.copy(isPrivate = true)) })
+            Spacer(modifier = Modifier.weight(1f))
+            RadioButtonOption(selected = !data.isPrivate, label = "Public Match", onClick = { onUpdate(data.copy(isPrivate = false)) })
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(color = Color.Black,text="Gender Options", fontWeight = FontWeight.SemiBold)
+        
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            RadioButtonOption(selected = data.gender == "Co-ed", label = "Co-ed", onClick = { onUpdate(data.copy(gender = "Co-ed")) })
+            Spacer(modifier = Modifier.weight(1f))
+            RadioButtonOption(selected = data.gender == "Men", label = "Men", onClick = { onUpdate(data.copy(gender = "Men")) })
+        }
+        RadioButtonOption(selected = data.gender == "Women", label = "Women", onClick = { onUpdate(data.copy(gender = "Women")) })
+    }
+}
+
+@Composable
+fun InputGroup(label: String, value: String, lines: Int = 1) {
+    Column(modifier = Modifier.padding(bottom = 16.dp)) {
+        Text(color = Color.Black,text=label, fontWeight = FontWeight.SemiBold)
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = value,
+            onValueChange = {},
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            minLines = lines
+        )
+    }
+}
+
+@Composable
+fun RadioButtonOption(selected: Boolean, label: String, onClick: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { onClick() }) {
+        RadioButton(selected = selected, onClick = onClick, colors = RadioButtonDefaults.colors(selectedColor = BrandBlue))
+        Text(color = Color.Black,text=label)
+    }
+}
+
+// --- Step 4: Payment ---
+@Composable
+fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text("Payment Options", fontWeight = FontWeight.SemiBold)
+        RadioButtonOption(selected = true, label = "Paid Online", onClick = {})
+        
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(modifier = Modifier.weight(0.6f)) {
+                Text("Price Per Player", fontWeight = FontWeight.SemiBold)
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = data.price,
+                    onValueChange = { onUpdate(data.copy(price = it)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(0.4f)) {
+                Text("Currency", fontWeight = FontWeight.SemiBold)
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = data.currency,
+                    onValueChange = {},
+                    readOnly = true,
+                    trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) },
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+        }
+        
+        Spacer(modifier = Modifier.height(8.dp))
+        Text("You will receive 9.37 per player in your payout", fontSize = 12.sp, color = Color.Gray)
+        
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(
+                checked = data.refundEnabled,
+                onCheckedChange = { onUpdate(data.copy(refundEnabled = it)) },
+                colors = CheckboxDefaults.colors(checkedColor = BrandBlue)
+            )
+            Text("Refund if the game is Cancelled")
+        }
+    }
+}
+
+// --- Step 5: Success ---
+@Composable
+fun SuccessStep(onBackToHome: () -> Unit, onAddAnother: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("Success!", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            "Congratulations! You have been successfully authenticated",
+            textAlign = TextAlign.Center,
+            color = Color.Gray
+        )
+        Spacer(modifier = Modifier.height(48.dp))
+        
+        Button(
+            onClick = onBackToHome,
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+            shape = RoundedCornerShape(8.dp)
+        ) {
+            Text(color = Color.White, text = "Back to Homepage")
+        }
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        OutlinedButton(
+            onClick = onAddAnother,
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = RoundedCornerShape(8.dp)
+        ) {
+            Text("Add Another Match", color = BrandBlue)
+        }
+    }
+}
+
+@Preview
+@Composable
+fun PreviewAddNewMatch() {
+    AddNewMatchScreen()
+}

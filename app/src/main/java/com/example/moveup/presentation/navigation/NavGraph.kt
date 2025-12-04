@@ -145,6 +145,12 @@ fun NavGraph(
             PlayerHomeScreen(
                 onNavigateToMatchDetails = { gameId ->
                     navController.navigate(Screen.MatchDetails.createRoute(gameId))
+                },
+                onNavigateToAddMatch = {
+                    navController.navigate(Screen.AddMatch.route)
+                },
+                onNavigateToProfile = {
+                    navController.navigate(Screen.PlayerProfile.route)
                 }
             )
         }
@@ -165,6 +171,25 @@ fun NavGraph(
             val gameId = backStackEntry.arguments?.getString("gameId") ?: ""
             com.example.moveup.presentation.match_details.MatchDetailsScreen(
                 gameId = gameId,
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(route = Screen.AddMatch.route) {
+            com.example.moveup.presentation.add_match.AddNewMatchScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onMatchCreated = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(route = Screen.PlayerProfile.route) {
+            com.example.moveup.presentation.profile.PlayerProfileScreen(
                 onBackClick = {
                     navController.popBackStack()
                 }

@@ -20,4 +20,6 @@ sealed class Screen(val route: String) {
     data object MatchDetails : Screen("match_details_screen/{gameId}") {
         fun createRoute(gameId: String) = "match_details_screen/$gameId"
     }
+    data object AddMatch : Screen("add_match_screen")
+    data object PlayerProfile : Screen("player_profile_screen")
 }
