@@ -73,8 +73,7 @@ fun LoginScreen(
             
             Text(
                 text = "Explore the App\nFreely",
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Black,
+                style = MaterialTheme.typography.displaySmall,
                 fontStyle = FontStyle.Italic,
                 textAlign = TextAlign.Center,
                 lineHeight = 40.sp,
@@ -85,7 +84,7 @@ fun LoginScreen(
 
             Text(
                 text = "Start discovering features before\ncreating your account",
-                fontSize = 16.sp,
+                style = MaterialTheme.typography.bodyLarge,
                 fontStyle = FontStyle.Italic,
                 textAlign = TextAlign.Center,
                 color = Color.Gray,
@@ -135,8 +134,7 @@ fun LoginScreen(
             ) {
                 Text(
                     text = "Sign In",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
 
@@ -154,7 +152,7 @@ fun LoginScreen(
 
             Text(
                 text = signUpText,
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.clickable { onNavigateToSignUp() }
             )
 
@@ -172,7 +170,7 @@ fun LoginScreen(
             
             Text(
                 text = guestText,
-                fontSize = 16.sp,
+                style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier
                     .clickable { onNavigateAsGuest() }
                     .padding(bottom = 16.dp)
@@ -194,8 +192,7 @@ fun CustomInputField(
         // The Label
         Text(
             text = label,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.titleSmall,
             color = Color.Black,
             modifier = Modifier.padding(bottom = 8.dp)
         )

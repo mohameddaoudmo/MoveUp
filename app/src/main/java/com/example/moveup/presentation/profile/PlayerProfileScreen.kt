@@ -196,8 +196,7 @@ fun ProfileHeader() {
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = "Mohammad Alaa",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall,
                 color = TextDark
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -205,7 +204,7 @@ fun ProfileHeader() {
                 text = "Passionate midfielder with 5+ years of experience. Always ready for the next challenge on the field.",
                 textAlign = TextAlign.Center,
                 color = TextGray,
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 lineHeight = 20.sp,
                 modifier = Modifier.padding(horizontal = 32.dp)
             )
@@ -265,11 +264,15 @@ fun StatsCard() {
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Games Played", fontSize = 13.sp, color = TextGray)
+                        Text(
+                            "Games Played",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextGray
+                        )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("5", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = TextDark)
-                    Text("This Season", fontSize = 12.sp, color = TextGray)
+                    Text("5", style = MaterialTheme.typography.headlineMedium, color = TextDark)
+                    Text("This Season", style = MaterialTheme.typography.labelSmall, color = TextGray)
                 }
 
                 // Divider Line
@@ -294,14 +297,18 @@ fun StatsCard() {
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Reliability", fontSize = 13.sp, color = TextGray)
+                        Text(
+                            "Reliability",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextGray
+                        )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text("100", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = SuccessGreen)
-                        Text(" %", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = SuccessGreen, modifier = Modifier.padding(bottom = 3.dp))
+                        Text("100", style = MaterialTheme.typography.headlineMedium, color = SuccessGreen)
+                        Text(" %", style = MaterialTheme.typography.titleMedium, color = SuccessGreen, modifier = Modifier.padding(bottom = 3.dp))
                     }
-                    Text("Perfect Score", fontSize = 12.sp, color = TextGray)
+                    Text("Perfect Score", style = MaterialTheme.typography.labelSmall, color = TextGray)
                 }
             }
 
@@ -326,9 +333,9 @@ fun StatsCard() {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("0%", fontSize = 12.sp, color = TextGray)
-                Text("Excellent", fontSize = 12.sp, color = SuccessGreen, fontWeight = FontWeight.Bold)
-                Text("100%", fontSize = 12.sp, color = TextGray)
+                Text("0%", style = MaterialTheme.typography.labelSmall, color = TextGray)
+                Text("Excellent", style = MaterialTheme.typography.labelMedium, color = SuccessGreen)
+                Text("100%", style = MaterialTheme.typography.labelSmall, color = TextGray)
             }
         }
     }
@@ -354,11 +361,11 @@ fun ProfileOverviewTab() {
         ) {
             Icon(Icons.Default.BarChart, contentDescription = null, tint = Color.White)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("View Full Stats", color = Color.White)
+            Text("View Full Stats", color = Color.White, style = MaterialTheme.typography.labelLarge)
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-        Text("About", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = TextDark)
+        Text("About", style = MaterialTheme.typography.titleLarge, color = TextDark)
         Spacer(modifier = Modifier.height(16.dp))
 
         // Info Rows
@@ -385,8 +392,8 @@ fun InfoRow(icon: ImageVector, title: String, subtitle: String) {
         }
         Spacer(modifier = Modifier.width(16.dp))
         Column {
-            Text(title, fontSize = 12.sp, color = TextGray)
-            Text(subtitle, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextDark)
+            Text(title, style = MaterialTheme.typography.bodySmall, color = TextGray)
+            Text(subtitle, style = MaterialTheme.typography.titleSmall, color = TextDark)
         }
     }
 }
@@ -442,8 +449,7 @@ fun TabButton(text: String, isSelected: Boolean, modifier: Modifier = Modifier, 
     ) {
         Text(
             text,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
+            style = MaterialTheme.typography.labelMedium,
             color = if (isSelected) TextDark else TextGray
         )
     }
@@ -465,18 +471,18 @@ fun MatchCard(status: String, price: String, color: Color) {
                 verticalAlignment = Alignment.Top
             ) {
                 Column {
-                    Text("Friday Night League", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextDark)
+                    Text("Friday Night League", style = MaterialTheme.typography.titleMedium, color = TextDark)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.AccessTime, contentDescription = null, tint = TextGray, modifier = Modifier.size(12.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Apr 5, 2024, 2:00 PM : 3:00 PM", fontSize = 12.sp, color = TextGray)
+                        Text("Apr 5, 2024, 2:00 PM : 3:00 PM", style = MaterialTheme.typography.bodySmall, color = TextGray)
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.PersonOutline, contentDescription = null, tint = TextGray, modifier = Modifier.size(12.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("5 a side @Mohamed alaa", fontSize = 12.sp, color = TextGray)
+                        Text("5 a side @Mohamed alaa", style = MaterialTheme.typography.bodySmall, color = TextGray)
                     }
                 }
                 
@@ -489,13 +495,12 @@ fun MatchCard(status: String, price: String, color: Color) {
                         Text(
                             text = status,
                             color = Color.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(price, fontWeight = FontWeight.Bold, color = WarningYellow, fontSize = 16.sp)
+                    Text(price, style = MaterialTheme.typography.titleMedium, color = WarningYellow)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -504,7 +509,7 @@ fun MatchCard(status: String, price: String, color: Color) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Text("View Details", color = TextDark)
+                Text("View Details", color = TextDark, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -542,8 +547,8 @@ fun ReviewItem() {
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Duha Osama", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextDark)
-                    Text("Midfielder", color = SuccessGreen, fontSize = 12.sp)
+                    Text("Duha Osama", style = MaterialTheme.typography.titleSmall, color = TextDark)
+                    Text("Midfielder", color = SuccessGreen, style = MaterialTheme.typography.bodySmall)
                 }
                 // Stars
                 Row {
@@ -555,7 +560,7 @@ fun ReviewItem() {
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 "Great player! Always focused and plays with high energy. Really adds value to the match.",
-                fontSize = 13.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = TextGray,
                 lineHeight = 18.sp
             )

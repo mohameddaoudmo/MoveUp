@@ -214,8 +214,7 @@ fun WizardStepper(currentStep: Int) {
                     Text(
                         text = stepNum.toString(),
                         color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
+                        style = MaterialTheme.typography.labelMedium
                     )
                 }
 
@@ -254,8 +253,7 @@ fun WizardStepper(currentStep: Int) {
                 ) {
                     Text(
                         text = label,
-                        fontSize = 12.sp,
-                        fontWeight = if (isActive) FontWeight.Normal else FontWeight.Normal,
+                        style = MaterialTheme.typography.labelSmall,
                         color = if (isActive) activeColor else Color.Gray,
                         maxLines = 1,
                         textAlign = TextAlign.End
@@ -289,16 +287,17 @@ fun IntroStep() {
         )
         
         Spacer(modifier = Modifier.height(32.dp))
-        Text("How Match Creation Works?", color = Color.Black,fontWeight = FontWeight.Bold, fontSize = 20.sp,            style = MaterialTheme.typography.bodyMedium
+        Text(
+            "How Match Creation Works?",
+            style = MaterialTheme.typography.titleLarge,
+            color = Color.Black
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            style = MaterialTheme.typography.bodyMedium
-,
-          text=  "You set the match preferences, and players will be able to join based on availability. Once confirmed, your match becomes visible to all players.",
+            text = "You set the match preferences, and players will be able to join based on availability. Once confirmed, your match becomes visible to all players.",
             textAlign = TextAlign.Center,
             color = Color.Gray,
-            fontWeight = FontWeight.Normal
+            style = MaterialTheme.typography.bodyMedium
         )
     }
 }
@@ -341,7 +340,7 @@ fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
                     Icon(Icons.Default.LocationOn, contentDescription = null, tint = BrandBlue)
                     Spacer(modifier = Modifier.width(16.dp))
                     Column {
-                        Text("Westminster", fontWeight = FontWeight.Normal)
+                        Text("Westminster", fontWeight = FontWeight.Normal,color = Color.Black)
                         Text("Barnard Park Football Pitch", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Normal)
                     }
                     Spacer(modifier = Modifier.weight(1f))

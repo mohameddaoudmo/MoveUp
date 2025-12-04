@@ -72,8 +72,7 @@ fun RoleSelectionScreen(
             ) {
                 Text(
                     text = "Choose your role\nbelow",
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.displaySmall,
                     color = Color.Black,
                     lineHeight = 40.sp
                 )
@@ -99,8 +98,7 @@ fun RoleSelectionScreen(
             Box(contentAlignment = Alignment.Center) {
                 Text(
                     text = "OR",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge,
                     color = Color.Black
                 )
                 // Decorative Star to the left
@@ -180,14 +178,13 @@ fun PlayerCard(
             {
                 Text(
                     text = "I'm a Player",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = Color.White
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Meet players & compete",
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.9f)
                 )
             }
@@ -277,14 +274,13 @@ fun ManagerCard(
             ) {
                 Text(
                     text = "I'm a Playground\nMaster",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.titleLarge,
                     color = Color.White
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Schedule & manage games",
-                    fontSize = 14.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.9f)
                 )
             }
@@ -337,8 +333,7 @@ fun GetStartedButton(
     ) {
         Text(
             text = "Get Started",
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium,
             color = Color.White
         )
         Spacer(modifier = Modifier.width(8.dp))

@@ -160,15 +160,14 @@ fun OnboardingScreen(
                 ) {
                     Text(
                         text = pages[index].title,
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Black,
+                        style = MaterialTheme.typography.displaySmall,
                         color = pages[index].titleColor,
                         lineHeight = 40.sp
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = pages[index].description,
-                        fontSize = 16.sp,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = pages[index].descColor,
                         modifier = Modifier.fillMaxWidth(0.65f) // Wrap text before hitting the sidebar
                     )
@@ -277,8 +276,7 @@ fun OnboardingScreen(
             Text(
                 text = "Skip",
                 color = if (pagerState.currentPage == 2) Color.Black else Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
+                style = MaterialTheme.typography.titleSmall
             )
         }
     }

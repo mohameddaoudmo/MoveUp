@@ -148,7 +148,11 @@ fun SignUpScreen(
                     .padding(24.dp)
                     .height(56.dp)
             ) {
-                Text(text = buttonText, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(
+                    text = buttonText,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White
+                )
             }
         }
     ) { paddingValues ->
@@ -162,8 +166,7 @@ fun SignUpScreen(
             
             Text(
                 text = "Create an Account !",
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall,
                 color = Color.Black,
                 modifier = Modifier.padding(vertical = 24.dp)
             )
@@ -233,7 +236,10 @@ fun Step2Content(
         Spacer(modifier = Modifier.height(60.dp))
 
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text("Self-Ranking: ${skillLevel.toInt()}", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text(
+                "Self-Ranking: ${skillLevel.toInt()}",
+                style = MaterialTheme.typography.titleSmall
+            )
             Spacer(modifier = Modifier.height(16.dp))
 
             // ... (Text Row remains the same) ...
@@ -331,7 +337,7 @@ fun WizardTopBar(currentStep: Int, totalSteps: Int, onBackClick: () -> Unit, act
 @Composable
 fun LabeledTextField(label: String, placeholder: String, value: String, onValueChange: (String) -> Unit, keyboardType: KeyboardType = KeyboardType.Text) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(label, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+        Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
         OutlinedTextField(
             value = value, onValueChange = onValueChange,
             placeholder = { Text(placeholder, color = Color.Gray) },
@@ -350,7 +356,7 @@ fun LabeledTextField(label: String, placeholder: String, value: String, onValueC
 @Composable
 fun LabeledReadOnlyField(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(label, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+        Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
         OutlinedTextField(
             value = value, onValueChange = {},
             readOnly = true,
@@ -372,7 +378,7 @@ fun DropdownField(label: String, options: List<String>, selectedOption: String, 
     var expanded by remember { mutableStateOf(false) }
     
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(label, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+        Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
         
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
             OutlinedTextField(
