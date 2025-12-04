@@ -1,5 +1,11 @@
 package com.example.moveup.presentation.home
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +43,9 @@ val TextGray = Color(0xFF8E8E93)
 val BackgroundWhite = Color(0xFFF9F9F9)
 
 @Composable
-fun PlayerHomeScreen() {
+fun PlayerHomeScreen(
+    onNavigateToMatchDetails: (String) -> Unit = {}
+) {
     Scaffold(
         containerColor = BackgroundWhite,
         bottomBar = { HomeBottomNavigation() }
@@ -59,21 +68,25 @@ fun PlayerHomeScreen() {
             // 4. Games Nearby Header & List
             SectionHeader(title = "Games Nearby")
             GameCardItem(
+                gameId = "1",
                 title = "Central Sports Hub",
                 hostName = "Mohamed Alaa",
                 distance = "0.4 Km",
                 players = "7/10",
                 price = "$12",
-                imageRes = R.drawable.stauduim1
+                imageRes = R.drawable.stauduim1,
+                onClaimSpot = onNavigateToMatchDetails
             )
             Spacer(modifier = Modifier.height(16.dp))
             GameCardItem(
+                gameId = "2",
                 title = "Downtown Arena",
                 hostName = "Ahmed Ali",
                 distance = "1.2 Km",
                 players = "5/12",
                 price = "$15",
-                imageRes = R.drawable.staduim2
+                imageRes = R.drawable.staduim2,
+                onClaimSpot = onNavigateToMatchDetails
             )
 
             // 5. Featured Playgrounds
@@ -186,17 +199,25 @@ fun UpcomingMatchSection() {
             color = TextBlack,
             modifier = Modifier.padding(bottom = 12.dp)
         )
-
         Box(
             modifier = Modifier
+                .fillMaxWidth()
+                .height(200.dp) // Increased height for better pop-out
+
+        ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter) // Align to bottom so head can pop out top
+
                 .fillMaxWidth()
                 .height(160.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(CardYellow)
-        ) {
+        )
+        {
             Column(
                 modifier = Modifier
-                    .padding(start = 16.dp, top = 16.dp)
+                    .padding(start = 5.dp, top = 16.dp)
                     .fillMaxWidth(0.6f)
             ) {
                 Spacer(modifier = Modifier.height(30.dp))
@@ -204,7 +225,7 @@ fun UpcomingMatchSection() {
                 Text(
                     "#MOVEUP_SQUAD",
                     color = PrimaryBlue,
-                    fontSize = 20.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Black
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -220,17 +241,30 @@ fun UpcomingMatchSection() {
                 }
             }
 
+
+            
+            DateRibbon(modifier = Modifier.align(Alignment.TopStart).padding(start = 10.dp))
+        }
+            val rotation = rememberInfiniteTransition().animateFloat(
+                initialValue = 0f,
+                targetValue = 15f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(2000, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                )
+            )
             Image(
                 painter = painterResource(id = R.drawable.ilustrateplayer),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
+                    .graphicsLayer {
+                        rotationZ = rotation.value
+                    }
                     .align(Alignment.BottomEnd)
                     .fillMaxHeight()
                     .padding(bottom = 0.dp)
             )
-            
-            DateRibbon(modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp))
         }
     }
 }
@@ -238,12 +272,14 @@ fun UpcomingMatchSection() {
 // --- 4. GAMES NEARBY CARD ---
 @Composable
 fun GameCardItem(
+    gameId: String,
     title: String,
     hostName: String,
     distance: String,
     players: String,
     price: String,
-    imageRes: Int
+    imageRes: Int,
+    onClaimSpot: (String) -> Unit = {}
 ) {
     Card(
         modifier = Modifier
@@ -261,7 +297,7 @@ fun GameCardItem(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
-                DateRibbon(modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp))
+                DateRibbon(modifier = Modifier.align(Alignment.TopStart).padding(start = 5.dp))
                 
                 Surface(
                     color = Color.White,
@@ -308,19 +344,18 @@ fun GameCardItem(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Button(
-                    onClick = {},
+                    onClick = { onClaimSpot(gameId) },
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth().height(44.dp)
                 ) {
-                    Icon(
+                    Image(
                         painter = painterResource(id = R.drawable.football),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
-                        tint = Color.White
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Claim Spot", fontWeight = FontWeight.Bold)
+                    Text(color= Color.White,text="Claim Spot", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -405,14 +440,15 @@ fun SectionHeader(title: String) {
 
 @Composable
 fun DateRibbon(modifier: Modifier = Modifier) {
-    Surface(
-        color = CardYellow,
-        shape = RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp),
-        modifier = modifier
+    Box (
+
+        modifier = modifier.size(90.dp)
     ) {
+        Image(painter = painterResource(R.drawable.bookmark), contentDescription = "",)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+            verticalArrangement = Arrangement.Top,
+            modifier = Modifier.padding(horizontal = 15.dp, vertical = 0.dp)
         ) {
             Text("10 JUN", fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Text("6:30PM", fontSize = 10.sp)

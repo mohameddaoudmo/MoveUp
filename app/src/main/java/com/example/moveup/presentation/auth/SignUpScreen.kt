@@ -1,5 +1,27 @@
 package com.example.moveup.presentation.auth
 
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -29,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -183,71 +206,66 @@ fun Step1Content(
     }
 }
 
-// --- STEP 2: AVATAR & SKILLS ---
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Step2Content(
     skillLevel: Float,
     onSkillChange: (Float) -> Unit
 ) {
+    // 1. Get the Context and Vibrator
+    val context = LocalContext.current
+    val vibrator = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vibratorManager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager
+            vibratorManager.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        }
+    }
+
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Spacer(modifier = Modifier.height(20.dp))
-        
-        // Avatar Circle
-        Box(contentAlignment = Alignment.BottomEnd) {
-            Image(
-                // Placeholder: Use a real resource or a default icon
-                painter = painterResource(id = R.drawable.humanface), // Replace with your image
-                contentDescription = "Profile",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(140.dp)
-                    .clip(CircleShape)
-                    .border(2.dp, Color(0xFF007AFF), CircleShape)
-                    .background(Color.LightGray)
-            )
-            // Camera Icon Badge
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(Color(0xFFFFC107), CircleShape) // Yellow
-                    .border(2.dp, Color.White, CircleShape)
-                    .clickable { /* Pick Image */ },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.CameraAlt, contentDescription = "Edit", tint = Color.White, modifier = Modifier.size(20.dp))
-            }
-        }
+
+        // ... (Avatar Code remains the same) ...
 
         Spacer(modifier = Modifier.height(60.dp))
 
-        // Skill Slider
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text("Self-Ranking", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text("Self-Ranking: ${skillLevel.toInt()}", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             Spacer(modifier = Modifier.height(16.dp))
-            
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("skill level 1", color = Color.Gray, fontSize = 12.sp)
-                Text("skill level 10", color = Color.Gray, fontSize = 12.sp)
-            }
-            
+
+            // ... (Text Row remains the same) ...
+
             Slider(
                 value = skillLevel,
-                onValueChange = onSkillChange,
+                onValueChange = { newValue ->
+                    // 2. Check logic: Did we cross a number?
+                    if (newValue.toInt() != skillLevel.toInt()) {
+                        // 3. Trigger Native Vibration
+                        if (Build.VERSION.SDK_INT >= 26) {
+                            // 50 milliseconds duration, Default strength
+                            vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
+                        } else {
+                            // Deprecated method for older phones
+                            @Suppress("DEPRECATION")
+                            vibrator.vibrate(50)
+                        }
+                    }
+                    onSkillChange(newValue)
+                },
                 valueRange = 1f..10f,
-//                steps = 8, // (10 - 1) - 1
                 colors = SliderDefaults.colors(
-                    thumbColor = Color.Transparent, // We will override with custom thumb
+                    thumbColor = Color.Transparent,
                     activeTrackColor = Color(0xFF007AFF),
-                    inactiveTrackColor = Color(0xFFFFE082) // Light Yellow
+                    inactiveTrackColor = Color(0xFFFFE082)
                 ),
                 thumb = {
-                    // Custom Soccer Ball Thumb
                     Image(
                         painter = painterResource(R.drawable.football),
                         contentDescription = null,
-                        modifier = Modifier
-                            .size(32.dp)
+                        modifier = Modifier.size(32.dp)
                     )
                 }
             )

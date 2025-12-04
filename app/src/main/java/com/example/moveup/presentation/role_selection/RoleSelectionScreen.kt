@@ -155,7 +155,8 @@ fun PlayerCard(
                 .border(borderWidth, borderColor, RoundedCornerShape(32.dp)) // Rounder corners
                 .clip(RoundedCornerShape(32.dp))
                 .background(cardColor)
-        ) {
+        )
+        {
 
             // --- NEW DESIGN: Inner White Stroke ---
             Box(
@@ -173,7 +174,8 @@ fun PlayerCard(
                     .fillMaxWidth(0.6f) // Text takes right 60%
                     .padding(end = 16.dp),
                 verticalArrangement = Arrangement.Center
-            ) {
+            )
+            {
                 Text(
                     text = "I'm a Player",
                     fontSize = 22.sp,

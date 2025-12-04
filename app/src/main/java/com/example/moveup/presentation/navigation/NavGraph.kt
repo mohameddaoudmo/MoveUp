@@ -142,7 +142,11 @@ fun NavGraph(
         }
 
         composable(route = Screen.PlayerHome.route) {
-            PlayerHomeScreen()
+            PlayerHomeScreen(
+                onNavigateToMatchDetails = { gameId ->
+                    navController.navigate(Screen.MatchDetails.createRoute(gameId))
+                }
+            )
         }
 
         composable(route = Screen.Home.route) {
@@ -155,6 +159,16 @@ fun NavGraph(
 
         composable(route = Screen.Users.route) {
             UsersScreen()
+        }
+
+        composable(route = Screen.MatchDetails.route) { backStackEntry ->
+            val gameId = backStackEntry.arguments?.getString("gameId") ?: ""
+            com.example.moveup.presentation.match_details.MatchDetailsScreen(
+                gameId = gameId,
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
         }
 
         // Add more destinations here
