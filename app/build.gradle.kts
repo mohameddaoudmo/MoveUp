@@ -89,6 +89,9 @@ dependencies {
     // DataStore
     implementation(libs.datastore.preferences)
     
+    // Lottie Animation
+    implementation("com.airbnb.android:lottie-compose:6.1.0")
+    
     // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

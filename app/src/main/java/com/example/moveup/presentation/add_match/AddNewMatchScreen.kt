@@ -26,6 +26,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.rememberLottieComposition
+import com.example.moveup.R
 
 // --- Colors & Data ---
 val BrandBlue = Color(0xFF007AFF)
@@ -214,7 +219,7 @@ fun WizardStepper(currentStep: Int) {
                     Text(
                         text = label,
                         fontSize = 12.sp,
-                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
+                        fontWeight = if (isActive) FontWeight.Normal else FontWeight.Normal,
                         color = if (isActive) activeColor else Color.Gray,
                         maxLines = 1,
                         textAlign = TextAlign.End
@@ -228,6 +233,11 @@ fun WizardStepper(currentStep: Int) {
 // --- Step 0: Intro ---
 @Composable
 fun IntroStep() {
+    // Lottie Animation
+    val composition by rememberLottieComposition(
+        LottieCompositionSpec.RawRes(R.raw.footballplayer) // Change to your Lottie JSON file name
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -235,20 +245,21 @@ fun IntroStep() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Placeholder for the illustration
-        Icon(
-            Icons.Default.SportsSoccer,
-            contentDescription = null,
-            modifier = Modifier.size(120.dp),
-            tint = BrandBlue
+        // Lottie Animation instead of Icon
+        LottieAnimation(
+            composition = composition,
+            iterations = LottieConstants.IterateForever,
+            modifier = Modifier.size(200.dp)
         )
+        
         Spacer(modifier = Modifier.height(32.dp))
         Text("How Match Creation Works?", fontWeight = FontWeight.Bold, fontSize = 20.sp)
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             "You set the match preferences, and players will be able to join based on availability. Once confirmed, your match becomes visible to all players.",
             textAlign = TextAlign.Center,
-            color = Color.Gray
+            color = Color.Gray,
+            fontWeight = FontWeight.Normal
         )
     }
 }
@@ -291,8 +302,8 @@ fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
                     Icon(Icons.Default.LocationOn, contentDescription = null, tint = BrandBlue)
                     Spacer(modifier = Modifier.width(16.dp))
                     Column {
-                        Text("Westminster", fontWeight = FontWeight.SemiBold)
-                        Text("Barnard Park Football Pitch", color = Color.Gray, fontSize = 12.sp)
+                        Text("Westminster", fontWeight = FontWeight.Normal)
+                        Text("Barnard Park Football Pitch", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Normal)
                     }
                     Spacer(modifier = Modifier.weight(1f))
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.LightGray)
@@ -307,7 +318,7 @@ fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
 @Composable
 fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Select Date", fontWeight = FontWeight.SemiBold)
+        Text("Select Date", fontWeight = FontWeight.Normal)
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
             value = "Select Dates",
@@ -321,12 +332,12 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text("Start Time", fontWeight = FontWeight.SemiBold)
+        Text("Start Time", fontWeight = FontWeight.Normal)
         TimePickerRow(data.startTime)
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text("End Time", fontWeight = FontWeight.SemiBold)
+        Text("End Time", fontWeight = FontWeight.Normal)
         TimePickerRow(data.endTime)
     }
 }
@@ -338,7 +349,7 @@ fun TimePickerRow(time: String) {
             modifier = Modifier
                 .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp))
                 .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) { Text(" | ", color = Color.Transparent) /* Placeholder for hour input */ }
+        ) { Text(" | ", color = Color.Transparent, fontWeight = FontWeight.Normal) /* Placeholder for hour input */ }
         
         Text(" : ", fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp))
         
@@ -346,7 +357,7 @@ fun TimePickerRow(time: String) {
             modifier = Modifier
                 .background(Color.LightGray.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
                 .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) { Text("00") }
+        ) { Text("00", fontWeight = FontWeight.Normal) }
 
         Spacer(modifier = Modifier.width(16.dp))
         
@@ -354,8 +365,8 @@ fun TimePickerRow(time: String) {
         Row(modifier = Modifier.border(1.dp, Color.LightGray, RoundedCornerShape(4.dp))) {
             Box(modifier = Modifier
                 .background(BrandBlue)
-                .padding(8.dp)) { Text("AM", color = Color.White, fontSize = 12.sp) }
-            Box(modifier = Modifier.padding(8.dp)) { Text("PM", color = Color.Gray, fontSize = 12.sp) }
+                .padding(8.dp)) { Text("AM", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Normal) }
+            Box(modifier = Modifier.padding(8.dp)) { Text("PM", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Normal) }
         }
     }
 }
@@ -370,7 +381,7 @@ fun Step3Settings(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
         InputGroup("Title", "Westminster")
         InputGroup("Description", "Fill in the match details below...", lines = 3)
 
-        Text(color = Color.Black,text="Game Type", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+        Text(color = Color.Black,text="Game Type", fontWeight = FontWeight.Normal, modifier = Modifier.padding(bottom = 8.dp))
         OutlinedTextField(
             value = data.gameType,
             onValueChange = {},
@@ -390,7 +401,7 @@ fun Step3Settings(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        Text(color = Color.Black,text="Gender Options", fontWeight = FontWeight.SemiBold)
+        Text(color = Color.Black,text="Gender Options", fontWeight = FontWeight.Normal)
         
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             RadioButtonOption(selected = data.gender == "Co-ed", label = "Co-ed", onClick = { onUpdate(data.copy(gender = "Co-ed")) })
@@ -404,7 +415,7 @@ fun Step3Settings(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
 @Composable
 fun InputGroup(label: String, value: String, lines: Int = 1) {
     Column(modifier = Modifier.padding(bottom = 16.dp)) {
-        Text(color = Color.Black,text=label, fontWeight = FontWeight.SemiBold)
+        Text(color = Color.Black,text=label, fontWeight = FontWeight.Normal)
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
             value = value,
@@ -420,7 +431,7 @@ fun InputGroup(label: String, value: String, lines: Int = 1) {
 fun RadioButtonOption(selected: Boolean, label: String, onClick: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { onClick() }) {
         RadioButton(selected = selected, onClick = onClick, colors = RadioButtonDefaults.colors(selectedColor = BrandBlue))
-        Text(color = Color.Black,text=label)
+        Text(color = Color.Black,text=label, fontWeight = FontWeight.Normal)
     }
 }
 
@@ -428,14 +439,14 @@ fun RadioButtonOption(selected: Boolean, label: String, onClick: () -> Unit) {
 @Composable
 fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Payment Options", fontWeight = FontWeight.SemiBold)
+        Text("Payment Options", fontWeight = FontWeight.Normal)
         RadioButtonOption(selected = true, label = "Paid Online", onClick = {})
         
         Spacer(modifier = Modifier.height(24.dp))
         
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(modifier = Modifier.weight(0.6f)) {
-                Text("Price Per Player", fontWeight = FontWeight.SemiBold)
+                Text("Price Per Player", fontWeight = FontWeight.Normal)
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = data.price,
@@ -445,7 +456,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                 )
             }
             Column(modifier = Modifier.weight(0.4f)) {
-                Text("Currency", fontWeight = FontWeight.SemiBold)
+                Text("Currency", fontWeight = FontWeight.Normal)
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = data.currency,
@@ -458,7 +469,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
         }
         
         Spacer(modifier = Modifier.height(8.dp))
-        Text("You will receive 9.37 per player in your payout", fontSize = 12.sp, color = Color.Gray)
+        Text("You will receive 9.37 per player in your payout", fontSize = 12.sp, color = Color.Gray, fontWeight = FontWeight.Normal)
         
         Spacer(modifier = Modifier.height(24.dp))
         
@@ -468,7 +479,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                 onCheckedChange = { onUpdate(data.copy(refundEnabled = it)) },
                 colors = CheckboxDefaults.colors(checkedColor = BrandBlue)
             )
-            Text("Refund if the game is Cancelled")
+            Text("Refund if the game is Cancelled", fontWeight = FontWeight.Normal)
         }
     }
 }
@@ -488,7 +499,8 @@ fun SuccessStep(onBackToHome: () -> Unit, onAddAnother: () -> Unit) {
         Text(
             "Congratulations! You have been successfully authenticated",
             textAlign = TextAlign.Center,
-            color = Color.Gray
+            color = Color.Gray,
+            fontWeight = FontWeight.Normal
         )
         Spacer(modifier = Modifier.height(48.dp))
         
@@ -498,7 +510,7 @@ fun SuccessStep(onBackToHome: () -> Unit, onAddAnother: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
             shape = RoundedCornerShape(8.dp)
         ) {
-            Text(color = Color.White, text = "Back to Homepage")
+            Text(color = Color.White, text = "Back to Homepage", fontWeight = FontWeight.Normal)
         }
         
         Spacer(modifier = Modifier.height(16.dp))
@@ -508,7 +520,7 @@ fun SuccessStep(onBackToHome: () -> Unit, onAddAnother: () -> Unit) {
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = RoundedCornerShape(8.dp)
         ) {
-            Text("Add Another Match", color = BrandBlue)
+            Text("Add Another Match", color = BrandBlue, fontWeight = FontWeight.Normal)
         }
     }
 }
