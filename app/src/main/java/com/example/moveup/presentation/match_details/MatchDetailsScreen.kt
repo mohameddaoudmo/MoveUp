@@ -1,5 +1,6 @@
 package com.example.moveup.presentation.match_details
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -81,7 +82,7 @@ fun MatchDetailsScreen(
                 .fillMaxSize()
         ) {
             // 1. Image Pager & Thumbnails
-            ImageGallerySection()
+            ImageGallerySection(gameId = gameId)
 
             // 2. Main Content Body
             Column(modifier = Modifier.padding(16.dp)) {
@@ -182,8 +183,9 @@ fun MatchDetailsScreen(
 
 // --- Sub-Components ---
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ImageGallerySection() {
+fun ImageGallerySection(gameId: String) {
     val pagerState = rememberPagerState(pageCount = { 3 })
     
     Column {
@@ -194,18 +196,52 @@ fun ImageGallerySection() {
             .padding(16.dp)) {
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(16.dp))
+                modifier = Modifier.fillMaxSize()
             ) { page ->
                 // Placeholder Image
+                val sharedTransitionScope = com.example.moveup.presentation.home.LocalSharedTransitionScope.current
+                val animatedVisibilityScope = com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope.current
+                
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                 ) {
                    // Replace with Image(painter = painterResource(id = ...))
                    // For now, using an icon for visualization
-                    Image(painter = painterResource(R.drawable.staduimindetails), contentScale = ContentScale.FillBounds, contentDescription = "", modifier = Modifier.fillMaxSize())
+                    if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+                        with(sharedTransitionScope) {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color.Transparent,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .sharedElement(
+                                        rememberSharedContentState(key = "game_image_$gameId"),
+                                        animatedVisibilityScope = animatedVisibilityScope
+                                    )
+                            ) {
+                                Image(
+                                    painter = painterResource(R.drawable.stauduim1), 
+                                    contentScale = ContentScale.Crop, 
+                                    contentDescription = "",
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.Transparent,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.stauduim1), 
+                                contentScale = ContentScale.Crop, 
+                                contentDescription = "",
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
 //                    Icon(
 //                        Icons.Default.Stadium,
 //                        contentDescription = null,

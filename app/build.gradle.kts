@@ -91,7 +91,10 @@ dependencies {
     
     // Lottie Animation
     implementation("com.airbnb.android:lottie-compose:6.1.0")
-    
+
+
+    implementation ("androidx.navigation:navigation-compose:2.8.0-beta02")
+
     // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

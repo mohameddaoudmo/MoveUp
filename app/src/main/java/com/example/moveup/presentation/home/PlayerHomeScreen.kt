@@ -1,5 +1,8 @@
 package com.example.moveup.presentation.home
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -34,6 +37,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moveup.R
+
+// CompositionLocal for AnimatedVisibilityScope and SharedTransitionScope
+val LocalNavAnimatedVisibilityScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
+@OptIn(ExperimentalSharedTransitionApi::class)
+val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
 
 // --- Colors ---
 val PrimaryBlue = Color(0xFF007AFF)
@@ -283,6 +291,7 @@ fun UpcomingMatchSection() {
 }
 
 // --- 4. GAMES NEARBY CARD ---
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun GameCardItem(
     gameId: String,
@@ -304,12 +313,44 @@ fun GameCardItem(
     ) {
         Column {
             Box(modifier = Modifier.height(150.dp).fillMaxWidth()) {
-                Image(
-                    painter = painterResource(id = imageRes),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                val sharedTransitionScope = LocalSharedTransitionScope.current
+                val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
+                
+                if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+                    with(sharedTransitionScope) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.Transparent,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .sharedElement(
+                                    rememberSharedContentState(key = "game_image_$gameId"),
+                                    animatedVisibilityScope = animatedVisibilityScope
+                                )
+                        ) {
+                            Image(
+                                painter = painterResource(id = imageRes),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.Transparent,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Image(
+                            painter = painterResource(id = imageRes),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+                
                 DateRibbon(modifier = Modifier.align(Alignment.TopStart).padding(start = 5.dp))
                 
                 Surface(

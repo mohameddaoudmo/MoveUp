@@ -1,6 +1,9 @@
 package com.example.moveup.presentation.navigation
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -9,6 +12,8 @@ import com.example.moveup.presentation.auth.OtpVerificationScreen
 import com.example.moveup.presentation.auth.SignUpScreen
 import com.example.moveup.presentation.auth.SuccessScreen
 import com.example.moveup.presentation.home.HomeScreen
+import com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope
+import com.example.moveup.presentation.home.LocalSharedTransitionScope
 import com.example.moveup.presentation.home.PlayerHomeScreen
 import com.example.moveup.presentation.onboarding.OnboardingScreen
 import com.example.moveup.presentation.role_selection.RoleSelectionScreen
@@ -16,15 +21,17 @@ import com.example.moveup.presentation.splash.SplashScreen
 import com.example.moveup.presentation.sport_selection.PickSportScreen
 import com.example.moveup.presentation.users.UsersScreen
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun NavGraph(
     navController: NavHostController,
     startDestination: String = Screen.Splash.route
 ) {
-    NavHost(
-        navController = navController,
-        startDestination = startDestination
-    ) {
+    SharedTransitionLayout {
+        NavHost(
+            navController = navController,
+            startDestination = startDestination
+        ) {
         composable(route = Screen.Splash.route) {
             SplashScreen(
                 onNavigateToHome = {
@@ -142,17 +149,22 @@ fun NavGraph(
         }
 
         composable(route = Screen.PlayerHome.route) {
-            PlayerHomeScreen(
-                onNavigateToMatchDetails = { gameId ->
-                    navController.navigate(Screen.MatchDetails.createRoute(gameId))
-                },
-                onNavigateToAddMatch = {
-                    navController.navigate(Screen.AddMatch.route)
-                },
-                onNavigateToProfile = {
-                    navController.navigate(Screen.PlayerProfile.route)
-                }
-            )
+            CompositionLocalProvider(
+                LocalNavAnimatedVisibilityScope provides this,
+                LocalSharedTransitionScope provides this@SharedTransitionLayout
+            ) {
+                PlayerHomeScreen(
+                    onNavigateToMatchDetails = { gameId ->
+                        navController.navigate(Screen.MatchDetails.createRoute(gameId))
+                    },
+                    onNavigateToAddMatch = {
+                        navController.navigate(Screen.AddMatch.route)
+                    },
+                    onNavigateToProfile = {
+                        navController.navigate(Screen.PlayerProfile.route)
+                    }
+                )
+            }
         }
 
         composable(route = Screen.Home.route) {
@@ -169,12 +181,17 @@ fun NavGraph(
 
         composable(route = Screen.MatchDetails.route) { backStackEntry ->
             val gameId = backStackEntry.arguments?.getString("gameId") ?: ""
-            com.example.moveup.presentation.match_details.MatchDetailsScreen(
-                gameId = gameId,
-                onBackClick = {
-                    navController.popBackStack()
-                }
-            )
+            CompositionLocalProvider(
+                LocalNavAnimatedVisibilityScope provides this,
+                LocalSharedTransitionScope provides this@SharedTransitionLayout
+            ) {
+                com.example.moveup.presentation.match_details.MatchDetailsScreen(
+                    gameId = gameId,
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
 
         composable(route = Screen.AddMatch.route) {
@@ -197,5 +214,6 @@ fun NavGraph(
         }
 
         // Add more destinations here
+        }
     }
 }

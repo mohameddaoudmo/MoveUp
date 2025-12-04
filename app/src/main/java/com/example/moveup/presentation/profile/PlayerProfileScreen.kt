@@ -23,6 +23,9 @@ import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -217,6 +220,22 @@ fun StatsCard() {
     val TextGray = Color(0xFF9CA3AF)
     val WarningYellow = Color(0xFFFFC107)
 
+    // Animated progress value - starts at 0 and animates to 1.0 (100%)
+    var targetProgress by remember { mutableStateOf(0f) }
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = tween(
+            durationMillis = 1500, // 1.5 seconds animation
+            easing = FastOutSlowInEasing
+        ),
+        label = "progress_animation"
+    )
+
+    // Trigger animation when composable is first displayed
+    LaunchedEffect(Unit) {
+        targetProgress = 1f // Animate to 100%
+    }
+
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         // Add a subtle border to match the "Card" look in the image
@@ -288,9 +307,9 @@ fun StatsCard() {
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // --- Middle Section: Progress Bar ---
+            // --- Middle Section: Progress Bar with Animation ---
             LinearProgressIndicator(
-                progress = { 1f }, // 100%
+                progress = { animatedProgress }, // Use animated value
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp) // Thicker bar
