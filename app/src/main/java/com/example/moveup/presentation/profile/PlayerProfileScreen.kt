@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +49,15 @@ import com.example.moveup.R
 import com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope
 import com.example.moveup.presentation.home.LocalSharedTransitionScope
 
+import androidx.constraintlayout.compose.ExperimentalMotionApi
+import androidx.constraintlayout.compose.MotionLayout
+import androidx.constraintlayout.compose.MotionScene
+import androidx.constraintlayout.compose.layoutId
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+
 // --- Custom Colors ---
 val BrandBlue = Color(0xFF007AFF)
 val TextDark = Color(0xFF111111)
@@ -57,7 +67,7 @@ val WarningYellow = Color(0xFFFFC107) // For Stars/Badges
 val DangerRed = Color(0xFFFF5252)     // For "Cancelled"
 val LightBlueBg = Color(0xFFE3F2FD)
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMotionApi::class)
 @Composable
 fun PlayerProfileScreen(
     onBackClick: () -> Unit = {}
@@ -66,183 +76,187 @@ fun PlayerProfileScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Profile", "Activity", "Reviews")
 
+    val context = LocalContext.current
+    val motionScene = remember {
+        context.resources.openRawResource(R.raw.profile_motion_scene).readBytes().decodeToString()
+    }
+
+    // Scroll state for MotionLayout
+    val scrollState = rememberScrollState()
+    val scrollProgress = remember { mutableFloatStateOf(0f) }
+    
+    // Calculate progress based on scroll
+    // Reduced maxHeaderScroll for smoother and faster transition
+    val maxHeaderScroll = with(LocalDensity.current) { 150.dp.toPx() } 
+    
+    LaunchedEffect(scrollState.value) {
+        scrollProgress.floatValue = (scrollState.value / maxHeaderScroll).coerceIn(0f, 1f)
+    }
+
     Scaffold(
-        topBar = {
-            // Custom Top Bar
-            Box(modifier = Modifier.fillMaxWidth().background(Color.White)) {
-                Row(
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TextDark,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Player's Profile",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark
-                    )
-                }
-            }
-        },
         containerColor = Color.White
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
-            // Background Decoration Image - Behind everything
-            Image(
-                painter = painterResource(id = R.drawable.shape), // Change to your decoration image
-                contentDescription = "Background Decoration",
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .align(Alignment.Center),
-                alpha = 0.15f // Make it subtle
-            )
-            
-            // Content on top of background
-            Column(
-                modifier = Modifier
-                    .padding(top = padding.calculateTopPadding())
-                    .fillMaxSize()
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            MotionLayout(
+                motionScene = MotionScene(content = motionScene),
+                progress = scrollProgress.floatValue,
+                modifier = Modifier.fillMaxSize()
             ) {
-                // 1. Header Section (Avatar, Bio, Wave Background)
-                ProfileHeader()
+                // 1. Background Image
+                Image(
+                    painter = painterResource(id = R.drawable.shape),
+                    contentDescription = "Background Decoration",
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier
+                        .layoutId("background_image")
+                        .alpha(0.15f)
+                )
 
-                // 2. Tab Row
-                TabRow(
-                    selectedTabIndex = selectedTab,
-                    containerColor = Color.White.copy(alpha = 0.95f),
-                    contentColor = BrandBlue,
-                    indicator = { tabPositions ->
-                        TabRowDefaults.SecondaryIndicator(
-                            Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            color = BrandBlue
-                        )
-                    }
+                // 6. Name (Header)
+                Text(
+                    text = "Mohammad Alaa",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = TextDark,
+                    modifier = Modifier.layoutId("user_name")
+                )
+
+                // 7. Bio (Header)
+                Text(
+                    text = "Passionate midfielder with 5+ years of experience. Always ready for the next challenge on the field.",
+                    textAlign = TextAlign.Center,
+                    color = TextGray,
+                    style = MaterialTheme.typography.bodyMedium,
+                    lineHeight = 20.sp,
+                    modifier = Modifier.layoutId("user_bio")
+                )
+
+                // 9. Content (Scrollable) - Placed before tabs/topbar to be behind them
+                Box(
+                    modifier = Modifier
+                        .layoutId("content")
+                        .verticalScroll(scrollState)
                 ) {
-                    tabs.forEachIndexed { index, title ->
-                        Tab(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            text = {
-                                Text(
-                                    title,
-                                    fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (selectedTab == index) BrandBlue else TextGray
-                                )
+                    Column {
+                         // Invisible spacer to push content down initially
+                         // Adjust this height to match the header height + tabs offset in start state
+                         // Header starts at 80 (img) + 100 (img size) + 12 + name + 8 + bio + 24
+                         Spacer(modifier = Modifier.height(380.dp)) 
+                         
+                         Box(modifier = Modifier.background(Color(0xFFFAFAFA))) {
+                             when (selectedTab) {
+                                0 -> ProfileOverviewTab()
+                                1 -> ActivityTab()
+                                2 -> ReviewsTab()
                             }
-                        )
+                         }
+                         // Extra space at bottom to ensure smooth scrolling
+                         Spacer(modifier = Modifier.height(300.dp))
                     }
                 }
 
-                // 3. Tab Content
-                Box(modifier = Modifier.fillMaxSize().background(Color(0xFFFAFAFA).copy(alpha = 0.95f))) {
-                    when (selectedTab) {
-                        0 -> ProfileOverviewTab()
-                        1 -> ActivityTab()
-                        2 -> ReviewsTab()
+                // 8. Tabs (Sticky) - Placed after content to be on top
+                Box(modifier = Modifier.layoutId("tabs")) {
+                    TabRow(
+                        selectedTabIndex = selectedTab,
+                        containerColor = Color.White.copy(alpha = 0.95f),
+                        contentColor = BrandBlue,
+                        indicator = { tabPositions ->
+                            TabRowDefaults.SecondaryIndicator(
+                                Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                                color = BrandBlue
+                            )
+                        }
+                    ) {
+                        tabs.forEachIndexed { index, title ->
+                            Tab(
+                                selected = selectedTab == index,
+                                onClick = { selectedTab = index },
+                                text = {
+                                    Text(
+                                        title,
+                                        fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (selectedTab == index) BrandBlue else TextGray
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
+
+                // 2. Top Bar Background (White when collapsed)
+                Box(
+                    modifier = Modifier
+                        .layoutId("top_bar_bg")
+                        .background(Color.White)
+                )
+
+                // 3. Back Button
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier.layoutId("back_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = TextDark
+                    )
+                }
+
+                // 4. Title "Player's Profile"
+                Text(
+                    text = "Player's Profile",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextDark,
+                    modifier = Modifier.layoutId("screen_title")
+                )
+
+                // 5. Profile Image (On top of everything in end state)
+                ProfileImage(modifier = Modifier.layoutId("profile_image"))
             }
         }
     }
 }
-
-// --- Header Components ---
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ProfileHeader() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-//        // Background Wave Pattern (Simplified decoration)
-//        Canvas(modifier = Modifier.matchParentSize()) {
-//            val path = Path().apply {
-//                moveTo(0f, 0f)
-//                cubicTo(size.width * 0.1f, size.height * 0.5f, size.width * 0.9f, 0f, size.width, size.height * 0.8f)
-//                lineTo(size.width, 0f)
-//                close()
-//            }
-//            drawPath(
-//                path = path,
-//                brush = Brush.verticalGradient(
-//                    colors = listOf(LightBlueBg.copy(alpha = 0.5f), Color.White)
-//                )
-//            )
-//        }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // Avatar
-            Box(contentAlignment = Alignment.BottomEnd) {
-                val sharedTransitionScope = LocalSharedTransitionScope.current
-                val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
-                
-                if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-                    with(sharedTransitionScope) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color.Transparent,
-                            modifier = Modifier  .size(100.dp)
-                                .clip(CircleShape)
-                                .sharedElement(
-                                    rememberSharedContentState(key = "profile_image"),
-                                    animatedVisibilityScope = animatedVisibilityScope
-                                )
-                                .border(3.dp, Color.White, CircleShape)
-                                .background(Color.LightGray)) {
-                        Image(
-                            painter = painterResource(id = R.drawable.profileofplayer),
-                            contentDescription = "Profile",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(100.dp)
-
-                        )
-                    }}
-                } else {
-                    Image(
-                        painter = painterResource(id = R.drawable.profileofplayer),
-                        contentDescription = "Profile",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(100.dp)
-                            .clip(CircleShape)
-                            .border(3.dp, Color.White, CircleShape)
-                            .background(Color.LightGray)
+fun ProfileImage(modifier: Modifier = Modifier) {
+    val sharedTransitionScope = LocalSharedTransitionScope.current
+    val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
+    
+    if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            Image(
+                painter = painterResource(id = R.drawable.profileofplayer),
+                contentDescription = "Profile",
+                contentScale = ContentScale.Crop,
+                modifier = modifier
+                    .clip(CircleShape)
+                    .sharedElement(
+                        rememberSharedContentState(key = "profile_image"),
+                        animatedVisibilityScope = animatedVisibilityScope
                     )
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "Mohammad Alaa",
-                style = MaterialTheme.typography.headlineSmall,
-                color = TextDark
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Passionate midfielder with 5+ years of experience. Always ready for the next challenge on the field.",
-                textAlign = TextAlign.Center,
-                color = TextGray,
-                style = MaterialTheme.typography.bodyMedium,
-                lineHeight = 20.sp,
-                modifier = Modifier.padding(horizontal = 32.dp)
+                    .border(3.dp, Color.White, CircleShape)
+                    .background(Color.LightGray)
             )
         }
+    } else {
+        Image(
+            painter = painterResource(id = R.drawable.profileofplayer),
+            contentDescription = "Profile",
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+                .clip(CircleShape)
+                .border(3.dp, Color.White, CircleShape)
+                .background(Color.LightGray)
+        )
     }
 }
+
+
+// --- Header Components ---
+
+
 @Composable
 fun StatsCard() {
     // Define colors from your design
@@ -379,7 +393,6 @@ fun ProfileOverviewTab() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         StatsCard()
@@ -453,15 +466,16 @@ fun ActivityTab() {
             }
         }
 
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
+        Column(
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (selectedOption == "Upcoming") {
-                item { MatchCard(status = "Approved", price = "$12", color = SuccessGreen) }
-                item { MatchCard(status = "Cancelled", price = "$9", color = DangerRed) }
+                MatchCard(status = "Approved", price = "$12", color = SuccessGreen)
+                MatchCard(status = "Cancelled", price = "$9", color = DangerRed)
+                MatchCard(status = "Approved", price = "$15", color = SuccessGreen)
             } else {
-                items(3) {
+                repeat(5) {
                     MatchCard(status = "Played", price = "$12", color = SuccessGreen)
                 }
             }
@@ -551,11 +565,11 @@ fun MatchCard(status: String, price: String, color: Color) {
 
 @Composable
 fun ReviewsTab() {
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+    Column(
+        modifier = Modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        items(4) {
+        repeat(6) {
             ReviewItem()
         }
     }

@@ -101,7 +101,8 @@ dependencies {
 
     // Coil SVG Extension (Crucial for raw SVGs)
     implementation("io.coil-kt:coil-svg:2.6.0")
-
+    //ConstraintLayout
+    implementation("androidx.constraintlayout:constraintlayout-compose:1.1.0") // Or latest version
     // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
