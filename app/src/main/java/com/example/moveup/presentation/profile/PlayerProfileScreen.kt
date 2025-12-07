@@ -324,6 +324,16 @@ fun StatsCard() {
         targetProgress = 1f // Animate to 100%
     }
 
+    // Determine color based on progress (0.0 to 1.0)
+    val animatedColor by animateColorAsState(
+        targetValue = when {
+            animatedProgress < 0.5f -> Color(0xFFFF5252) // Red
+            animatedProgress < 0.8f -> Color(0xFFFFC107) // Yellow
+            else -> Color(0xFF4CAF50) // Green
+        },
+        label = "progress_color"
+    )
+
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         // Add a subtle border to match the "Card" look in the image
@@ -394,8 +404,8 @@ fun StatsCard() {
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text("100", style = MaterialTheme.typography.headlineMedium, color = SuccessGreen)
-                        Text(" %", style = MaterialTheme.typography.titleMedium, color = SuccessGreen, modifier = Modifier.padding(bottom = 3.dp))
+                        Text("100", style = MaterialTheme.typography.headlineMedium, color = animatedColor)
+                        Text(" %", style = MaterialTheme.typography.titleMedium, color = animatedColor, modifier = Modifier.padding(bottom = 3.dp))
                     }
                     Text("Perfect Score", style = MaterialTheme.typography.labelSmall, color = TextGray)
                 }
@@ -410,7 +420,7 @@ fun StatsCard() {
                     .fillMaxWidth()
                     .height(8.dp) // Thicker bar
                     .clip(RoundedCornerShape(10.dp)), // Rounded ends
-                color = SuccessGreen,
+                color = animatedColor,
                 trackColor = Color(0xFFF3F4F6), // Very light gray track
                 strokeCap = StrokeCap.Round
             )
@@ -423,7 +433,7 @@ fun StatsCard() {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("0%", style = MaterialTheme.typography.labelSmall, color = TextGray)
-                Text("Excellent", style = MaterialTheme.typography.labelMedium, color = SuccessGreen)
+                Text("Excellent", style = MaterialTheme.typography.labelMedium, color = animatedColor)
                 Text("100%", style = MaterialTheme.typography.labelSmall, color = TextGray)
             }
         }

@@ -225,6 +225,13 @@ fun SportSelectionContent(
     // State: Tracks which sport is currently selected
     var selectedSportId by remember { mutableStateOf(initialSportId ?: "football") }
 
+    // Sync with initial value change (e.g. from ViewModel load)
+    LaunchedEffect(initialSportId) {
+        if (!initialSportId.isNullOrEmpty()) {
+            selectedSportId = initialSportId
+        }
+    }
+
     val sports = listOf(
         SportOption("football", "Football", "The world's most popular team sport", "⚽"),
         SportOption("basketball", "Basketball", "Fast-paced teamwork and scoring", "🏀"),
@@ -239,16 +246,18 @@ fun SportSelectionContent(
         modifier = Modifier.background(Color.White).systemBarsPadding(),
         containerColor = backgroundWhite,
         topBar = {
-            IconButton(
-                onClick = onBackClick,
-                modifier = Modifier.padding(top = 16.dp, start = 8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = Color.Black,
-                    modifier = Modifier.size(28.dp)
-                )
+            if (!showBottomBar) {
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier.padding(top = 16.dp, start = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.Black,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
             }
         },
         bottomBar = {
