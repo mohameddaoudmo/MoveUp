@@ -52,7 +52,7 @@ import com.example.moveup.presentation.home.LocalSharedTransitionScope
 
 // --- Custom Colors ---
 val BrandBlue = Color(0xFF007AFF)
-val TextDark = Color(0xFF111111)
+val TextDark = Color.Black
 val TextGray = Color(0xFF757575)
 val SuccessGreen = Color(0xFF4CAF50) // For "Played" or "Approved"
 val WarningYellow = Color(0xFFFFC107) // For Stars/Badges
@@ -131,7 +131,8 @@ fun PlayerProfileScreen(
                 }
             }
         },
-        containerColor = Color.White
+        containerColor = Color.White,
+        contentColor = Color.Black
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
             // Background Decoration Image - Behind everything
