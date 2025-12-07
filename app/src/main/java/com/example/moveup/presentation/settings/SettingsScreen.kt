@@ -218,19 +218,24 @@ fun ProfileSection(onNavigateToProfile: () -> Unit = {}) {
             // Profile Image with Shared Element Transition
             if (sharedTransitionScope != null && animatedVisibilityScope != null) {
                 with(sharedTransitionScope) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.Transparent,
+                        modifier = Modifier                           .sharedElement(
+                            rememberSharedContentState(key = "profile_image"),
+                            animatedVisibilityScope = animatedVisibilityScope
+                        )                        .size(50.dp)
+
+                            .clip(CircleShape)
+
+                    ) {
                     Image(
                         painter = painterResource(id = R.drawable.profileofplayer),
                         contentDescription = "Profile",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(60.dp)
-                            .clip(CircleShape)
-                            .sharedElement(
-                                rememberSharedContentState(key = "profile_image"),
-                                animatedVisibilityScope = animatedVisibilityScope
-                            )
+
                     )
-                }
+                }}
             } else {
                 Image(
                     painter = painterResource(id = R.drawable.profileofplayer),

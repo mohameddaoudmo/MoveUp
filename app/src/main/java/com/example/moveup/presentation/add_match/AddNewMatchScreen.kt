@@ -33,6 +33,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -71,7 +72,11 @@ import com.example.moveup.R
 // --- Colors & Data ---
 val BrandBlue = Color(0xFF007AFF)
 val LightGrayBg = Color(0xFFF5F5F5)
-
+val TextGray = Color(0xFF6B7280)
+val BorderGray = Color(0xFFE5E7EB)
+val VisaBlue = Color(0xFF0085C4) // Specific blue for Visa screen
+val LineGray = Color(0xFFE0E0E0)
+val StepGray = Color(0xFFE0E0E0)
 // Holds all the data for the form
 data class MatchFormData(
     val location: String = "",
@@ -107,7 +112,8 @@ fun AddNewMatchScreen(
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                         containerColor = Color.White// custom dark
                     ),
-                    title = { Text("Add New Match", fontWeight = FontWeight.Bold) },
+                    title = { Text("Add New Match",       color = Color.Black ,         style = MaterialTheme.typography.titleMedium,
+                    )                    },
                     navigationIcon = {
                         IconButton(onClick = { 
                             if (currentStep > 1) {
@@ -153,8 +159,8 @@ fun AddNewMatchScreen(
         ) {
             // Show Stepper only on form steps
             if (currentStep in 1..4) {
-                WizardStepper(currentStep)
-                HorizontalDivider(color = Color.LightGray.copy(alpha = 0.5f))
+                Stepper(currentStep)
+//                HorizontalDivider(color = Color.LightGray.copy(alpha = 0.5f))
             }
 
             // Content Switcher
@@ -181,7 +187,87 @@ fun AddNewMatchScreen(
 }
 
 // --- Components ---
+@Composable
+fun Stepper(currentStep: Int) {
+    val steps = listOf("Where", "When", "Settings", "Payment")
 
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        steps.forEachIndexed { index, title ->
+            val stepNumber = index + 1
+            val isActive = stepNumber <= currentStep
+            val isLast = index == steps.size - 1
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.weight(1f)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    // Left Line (except for first item)
+                    if (index > 0) {
+                        Divider(
+                            color = if (isActive) VisaBlue else LineGray,
+                            thickness = 2.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+
+                    // Circle
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(if (isActive) VisaBlue else Color.White)
+                            .border(
+                                width = if (isActive) 0.dp else 1.dp,
+                                color = if (isActive) Color.Transparent else LineGray,
+                                shape = CircleShape
+                            )
+                    ) {
+                        Text(
+                            text = stepNumber.toString(),
+                            color = if (isActive) Color.White else TextGray,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    // Right Line (except for last item)
+                    if (!isLast) {
+                        Divider(
+                            color = if (stepNumber < currentStep) VisaBlue else LineGray,
+                            thickness = 2.dp,
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Step Title
+                Text(
+                    text = title,
+                    fontSize = 11.sp,
+                    color = if (isActive) VisaBlue else TextGray,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 14.sp,
+                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal
+                )
+            }
+        }
+    }
+}
 @Composable
 fun WizardStepper(currentStep: Int) {
     val steps = listOf("Where", "When", "Settings", "Payment")
@@ -313,7 +399,8 @@ fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
             value = searchQuery,
             onValueChange = { searchQuery = it },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search ...") },
+            placeholder = { Text(style = MaterialTheme.typography.bodySmall,text="Search ...",      color=     Color.Black,
+            ) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = { 
                 if (searchQuery.isNotEmpty()) {
@@ -340,7 +427,8 @@ fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
                     Icon(Icons.Default.LocationOn, contentDescription = null, tint = BrandBlue)
                     Spacer(modifier = Modifier.width(16.dp))
                     Column {
-                        Text("Westminster", fontWeight = FontWeight.Normal,color = Color.Black)
+                        Text("Westminster",                 style = MaterialTheme.typography.titleMedium,
+                            color = Color.Black)
                         Text("Barnard Park Football Pitch", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Normal)
                     }
                     Spacer(modifier = Modifier.weight(1f))

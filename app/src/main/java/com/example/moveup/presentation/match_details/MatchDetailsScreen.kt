@@ -55,15 +55,16 @@ fun MatchDetailsScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Match Details", fontWeight = FontWeight.Bold) },
+                title = { Text("Match Details",      color = Color.Black ,          style = MaterialTheme.typography.headlineMedium,
+                ) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.Black)
                     }
                 },
                 actions = {
                     IconButton(onClick = { /* Share */ }) {
-                        Icon(Icons.Default.Share, contentDescription = "Share")
+                        Icon(Icons.Default.Share,  tint = Color.Black,contentDescription = "Share")
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(

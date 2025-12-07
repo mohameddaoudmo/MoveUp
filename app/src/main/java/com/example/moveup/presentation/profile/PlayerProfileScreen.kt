@@ -1,5 +1,6 @@
 package com.example.moveup.presentation.profile
 
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -7,8 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -24,13 +25,11 @@ import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,10 +40,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moveup.R
@@ -60,231 +59,355 @@ val WarningYellow = Color(0xFFFFC107) // For Stars/Badges
 val DangerRed = Color(0xFFFF5252)     // For "Cancelled"
 val LightBlueBg = Color(0xFFE3F2FD)
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PlayerProfileScreen(
     onBackClick: () -> Unit = {}
 ) {
+    // Scroll State
+    val listState = rememberLazyListState()
+    
+    // Show TopBar Profile when header is scrolled completely out of view
+    val showTopBarProfile by remember {
+        derivedStateOf {
+            // The header is the first item (index 0). 
+            // We want to show the top bar profile ONLY when the header is no longer the first visible item.
+            listState.firstVisibleItemIndex > 0
+        }
+    }
+
     // State for Main Tabs
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Profile", "Activity", "Reviews")
-    
-    val scrollState = rememberScrollState()
+
+    // State for Activity Tab (Hoisted)
+    var activitySelectedOption by remember { mutableStateOf("Upcoming") }
+
 
     Scaffold(
-        containerColor = Color.White
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            // Top Bar
-            TopBar(onBackClick = onBackClick)
-            
-            // Scrollable Content
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollState)
-            ) {
-                // Header Section
-                ProfileHeader()
-                
-                // Tabs
-                TabRow(
-                    selectedTabIndex = selectedTab,
-                    containerColor = Color.White,
-                    contentColor = BrandBlue,
-                    indicator = { tabPositions ->
-                        TabRowDefaults.SecondaryIndicator(
-                            Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            color = BrandBlue
+        modifier = Modifier.statusBarsPadding(),
+        topBar = {
+            // Custom Top Bar
+            Box(modifier = Modifier.fillMaxWidth().background(Color.White)) {
+                Row(
+                    modifier = Modifier
+
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = TextDark,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
-                ) {
-                    tabs.forEachIndexed { index, title ->
-                        Tab(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            text = {
-                                Text(
-                                    title,
-                                    fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (selectedTab == index) BrandBlue else TextGray
-                                )
-                            }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Player's Profile",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark
+                    )
+                    
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    AnimatedVisibility(
+                        visible = showTopBarProfile,
+                        enter = fadeIn() + expandHorizontally(),
+                        exit = fadeOut() + shrinkHorizontally()
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.profileofplayer),
+                            contentDescription = "Profile Small",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .border(1.dp, Color.LightGray, CircleShape)
                         )
                     }
                 }
-                
-                // Tab Content
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFFFAFAFA))
-                ) {
-                    when (selectedTab) {
-                        0 -> ProfileOverviewTab()
-                        1 -> ActivityTab()
-                        2 -> ReviewsTab()
+            }
+        },
+        containerColor = Color.White
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
+            // Background Decoration Image - Behind everything
+            Image(
+                painter = painterResource(id = R.drawable.shape), // Change to your decoration image
+                contentDescription = "Background Decoration",
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .align(Alignment.Center),
+                alpha = 0.15f // Make it subtle
+            )
+
+            // Content on top of background
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .padding(top = padding.calculateTopPadding())
+                    .fillMaxSize()
+            ) {
+                // 1. Header Section (Avatar, Bio, Wave Background)
+                item {
+                    ProfileHeader()
+                }
+
+                // 2. Tab Row (Sticky Header)
+                stickyHeader {
+                    TabRow(
+                        selectedTabIndex = selectedTab,
+                        containerColor = Color.White.copy(alpha = 0.95f),
+                        contentColor = BrandBlue,
+                        indicator = { tabPositions ->
+                            TabRowDefaults.SecondaryIndicator(
+                                Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                                color = BrandBlue
+                            )
+                        }
+                    ) {
+                        tabs.forEachIndexed { index, title ->
+                            Tab(
+                                selected = selectedTab == index,
+                                onClick = { selectedTab = index },
+                                text = {
+                                    Text(
+                                        title,
+                                        fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (selectedTab == index) BrandBlue else TextGray
+                                    )
+                                }
+                            )
+                        }
                     }
+                }
+
+                // 3. Tab Content
+                // We use a background wrapper for the content area look if needed, 
+                // but since items are direct children of LazyColumn, we can't easily wrap them all in a background Box 
+                // unless we render them inside one 'item' which defeats the recycling purpose for lists.
+                // However, given the design, the background applied to the parent Box (lines 101/150 in original) 
+                // might be desired. The original used `Color(0xFFFAFAFA).copy(alpha = 0.95f)`.
+                // We will apply this background to the items themselves or just accept the main background.
+                // For simplicity and performance, we'll let them sit on the main white background or add a background modifier to the items.
+                
+                when (selectedTab) {
+                    0 -> ProfileOverviewSection()
+                    1 -> ActivitySection(
+                        selectedOption = activitySelectedOption,
+                        onOptionSelected = { activitySelectedOption = it }
+                    )
+                    2 -> ReviewsSection()
+                }
+                
+                // Bottom padding to ensure content isn't cut off
+                item { 
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
         }
     }
 }
 
-@Composable
-fun TopBar(onBackClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.White)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBackClick) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = TextDark
-            )
-        }
-        Text(
-            text = "Player's Profile",
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextDark,
-            modifier = Modifier.padding(start = 8.dp)
-        )
-    }
-}
+// --- Header Components ---
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun ProfileHeader() {
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
-    
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White)
-            .padding(vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(bottom = 16.dp),
+        contentAlignment = Alignment.Center
     ) {
-        // Profile Image
-        if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            with(sharedTransitionScope) {
-                Image(
-                    painter = painterResource(id = R.drawable.profileofplayer),
-                    contentDescription = "Profile",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(100.dp)
-                        .clip(CircleShape)
-                        .sharedElement(
-                            rememberSharedContentState(key = "profile_image"),
-                            animatedVisibilityScope = animatedVisibilityScope
-                        )
-                        .border(3.dp, Color.White, CircleShape)
-                )
+//        // Background Wave Pattern (Simplified decoration)
+//        Canvas(modifier = Modifier.matchParentSize()) {
+//            val path = Path().apply {
+//                moveTo(0f, 0f)
+//                cubicTo(size.width * 0.1f, size.height * 0.5f, size.width * 0.9f, 0f, size.width, size.height * 0.8f)
+//                lineTo(size.width, 0f)
+//                close()
+//            }
+//            drawPath(
+//                path = path,
+//                brush = Brush.verticalGradient(
+//                    colors = listOf(LightBlueBg.copy(alpha = 0.5f), Color.White)
+//                )
+//            )
+//        }
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // Avatar
+            Box(contentAlignment = Alignment.BottomEnd)
+            {
+                val sharedTransitionScope = LocalSharedTransitionScope.current
+                val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
+
+                if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+                    with(sharedTransitionScope) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.Transparent,
+                            modifier = Modifier                           .sharedElement(
+                                rememberSharedContentState(key = "profile_image"),
+                                animatedVisibilityScope = animatedVisibilityScope
+                            ) .size(100.dp)
+                                .clip(CircleShape)
+                                .border(3.dp, Color.White, CircleShape)
+
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.profileofplayer),
+                                contentDescription = "Profile",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+
+                            )
+                        }}
+                } else {
+                    Image(
+                        painter = painterResource(id = R.drawable.profileofplayer),
+                        contentDescription = "Profile",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(100.dp)
+                            .clip(CircleShape)
+                            .border(3.dp, Color.White, CircleShape)
+                            .background(Color.LightGray)
+                    )
+                }
             }
-        } else {
-            Image(
-                painter = painterResource(id = R.drawable.profileofplayer),
-                contentDescription = "Profile",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(100.dp)
-                    .clip(CircleShape)
-                    .border(3.dp, Color.White, CircleShape)
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "Mohammad Alaa",
+                style = MaterialTheme.typography.headlineSmall,
+                color = TextDark
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Passionate midfielder with 5+ years of experience. Always ready for the next challenge on the field.",
+                textAlign = TextAlign.Center,
+                color = TextGray,
+                style = MaterialTheme.typography.bodyMedium,
+                lineHeight = 20.sp,
+                modifier = Modifier.padding(horizontal = 32.dp)
             )
         }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(
-            text = "Mohammad Alaa",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = TextDark
-        )
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        Text(
-            text = "Passionate midfielder with 5+ years of experience. Always ready for the next challenge on the field.",
-            textAlign = TextAlign.Center,
-            color = TextGray,
-            style = MaterialTheme.typography.bodyMedium,
-            lineHeight = 20.sp,
-            modifier = Modifier.padding(horizontal = 32.dp)
-        )
     }
 }
-
 @Composable
 fun StatsCard() {
     // Define colors from your design
-    val cardBg = Color.White
-    val statLabel = TextGray
-    val statValue = TextDark
+    val SuccessGreen = Color(0xFF22C55E) // Vivid Green
+    val TextDark = Color(0xFF111111)
+    val TextGray = Color(0xFF9CA3AF)
+    val WarningYellow = Color(0xFFFFC107)
+
+    // Animated progress value - starts at 0 and animates to 1.0 (100%)
+    var targetProgress by remember { mutableStateOf(0f) }
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = tween(
+            durationMillis = 1500, // 1.5 seconds animation
+            easing = FastOutSlowInEasing
+        ),
+        label = "progress_animation"
+    )
+
+    // Trigger animation when composable is first displayed
+    LaunchedEffect(Unit) {
+        targetProgress = 1f // Animate to 100%
+    }
 
     Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = cardBg),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        // Add a subtle border to match the "Card" look in the image
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEEEEEE)),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .wrapContentHeight()
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                "Overall Performance",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = TextDark
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Stats Row
+        Column(
+            modifier = Modifier
+                .padding(16.dp) // Padding for the whole internal content
+                .fillMaxWidth()
+        ) {
+            // --- Top Section: Stats Split ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                StatItem(label = "Matches", value = "42", color = BrandBlue)
-                StatItem(label = "Goals", value = "18", color = SuccessGreen)
-                StatItem(label = "Assists", value = "12", color = WarningYellow)
+                // Left Column: Games Played
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.SportsSoccer,
+                            contentDescription = null,
+                            tint = Color(0xFF3B82F6), // Blue Icon
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            "Games Played",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextGray
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("5", style = MaterialTheme.typography.headlineMedium, color = TextDark)
+                    Text("This Season", style = MaterialTheme.typography.labelSmall, color = TextGray)
+                }
+
+                // Divider Line
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(50.dp) // Height of the divider
+                        .background(Color(0xFFE5E7EB)) // Light Gray
+                )
+
+                // Right Column: Reliability
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 24.dp) // Push content away from divider
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.EmojiEvents, // Trophy Icon
+                            contentDescription = null,
+                            tint = WarningYellow,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            "Reliability",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextGray
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text("100", style = MaterialTheme.typography.headlineMedium, color = SuccessGreen)
+                        Text(" %", style = MaterialTheme.typography.titleMedium, color = SuccessGreen, modifier = Modifier.padding(bottom = 3.dp))
+                    }
+                    Text("Perfect Score", style = MaterialTheme.typography.labelSmall, color = TextGray)
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // --- Progress Section ---
-            Text(
-                "Player Rating",
-                style = MaterialTheme.typography.labelMedium,
-                color = statLabel
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Overall rating label
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Overall", style = MaterialTheme.typography.bodyMedium, color = statValue)
-                Text("4.5/5", fontWeight = FontWeight.Bold, color = SuccessGreen)
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Progress bar
+            // --- Middle Section: Progress Bar with Animation ---
             LinearProgressIndicator(
-                progress = { 0.9f },
+                progress = { animatedProgress }, // Use animated value
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
+                    .height(8.dp) // Thicker bar
                     .clip(RoundedCornerShape(10.dp)), // Rounded ends
                 color = SuccessGreen,
                 trackColor = Color(0xFFF3F4F6), // Very light gray track
@@ -307,36 +430,37 @@ fun StatsCard() {
 }
 // --- TAB 1: Profile Overview ---
 
-@Composable
-fun ProfileOverviewTab() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        StatsCard()
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Button(
-            onClick = {},
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
-            shape = RoundedCornerShape(8.dp)
+fun LazyListScope.ProfileOverviewSection() {
+    item {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
         ) {
-            Icon(Icons.Default.BarChart, contentDescription = null, tint = Color.White)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("View Full Stats", color = Color.White, style = MaterialTheme.typography.labelLarge)
+            StatsCard()
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = {},
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Icon(Icons.Default.BarChart, contentDescription = null, tint = Color.White)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("View Full Stats", color = Color.White, style = MaterialTheme.typography.labelLarge)
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+            Text("About", style = MaterialTheme.typography.titleLarge, color = TextDark)
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Info Rows
+            InfoRow(icon = Icons.Outlined.LocationOn, title = "Location", subtitle = "Egypt")
+            InfoRow(icon = Icons.Outlined.Person, title = "Position", subtitle = "Midfielder")
+            InfoRow(icon = Icons.Outlined.DateRange, title = "Age", subtitle = "26 Years Old")
+            InfoRow(icon = Icons.Default.Star, title = "Playing Style", subtitle = "Attacking, Technical")
         }
-
-        Spacer(modifier = Modifier.height(24.dp))
-        Text("About", style = MaterialTheme.typography.titleLarge, color = TextDark)
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Info Rows
-        InfoRow(icon = Icons.Outlined.LocationOn, title = "Location", subtitle = "Egypt")
-        InfoRow(icon = Icons.Outlined.Person, title = "Position", subtitle = "Midfielder")
-        InfoRow(icon = Icons.Outlined.DateRange, title = "Age", subtitle = "26 Years Old")
-        InfoRow(icon = Icons.Default.Star, title = "Playing Style", subtitle = "Attacking, Technical")
     }
 }
 
@@ -364,11 +488,11 @@ fun InfoRow(icon: ImageVector, title: String, subtitle: String) {
 
 // --- TAB 2: Activity ---
 
-@Composable
-fun ActivityTab() {
-    var selectedOption by remember { mutableStateOf("Upcoming") } // or "Played"
-
-    Column(modifier = Modifier.fillMaxSize()) {
+fun LazyListScope.ActivitySection(
+    selectedOption: String,
+    onOptionSelected: (String) -> Unit
+) {
+    item {
         // Custom Segmented Control
         Row(
             modifier = Modifier
@@ -378,29 +502,35 @@ fun ActivityTab() {
                 .padding(4.dp)
         ) {
             TabButton(text = "Upcoming Matches", isSelected = selectedOption == "Upcoming", modifier = Modifier.weight(1f)) {
-                selectedOption = "Upcoming"
+                onOptionSelected("Upcoming")
             }
             TabButton(text = "Played Matches", isSelected = selectedOption == "Played", modifier = Modifier.weight(1f)) {
-                selectedOption = "Played"
-            }
-        }
-
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (selectedOption == "Upcoming") {
-                MatchCard(status = "Approved", price = "$12", color = SuccessGreen)
-                MatchCard(status = "Cancelled", price = "$9", color = DangerRed)
-                MatchCard(status = "Approved", price = "$15", color = SuccessGreen)
-            } else {
-                repeat(5) {
-                    MatchCard(status = "Played", price = "$12", color = SuccessGreen)
-                }
+                onOptionSelected("Played")
             }
         }
     }
+
+    // Match Items
+    if (selectedOption == "Upcoming") {
+        item { 
+           Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+               MatchCard(status = "Approved", price = "$12", color = SuccessGreen) 
+           }
+        }
+        item { 
+           Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+               MatchCard(status = "Cancelled", price = "$9", color = DangerRed) 
+           }
+        }
+    } else {
+        items(3) {
+           Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                MatchCard(status = "Played", price = "$12", color = SuccessGreen)
+           }
+        }
+    }
 }
+
 
 @Composable
 fun TabButton(text: String, isSelected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -450,7 +580,7 @@ fun MatchCard(status: String, price: String, color: Color) {
                         Text("5 a side @Mohamed alaa", style = MaterialTheme.typography.bodySmall, color = TextGray)
                     }
                 }
-                
+
                 Column(horizontalAlignment = Alignment.End) {
                     // Status Badge
                     Surface(
@@ -482,13 +612,9 @@ fun MatchCard(status: String, price: String, color: Color) {
 
 // --- TAB 3: Reviews ---
 
-@Composable
-fun ReviewsTab() {
-    Column(
-        modifier = Modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        repeat(6) {
+fun LazyListScope.ReviewsSection() {
+    items(20) {
+        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             ReviewItem()
         }
     }
@@ -533,10 +659,8 @@ fun ReviewItem() {
     }
 }
 
+@Preview
 @Composable
-fun StatItem(label: String, value: String, color: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = color)
-        Text(label, fontSize = 12.sp, color = TextGray)
-    }
+fun PreviewPlayerProfile() {
+    PlayerProfileScreen()
 }

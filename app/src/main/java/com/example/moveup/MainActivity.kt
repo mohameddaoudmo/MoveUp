@@ -99,8 +99,8 @@ class MainActivity : ComponentActivity() {
 
                     Surface(
                         modifier = Modifier
-                            .fillMaxSize()
-,                        color = Color.White
+                            .fillMaxSize(),
+                        color = Color.White
                     ) {
                         // Force status bar to be transparent with dark icons
                         val systemUiController = rememberSystemUiController()
