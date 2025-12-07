@@ -1,0 +1,630 @@
+package com.example.moveup.presentation.lineup
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SportsSoccer
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage // Ensure you have coil-compose dependency
+import com.example.moveup.R
+import com.example.moveup.presentation.sport_selection.SportOption
+import kotlin.random.Random
+fun String.toSportType(): SportType {
+    return when (this) {
+        "football" -> SportType.FOOTBALL
+        "basketball" -> SportType.BASKETBALL
+        "tennis" -> SportType.TENNIS
+        else -> SportType.FOOTBALL // Default fallback if ID doesn't match
+    }
+}
+// ==========================================
+// 1. CONFIGURATION & COLORS
+// ==========================================
+
+enum class SportType { FOOTBALL, TENNIS, BASKETBALL }
+enum class TeamColor { WHITE, DARK }
+
+// --- Football Colors ---
+val GrassDark = Color(0xFF4B6440)
+val GrassLight = Color(0xFF587045)
+
+// --- Tennis Colors (Blue Court) ---
+val TennisBlueDark = Color(0xFF3E5F8A)
+val TennisBlueLight = Color(0xFF4A6FA5)
+val TennisLines = Color(0xFFFFFFFF)
+
+// --- Basketball Colors (Wood) ---
+val WoodDark = Color(0xFFC68E56)
+val WoodLight = Color(0xFFD6A066)
+val BasketballLines = Color(0xFFFFFFFF)
+
+// --- Common Colors ---
+val PrimaryBlue = Color(0xFF007AFF)
+val TextDark = Color(0xFF1D1D1D)
+val TextGrey = Color(0xFF8E8E93)
+val FieldLineColor = Color(0x80FFFFFF)
+
+// 2. Data Models
+data class Player(
+    val id: Int,
+    val name: String,
+    val role: String,
+    val imageUrl: String? = null
+)
+
+// ==========================================
+// 3. MAIN SCREEN
+// ==========================================
+
+@Composable
+fun LineUpScreen(
+    onBackClick: () -> Unit,
+    viewModel: LineUpViewModel = hiltViewModel()
+) {
+    // --- STATE ---
+    val savedSportId by viewModel.selectedSport.collectAsState()
+    var currentSport by remember { mutableStateOf(savedSportId.toString().toSportType()) }
+
+    LaunchedEffect(savedSportId) {
+        savedSportId?.let { id ->
+            currentSport = when (id.lowercase()) {
+                "football" -> SportType.FOOTBALL
+                "tennis" -> SportType.TENNIS
+                "basketball" -> SportType.BASKETBALL
+                else -> SportType.FOOTBALL
+            }
+        }
+    }
+
+    // Dynamic Team Size based on Sport
+    val apiTeamSize = when (currentSport) {
+        SportType.FOOTBALL -> 11
+        SportType.BASKETBALL -> 5
+        SportType.TENNIS -> 2 // Doubles
+    }
+
+    // Player State Maps
+    val whiteTeamState = remember { mutableStateMapOf<Int, Player>() }
+    val darkTeamState = remember { mutableStateMapOf<Int, Player>() }
+
+    // Clear players when switching sports to avoid layout issues
+    LaunchedEffect(currentSport) {
+        whiteTeamState.clear()
+        darkTeamState.clear()
+    }
+
+    Scaffold(
+        topBar = {
+            TopLineUpBar(
+                onBackClick = onBackClick,
+                currentSport = currentSport,
+                onSportChange = { currentSport = it }
+            )
+        },
+        bottomBar = {
+            JoinMatchBottomBar(price = "$12")
+        },
+        containerColor = Color.White
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            MatchHeader(currentSport)
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // --- THE FIELD CARD ---
+            SportsFieldCard(
+                sportType = currentSport,
+                teamSize = apiTeamSize,
+                whiteTeamPlayers = whiteTeamState,
+                darkTeamPlayers = darkTeamState,
+                onSlotClick = { team, index ->
+                    // Simulate adding a player
+                    val newPlayer = Player(
+                        id = Random.nextInt(),
+                        name = "Player $index",
+                        role = if (index == 0 && currentSport == SportType.FOOTBALL) "GK" else "PLY",
+                        imageUrl = "https://i.pravatar.cc/150?u=${System.currentTimeMillis() + index}"
+                    )
+                    if (team == TeamColor.WHITE) {
+                        whiteTeamState[index] = newPlayer
+                    } else {
+                        darkTeamState[index] = newPlayer
+                    }
+                }
+            )
+            Spacer(modifier = Modifier.height(100.dp))
+        }
+    }
+}
+
+// ==========================================
+// 4. COMPONENTS
+// ==========================================
+
+@Composable
+fun SportsFieldCard(
+    sportType: SportType,
+    teamSize: Int,
+    whiteTeamPlayers: Map<Int, Player>,
+    darkTeamPlayers: Map<Int, Player>,
+    onSlotClick: (TeamColor, Int) -> Unit
+) {
+    // Height Calculation
+    val minHeight = 550.dp
+    // Tennis and Basketball need more space per player visually
+    val heightPerPlayer = if (sportType == SportType.FOOTBALL) 90.dp else 130.dp
+    val headerSpace = 80.dp
+
+    val calculatedHeight = (heightPerPlayer * teamSize) + headerSpace
+
+    // FIX 1: Use maxOf to compare Dp values
+    val finalHeight = maxOf(minHeight, calculatedHeight)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(finalHeight)
+            .clip(RoundedCornerShape(16.dp))
+    ) {
+        // --- DRAWING LAYER ---
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            when (sportType) {
+                SportType.FOOTBALL -> drawFootballField()
+                SportType.TENNIS -> drawTennisCourt()
+                SportType.BASKETBALL -> drawBasketballCourt()
+            }
+        }
+
+        // --- CONTENT LAYER ---
+        Row(modifier = Modifier.fillMaxSize()) {
+            TeamColumn(
+                modifier = Modifier.weight(1f),
+                teamName = "White Team",
+                teamColor = TeamColor.WHITE,
+                teamSize = teamSize,
+                playersMap = whiteTeamPlayers,
+                onSlotClick = onSlotClick
+            )
+            TeamColumn(
+                modifier = Modifier.weight(1f),
+                teamName = "Dark Team",
+                teamColor = TeamColor.DARK,
+                teamSize = teamSize,
+                playersMap = darkTeamPlayers,
+                onSlotClick = onSlotClick
+            )
+        }
+    }
+}
+
+// --- DRAWING IMPLEMENTATIONS ---
+
+fun DrawScope.drawFootballField() {
+    val canvasWidth = size.width
+    val canvasHeight = size.height
+
+    // 1. Grass Stripes
+    val fixedStripeHeight = 150f
+    val rowCount = (canvasHeight / fixedStripeHeight).toInt() + 1
+    for (i in 0 until rowCount) {
+        val color = if (i % 2 == 0) GrassDark else GrassLight
+        val yPos = i * fixedStripeHeight
+        val h = if (yPos + fixedStripeHeight > canvasHeight) canvasHeight - yPos else fixedStripeHeight
+
+        drawRect(
+            color = color,
+            topLeft = Offset(0f, yPos),
+            size = Size(canvasWidth, h)
+        )
+    }
+
+    // 2. Markings
+    val stroke = 2.dp.toPx()
+
+    drawLine(
+        color = FieldLineColor,
+        start = Offset(0f, canvasHeight / 2),
+        end = Offset(canvasWidth, canvasHeight / 2),
+        strokeWidth = stroke
+    )
+
+    // FIX 2: Use lowercase 'style'
+    drawCircle(
+        color = FieldLineColor,
+        radius = canvasWidth * 0.22f,
+        center = center,
+        style = Stroke(width = stroke)
+    )
+
+    drawCircle(
+        color = FieldLineColor,
+        radius = 4.dp.toPx(),
+        center = center
+    )
+}
+
+fun DrawScope.drawTennisCourt() {
+    val w = size.width
+    val h = size.height
+
+    // Background
+    drawRect(color = TennisBlueDark)
+
+    // Inner court
+    val marginX = w * 0.15f
+    val marginY = h * 0.05f
+    drawRect(
+        color = TennisBlueLight,
+        topLeft = Offset(marginX, marginY),
+        size = Size(w - (marginX * 2), h - (marginY * 2))
+    )
+
+    // Lines
+    val stroke = 2.dp.toPx()
+    val lineColor = TennisLines.copy(alpha = 0.6f)
+
+    // Outer Boundary
+    drawRect(
+        color = lineColor,
+        topLeft = Offset(marginX, marginY),
+        size = Size(w - (marginX * 2), h - (marginY * 2)),
+        style = Stroke(width = stroke)
+    )
+
+    // Singles Sidelines
+    val alleyWidth = w * 0.08f
+    drawLine(lineColor, Offset(marginX + alleyWidth, marginY), Offset(marginX + alleyWidth, h - marginY), stroke)
+    drawLine(lineColor, Offset(w - marginX - alleyWidth, marginY), Offset(w - marginX - alleyWidth, h - marginY), stroke)
+
+    // Net
+    drawLine(lineColor, Offset(marginX - 20f, h / 2), Offset(w - marginX + 20f, h / 2), stroke * 1.5f)
+
+    // Service Lines
+    val serviceLineOffset = h * 0.25f
+    drawLine(lineColor, Offset(marginX + alleyWidth, h/2 - serviceLineOffset), Offset(w - marginX - alleyWidth, h/2 - serviceLineOffset), stroke)
+    drawLine(lineColor, Offset(marginX + alleyWidth, h/2 + serviceLineOffset), Offset(w - marginX - alleyWidth, h/2 + serviceLineOffset), stroke)
+
+    // Center Service Line
+    drawLine(lineColor, Offset(w/2, h/2 - serviceLineOffset), Offset(w/2, h/2 + serviceLineOffset), stroke)
+}
+
+fun DrawScope.drawBasketballCourt() {
+    val w = size.width
+    val h = size.height
+
+    // Wood Floor
+    drawRect(color = WoodDark)
+    val plankWidth = 60f
+    val plankCount = (w / plankWidth).toInt() + 1
+    for(i in 0 until plankCount) {
+        drawLine(
+            color = WoodLight.copy(alpha = 0.3f),
+            start = Offset(i * plankWidth, 0f),
+            end = Offset(i * plankWidth, h),
+            strokeWidth = 2f
+        )
+    }
+
+    // Markings
+    val stroke = 2.dp.toPx()
+    val lineColor = BasketballLines.copy(alpha = 0.7f)
+
+    // Center Line
+    drawLine(lineColor, Offset(0f, h/2), Offset(w, h/2), stroke)
+
+    drawCircle(
+        color = lineColor,
+        radius = w * 0.18f,
+        center = center,
+        style = Stroke(width = stroke)
+    )
+
+    // The Key - Top
+    val keyWidth = w * 0.4f
+    val keyHeight = h * 0.15f
+
+    drawRect(
+        color = lineColor,
+        topLeft = Offset((w - keyWidth)/2, 0f),
+        size = Size(keyWidth, keyHeight),
+        style = Stroke(width = stroke)
+    )
+
+    drawArc(
+        color = lineColor,
+        startAngle = 0f,
+        sweepAngle = 180f,
+        useCenter = false,
+        topLeft = Offset((w - keyWidth)/2, keyHeight - (keyWidth/2)),
+        size = Size(keyWidth, keyWidth),
+        style = Stroke(width = stroke)
+    )
+
+    // The Key - Bottom
+    drawRect(
+        color = lineColor,
+        topLeft = Offset((w - keyWidth)/2, h - keyHeight),
+        size = Size(keyWidth, keyHeight),
+        style = Stroke(width = stroke)
+    )
+
+    drawArc(
+        color = lineColor,
+        startAngle = 180f,
+        sweepAngle = 180f,
+        useCenter = false,
+        topLeft = Offset((w - keyWidth)/2, h - keyHeight - (keyWidth/2)),
+        size = Size(keyWidth, keyWidth),
+        style = Stroke(width = stroke)
+    )
+}
+
+// ==========================================
+// 5. HELPER COMPOSABLES
+// ==========================================
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TopLineUpBar(
+    onBackClick: () -> Unit,
+    currentSport: SportType,
+    onSportChange: (SportType) -> Unit
+) {
+    CenterAlignedTopAppBar(
+        title = {
+            var expanded by remember { mutableStateOf(false) }
+            Box {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clickable { expanded = true }
+                ) {
+                    Text(
+                        text = currentSport.name.lowercase().replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(Icons.Default.SportsSoccer, contentDescription = null, modifier = Modifier.size(16.dp))
+                }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    SportType.values().forEach { sport ->
+                        DropdownMenuItem(
+                            text = { Text(sport.name) },
+                            onClick = {
+                                onSportChange(sport)
+                                expanded = false
+                            }
+                        )
+                    }
+                }
+            }
+        },
+        navigationIcon = {
+            IconButton(onClick = onBackClick) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+        },
+        actions = {
+            IconButton(onClick = {}) {
+                Icon(Icons.Default.Share, contentDescription = "Share", modifier = Modifier.size(20.dp))
+            }
+        },
+        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.White)
+    )
+}
+
+@Composable
+fun MatchHeader(sport: SportType) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column {
+            Text(
+                text = "${sport.name.lowercase().replaceFirstChar { it.uppercase() }} League",
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryBlue
+                )
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Wednesday 4:00 PM @Stadium",
+                style = MaterialTheme.typography.bodySmall.copy(color = TextGrey)
+            )
+        }
+        Image(
+            painter = painterResource(R.drawable.highlight_),
+            contentDescription = "",
+            // Handle crash if drawable doesn't exist in preview
+            modifier = Modifier.size(40.dp)
+        )
+    }
+}
+
+@Composable
+fun TeamColumn(
+    modifier: Modifier = Modifier,
+    teamName: String,
+    teamColor: TeamColor,
+    teamSize: Int,
+    playersMap: Map<Int, Player>,
+    onSlotClick: (TeamColor, Int) -> Unit
+) {
+    val isDarkTheme = teamColor == TeamColor.DARK
+
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Surface(
+            color = if (isDarkTheme) Color.Black else Color.White,
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.padding(bottom = 8.dp)
+        ) {
+            Text(
+                text = teamName,
+                color = if (isDarkTheme) Color.White else Color.Black,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
+
+        Column(
+            modifier = Modifier.fillMaxHeight(),
+            verticalArrangement = Arrangement.SpaceEvenly,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            repeat(teamSize) { index ->
+                val player = playersMap[index]
+
+                Box(
+                    modifier = Modifier
+                        .clickable { onSlotClick(teamColor, index) }
+                        .padding(4.dp)
+                ) {
+                    if (player != null) {
+                        PlayerItem(player)
+                    } else {
+                        EmptyPlayerSlot()
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PlayerItem(player: Player) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        AsyncImage(
+            model = player.imageUrl,
+            contentDescription = player.name,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .border(2.dp, Color.White, CircleShape)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = player.role,
+            style = MaterialTheme.typography.labelMedium.copy(
+                color = Color.White,
+                fontWeight = FontWeight.Bold
+            )
+        )
+    }
+}
+
+@Composable
+fun EmptyPlayerSlot() {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .background(Color.Transparent, CircleShape)
+                .border(
+                    width = 2.dp,
+                    color = Color.White.copy(alpha = 0.5f),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.White)
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "No Set",
+            style = MaterialTheme.typography.labelMedium.copy(
+                color = Color.White.copy(alpha = 0.8f),
+                fontWeight = FontWeight.Bold
+            )
+        )
+    }
+}
+
+@Composable
+fun JoinMatchBottomBar(price: String) {
+    Surface(
+        shadowElevation = 16.dp,
+        color = Color.White
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .navigationBarsPadding(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(
+                    text = "Total Price",
+                    style = MaterialTheme.typography.labelLarge.copy(color = TextGrey)
+                )
+                Text(
+                    text = price,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = TextGrey
+                    )
+                )
+            }
+
+            Button(
+                onClick = { /* TODO */ },
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier
+                    .height(50.dp)
+                    .width(200.dp)
+            ) {
+                Text(
+                    text = "Join Match !",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewLineUp() {
+    MaterialTheme {
+        LineUpScreen(onBackClick = {})
+    }
+}
