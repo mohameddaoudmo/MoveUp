@@ -118,9 +118,9 @@ fun NavGraph(
                 onNavigateNext = { role ->
                     // After signup success, navigate based on role
                     val destination = when (role) {
-                        "PLAYER" -> Screen.PickSport.route // Player goes to pick sport then PlayerHome
-                        "MANAGER" -> Screen.PickSport.route // Manager also picks sport
-                        else -> Screen.PickSport.route 
+                        "PLAYER" -> Screen.PickSport.createRoute(false) // Player goes to pick sport then PlayerHome
+                        "MANAGER" -> Screen.PickSport.createRoute(false) // Manager also picks sport
+                        else -> Screen.PickSport.createRoute(false) 
                     }
                     navController.navigate(destination) {
                         popUpTo(Screen.Login.route) { inclusive = true }
@@ -129,7 +129,8 @@ fun NavGraph(
             )
         }
 
-        composable(route = Screen.PickSport.route) {
+        composable(route = Screen.PickSport.route) { backStackEntry ->
+            val showBottomBar = backStackEntry.arguments?.getString("showBottomBar")?.toBoolean() ?: false
             PickSportScreen(
                 onBackClick = {
                     navController.popBackStack()
@@ -144,6 +145,15 @@ fun NavGraph(
                     navController.navigate(destination) {
                         popUpTo(Screen.PickSport.route) { inclusive = true }
                     }
+                },
+                showBottomBar = showBottomBar,
+                onHomeClick = {
+                    navController.navigate(Screen.PlayerHome.route) {
+                        popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                    }
+                },
+                onProfileClick = {
+                    navController.navigate(Screen.PlayerProfile.route)
                 }
             )
         }
@@ -162,6 +172,9 @@ fun NavGraph(
                     },
                     onNavigateToProfile = {
                         navController.navigate(Screen.PlayerProfile.route)
+                    },
+                    onNavigateToPickSport = {
+                        navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
                     }
                 )
             }

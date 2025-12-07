@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moveup.R
+import com.example.moveup.common.SvgImage
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlinx.coroutines.launch
 
@@ -87,7 +88,7 @@ fun OnboardingScreen(
         OnboardingPage(
             title = "Welcome To\nMove Up",
             description = "Get Closer To Football, Community, And Fun.",
-            imageRes = R.drawable.onborading3,
+            imageRes = R.drawable.onborading311,
             backgroundColor = whiteColor,
             waveColor = blueColor,
             titleColor = Color.Black,
@@ -151,6 +152,10 @@ fun OnboardingScreen(
                         .padding(top = 40.dp, bottom = 20.dp),
                     contentAlignment = Alignment.BottomCenter
                 ) {
+//                    SvgImage(
+//                        url = "https://dev.w3.org/SVG/tools/svgweb/samples/svg-files/android.svg",
+//                        modifier = Modifier.size(100.dp)
+//                    )
                     Image(
                         painter = painterResource(id = pages[index].imageRes),
                         contentDescription = null,

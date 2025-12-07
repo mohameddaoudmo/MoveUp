@@ -3,6 +3,7 @@ package com.example.moveup.presentation.splash
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,11 +23,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.moveup.R
 import kotlinx.coroutines.delay
 
 @Composable
@@ -74,14 +77,15 @@ fun SplashScreen(
                 // Image(painter = painterResource(id = R.drawable.up_logo), contentDescription = "Up")
                 
                 // For this demo, I am rendering a fake "UP" text to match your screenshot
-                Text(
-                    text = "UP",
-                    fontSize = 60.sp,
-                    fontWeight = FontWeight.Black,
-                    fontStyle = FontStyle.Italic,
-                    color = Color.Black,
-                    modifier = Modifier.padding(bottom = 8.dp) // Space between UP and MOVE
-                )
+                Image(painter = painterResource(R.drawable.up), contentDescription = "")
+//                Text(
+//                    text = "UP",
+//                    fontSize = 60.sp,
+//                    fontWeight = FontWeight.Black,
+//                    fontStyle = FontStyle.Italic,
+//                    color = Color.Black,
+//                    modifier = Modifier.padding(bottom = 8.dp) // Space between UP and MOVE
+//                )
             }
 
             // ---------------------------------------------------------
@@ -106,31 +110,33 @@ fun MoveLogo() {
     val moveBlue = Color(0xFF007AFF)
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        // The Blue Box with "MO"
-        Box(
-            modifier = Modifier
-                .background(moveBlue)
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-        ) {
-            Text(
-                text = "MO",
-                fontSize = 60.sp,
-                fontWeight = FontWeight.Black,
-                fontStyle = FontStyle.Italic,
-                color = Color.White
-            )
-        }
+        Image(painter = painterResource(R.drawable.moveup), contentDescription = "", modifier = Modifier.padding(horizontal = 10.dp))
+//        // The Blue Box with "MO"
+//        Box(
+//            modifier = Modifier
+//                .background(moveBlue)
+//                .padding(horizontal = 8.dp, vertical = 4.dp)
+//        )
+//        {
+//            Text(
+//                text = "MO",
+//                fontSize = 60.sp,
+//                fontWeight = FontWeight.Black,
+//                fontStyle = FontStyle.Italic,
+//                color = Color.White
+//            )
+//        }
         
-        Spacer(modifier = Modifier.width(4.dp))
-
-        // The Black text "VE"
-        Text(
-            text = "VE",
-            fontSize = 60.sp,
-            fontWeight = FontWeight.Black,
-            fontStyle = FontStyle.Italic,
-            color = Color.Black
-        )
+//        Spacer(modifier = Modifier.width(4.dp))
+//
+//        // The Black text "VE"
+//        Text(
+//            text = "VE",
+//            fontSize = 60.sp,
+//            fontWeight = FontWeight.Black,
+//            fontStyle = FontStyle.Italic,
+//            color = Color.Black
+//        )
     }
 }
 

@@ -96,8 +96,11 @@ dependencies {
     implementation ("androidx.navigation:navigation-compose:2.8.0-beta02")
 
     // coil
-    implementation("io.coil-kt.coil3:coil-compose:3.0.4")
+    implementation("io.coil-kt:coil-compose:2.6.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.0.4")
+
+    // Coil SVG Extension (Crucial for raw SVGs)
+    implementation("io.coil-kt:coil-svg:2.6.0")
 
     // Testing
     testImplementation(libs.junit)

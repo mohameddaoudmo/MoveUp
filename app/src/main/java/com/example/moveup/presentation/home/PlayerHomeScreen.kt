@@ -95,11 +95,18 @@ val BackgroundWhite = Color(0xFFF9F9F9)
 fun PlayerHomeScreen(
     onNavigateToMatchDetails: (String) -> Unit = {},
     onNavigateToAddMatch: () -> Unit = {},
-    onNavigateToProfile: () -> Unit = {}
+    onNavigateToProfile: () -> Unit = {},
+    onNavigateToPickSport: () -> Unit = {}
 ) {
     Scaffold(
         containerColor = BackgroundWhite,
-        bottomBar = { HomeBottomNavigation(onProfileClick = onNavigateToProfile) }
+        bottomBar = { 
+            com.example.moveup.presentation.common.HomeBottomNavigation(
+                currentRoute = "home",
+                onProfileClick = onNavigateToProfile,
+                onSportsClick = onNavigateToPickSport
+            ) 
+        }
     ) { paddingValues ->
         Column(
             modifier = Modifier

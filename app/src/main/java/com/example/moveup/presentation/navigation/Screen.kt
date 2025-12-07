@@ -10,7 +10,9 @@ sealed class Screen(val route: String) {
         fun createRoute(email: String) = "otp_verification_screen/$email"
     }
     data object AuthSuccess : Screen("auth_success_screen")
-    data object PickSport : Screen("pick_sport_screen")
+    data object PickSport : Screen("pick_sport_screen?showBottomBar={showBottomBar}") {
+        fun createRoute(showBottomBar: Boolean = false) = "pick_sport_screen?showBottomBar=$showBottomBar"
+    }
     data object PlayerHome : Screen("player_home_screen")
     data object Home : Screen("home_screen")
     data object Users : Screen("users_screen")

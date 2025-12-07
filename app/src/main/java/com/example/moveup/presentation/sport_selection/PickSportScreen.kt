@@ -50,7 +50,10 @@ data class SportOption(
 @Composable
 fun PickSportScreen(
     onBackClick: () -> Unit,
-    onNavigateNext: (String, String?) -> Unit, // Changed to accept sportId and role
+    onNavigateNext: (String, String?) -> Unit,
+    showBottomBar: Boolean = false,
+    onHomeClick: () -> Unit = {},
+    onProfileClick: () -> Unit = {},
     pickSportViewModel: PickSportViewModel = hiltViewModel()
 ) {
     // Observe selected role
@@ -62,7 +65,7 @@ fun PickSportScreen(
     val userRole by viewModel.selectedRole.collectAsState()
     
     // State to control whether loading is complete
-    var isLoadingComplete by remember { mutableStateOf(false) }
+    var isLoadingComplete by remember { mutableStateOf(showBottomBar) }
 
     // Show loader first, then sport selection
     if (!isLoadingComplete) {
@@ -73,8 +76,18 @@ fun PickSportScreen(
             onNavigateNext = { sportId ->
                 pickSportViewModel.selectSport(sportId) // Save sport
                 onNavigateNext(sportId, userRole) // Pass both sportId and role
-            }
+            },
+            showBottomBar = showBottomBar,
+            onHomeClick = onHomeClick,
+            onProfileClick = onProfileClick,
+            onSportSelected = { sportId ->
+                if (showBottomBar) {
+                    pickSportViewModel.selectSport(sportId)
+                }
+            },
+            initialSportId = selectedRole // This is actually the sport ID from ViewModel
         )
+
     }
 }
 
@@ -202,10 +215,15 @@ fun SportLoaderScreen(onLoadingComplete: () -> Unit) {
 @Composable
 fun SportSelectionContent(
     onBackClick: () -> Unit,
-    onNavigateNext: (String) -> Unit
+    onNavigateNext: (String) -> Unit,
+    showBottomBar: Boolean,
+    onHomeClick: () -> Unit,
+    onProfileClick: () -> Unit,
+    onSportSelected: (String) -> Unit = {},
+    initialSportId: String? = null
 ) {
     // State: Tracks which sport is currently selected
-    var selectedSportId by remember { mutableStateOf("football") }
+    var selectedSportId by remember { mutableStateOf(initialSportId ?: "football") }
 
     val sports = listOf(
         SportOption("football", "Football", "The world's most popular team sport", "⚽"),
@@ -234,28 +252,36 @@ fun SportSelectionContent(
             }
         },
         bottomBar = {
-            Button(
-                onClick = { onNavigateNext(selectedSportId) },
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = primaryBlue,
-                    contentColor = Color.White
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp)
-                    .height(56.dp)
-            ) {
-                Text(
-                    text = "Get Started",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+            if (showBottomBar) {
+                com.example.moveup.presentation.common.HomeBottomNavigation(
+                    currentRoute = "sports",
+                    onHomeClick = onHomeClick,
+                    onProfileClick = onProfileClick
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null
-                )
+            } else {
+                Button(
+                    onClick = { onNavigateNext(selectedSportId) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = primaryBlue,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp)
+                        .height(56.dp)
+                ) {
+                    Text(
+                        text = "Get Started",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null
+                    )
+                }
             }
         }
     ) { paddingValues ->
@@ -286,7 +312,10 @@ fun SportSelectionContent(
                 SportItemCard(
                     sport = sport,
                     isSelected = selectedSportId == sport.id,
-                    onSelect = { selectedSportId = sport.id }
+                    onSelect = { 
+                        selectedSportId = sport.id
+                        onSportSelected(sport.id)
+                    }
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
