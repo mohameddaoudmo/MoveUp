@@ -29,6 +29,8 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,14 +85,29 @@ fun PlayerProfileScreen(
 
     // Scroll state for MotionLayout
     val scrollState = rememberScrollState()
-    val scrollProgress = remember { mutableFloatStateOf(0f) }
     
-    // Calculate progress based on scroll
-    // Reduced maxHeaderScroll for smoother and faster transition
-    val maxHeaderScroll = with(LocalDensity.current) { 150.dp.toPx() } 
+    // Target progress for snapping behavior
+    var targetProgress by remember { mutableFloatStateOf(0f) }
     
+    // Animated progress with buttery smooth spring animation
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "header_collapse_animation"
+    )
+    
+    // Calculate progress based on scroll - smaller value for quicker response
+    val maxHeaderScroll = with(LocalDensity.current) { 80.dp.toPx() }
+    
+    // Track scroll progress and implement intelligent snap behavior
     LaunchedEffect(scrollState.value) {
-        scrollProgress.floatValue = (scrollState.value / maxHeaderScroll).coerceIn(0f, 1f)
+        val rawProgress = (scrollState.value / maxHeaderScroll).coerceIn(0f, 1f)
+        
+        // Snap with lower threshold for quicker collapse
+        targetProgress = if (rawProgress > 0.3f) 1f else 0f
     }
 
     Scaffold(
@@ -99,7 +116,7 @@ fun PlayerProfileScreen(
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             MotionLayout(
                 motionScene = MotionScene(content = motionScene),
-                progress = scrollProgress.floatValue,
+                progress = animatedProgress,
                 modifier = Modifier.fillMaxSize()
             ) {
                 // 1. Background Image
@@ -135,22 +152,16 @@ fun PlayerProfileScreen(
                     modifier = Modifier
                         .layoutId("content")
                         .verticalScroll(scrollState)
+                        .background(Color(0xFFFAFAFA))
                 ) {
                     Column {
-                         // Invisible spacer to push content down initially
-                         // Adjust this height to match the header height + tabs offset in start state
-                         // Header starts at 80 (img) + 100 (img size) + 12 + name + 8 + bio + 24
-                         Spacer(modifier = Modifier.height(380.dp)) 
-                         
-                         Box(modifier = Modifier.background(Color(0xFFFAFAFA))) {
-                             when (selectedTab) {
-                                0 -> ProfileOverviewTab()
-                                1 -> ActivityTab()
-                                2 -> ReviewsTab()
-                            }
-                         }
-                         // Extra space at bottom to ensure smooth scrolling
-                         Spacer(modifier = Modifier.height(300.dp))
+                         when (selectedTab) {
+                            0 -> ProfileOverviewTab()
+                            1 -> ActivityTab()
+                            2 -> ReviewsTab()
+                        }
+                        // Bottom padding
+                        Spacer(modifier = Modifier.height(50.dp))
                     }
                 }
 

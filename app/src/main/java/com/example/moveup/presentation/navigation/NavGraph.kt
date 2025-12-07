@@ -153,7 +153,7 @@ fun NavGraph(
                     }
                 },
                 onProfileClick = {
-                    navController.navigate(Screen.PlayerProfile.route)
+                    navController.navigate(Screen.Settings.route)
                 }
             )
         }
@@ -171,7 +171,7 @@ fun NavGraph(
                         navController.navigate(Screen.AddMatch.route)
                     },
                     onNavigateToProfile = {
-                        navController.navigate(Screen.PlayerProfile.route)
+                        navController.navigate(Screen.Settings.route)
                     },
                     onNavigateToPickSport = {
                         navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
@@ -240,6 +240,38 @@ fun NavGraph(
                     navController.popBackStack()
                 }
             )
+        }
+
+
+
+        composable(route = Screen.Settings.route) {
+            CompositionLocalProvider(
+                LocalNavAnimatedVisibilityScope provides this,
+                LocalSharedTransitionScope provides this@SharedTransitionLayout
+            ) {
+                com.example.moveup.presentation.settings.SettingsScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onNavigateToProfile = {
+                        navController.navigate(Screen.PlayerProfile.route)
+                    },
+                    onHomeClick = {
+                        navController.navigate(Screen.PlayerHome.route) {
+                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                        }
+                    },
+                    onSearchClick = {
+                        // Navigate to search screen when implemented
+                    },
+                    onSportsClick = {
+                        navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
+                    },
+                    onWalletClick = {
+                        // Navigate to wallet screen when implemented
+                    }
+                )
+            }
         }
 
         // Add more destinations here

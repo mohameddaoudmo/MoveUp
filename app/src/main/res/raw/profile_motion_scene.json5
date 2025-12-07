@@ -47,7 +47,7 @@
       "content": {
         "width": "parent",
         "height": "parent",
-        "top": ["parent", "top"]
+        "top": ["tabs", "bottom"]
       }
     },
     "end": {
@@ -99,7 +99,7 @@
       "content": {
         "width": "parent",
         "height": "parent",
-        "top": ["parent", "top"]
+        "top": ["tabs", "bottom"]
       }
     }
   }
