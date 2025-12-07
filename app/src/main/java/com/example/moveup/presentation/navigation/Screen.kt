@@ -22,4 +22,5 @@ sealed class Screen(val route: String) {
     }
     data object AddMatch : Screen("add_match_screen")
     data object PlayerProfile : Screen("player_profile_screen")
+    data object LineUp : Screen("line_up_screen")
 }

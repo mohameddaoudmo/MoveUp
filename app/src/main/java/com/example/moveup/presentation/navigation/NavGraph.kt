@@ -189,6 +189,9 @@ fun NavGraph(
                     gameId = gameId,
                     onBackClick = {
                         navController.popBackStack()
+                    },
+                    onJoinMatchClick = {
+                        navController.navigate(Screen.LineUp.route)
                     }
                 )
             }
@@ -216,6 +219,14 @@ fun NavGraph(
                     }
                 )
             }
+        }
+
+        composable(route = Screen.LineUp.route) {
+            com.example.moveup.presentation.lineup.LineUpScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
         }
 
         // Add more destinations here

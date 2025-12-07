@@ -95,6 +95,10 @@ dependencies {
 
     implementation ("androidx.navigation:navigation-compose:2.8.0-beta02")
 
+    // coil
+    implementation("io.coil-kt.coil3:coil-compose:3.0.4")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.0.4")
+
     // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

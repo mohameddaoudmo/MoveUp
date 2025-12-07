@@ -49,7 +49,8 @@ val SurfaceBg = Color(0xFFF9F9F9)
 @Composable
 fun MatchDetailsScreen(
     gameId: String,
-    onBackClick: () -> Unit = {}
+    onBackClick: () -> Unit = {},
+    onJoinMatchClick: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -71,7 +72,7 @@ fun MatchDetailsScreen(
             )
         },
         bottomBar = {
-            BottomJoinBar()
+            BottomJoinBar(onJoinClick = onJoinMatchClick)
         },
         containerColor = Color.White
     ) { paddingValues ->
@@ -484,7 +485,7 @@ fun RefundPolicyCard() {
 }
 
 @Composable
-fun BottomJoinBar() {
+fun BottomJoinBar(onJoinClick: () -> Unit) {
     Surface(
         shadowElevation = 16.dp,
         color = Color.White
@@ -503,7 +504,7 @@ fun BottomJoinBar() {
             }
             
             Button(
-                onClick = { /* Join */ },
+                onClick = onJoinClick,
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier
