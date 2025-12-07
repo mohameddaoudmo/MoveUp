@@ -41,24 +41,15 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moveup.R
 import com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope
 import com.example.moveup.presentation.home.LocalSharedTransitionScope
-
-import androidx.constraintlayout.compose.ExperimentalMotionApi
-import androidx.constraintlayout.compose.MotionLayout
-import androidx.constraintlayout.compose.MotionScene
-import androidx.constraintlayout.compose.layoutId
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 
 // --- Custom Colors ---
 val BrandBlue = Color(0xFF007AFF)
@@ -69,7 +60,7 @@ val WarningYellow = Color(0xFFFFC107) // For Stars/Badges
 val DangerRed = Color(0xFFFF5252)     // For "Cancelled"
 val LightBlueBg = Color(0xFFE3F2FD)
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMotionApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun PlayerProfileScreen(
     onBackClick: () -> Unit = {}
@@ -77,306 +68,223 @@ fun PlayerProfileScreen(
     // State for Main Tabs
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Profile", "Activity", "Reviews")
-
-    val context = LocalContext.current
-    val motionScene = remember {
-        context.resources.openRawResource(R.raw.profile_motion_scene).readBytes().decodeToString()
-    }
-
-    // Scroll state for MotionLayout
+    
     val scrollState = rememberScrollState()
-    
-    // Target progress for snapping behavior
-    var targetProgress by remember { mutableFloatStateOf(0f) }
-    
-    // Animated progress with buttery smooth spring animation
-    val animatedProgress by animateFloatAsState(
-        targetValue = targetProgress,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "header_collapse_animation"
-    )
-    
-    // Calculate progress based on scroll - smaller value for quicker response
-    val maxHeaderScroll = with(LocalDensity.current) { 80.dp.toPx() }
-    
-    // Track scroll progress and implement intelligent snap behavior
-    LaunchedEffect(scrollState.value) {
-        val rawProgress = (scrollState.value / maxHeaderScroll).coerceIn(0f, 1f)
-        
-        // Snap with lower threshold for quicker collapse
-        targetProgress = if (rawProgress > 0.3f) 1f else 0f
-    }
 
     Scaffold(
         containerColor = Color.White
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            MotionLayout(
-                motionScene = MotionScene(content = motionScene),
-                progress = animatedProgress,
-                modifier = Modifier.fillMaxSize()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            // Top Bar
+            TopBar(onBackClick = onBackClick)
+            
+            // Scrollable Content
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
             ) {
-                // 1. Background Image
-                Image(
-                    painter = painterResource(id = R.drawable.shape),
-                    contentDescription = "Background Decoration",
-                    contentScale = ContentScale.FillBounds,
-                    modifier = Modifier
-                        .layoutId("background_image")
-                        .alpha(0.15f)
-                )
-
-                // 6. Name (Header)
-                Text(
-                    text = "Mohammad Alaa",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = TextDark,
-                    modifier = Modifier.layoutId("user_name")
-                )
-
-                // 7. Bio (Header)
-                Text(
-                    text = "Passionate midfielder with 5+ years of experience. Always ready for the next challenge on the field.",
-                    textAlign = TextAlign.Center,
-                    color = TextGray,
-                    style = MaterialTheme.typography.bodyMedium,
-                    lineHeight = 20.sp,
-                    modifier = Modifier.layoutId("user_bio")
-                )
-
-                // 9. Content (Scrollable) - Placed before tabs/topbar to be behind them
+                // Header Section
+                ProfileHeader()
+                
+                // Tabs
+                TabRow(
+                    selectedTabIndex = selectedTab,
+                    containerColor = Color.White,
+                    contentColor = BrandBlue,
+                    indicator = { tabPositions ->
+                        TabRowDefaults.SecondaryIndicator(
+                            Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                            color = BrandBlue
+                        )
+                    }
+                ) {
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            text = {
+                                Text(
+                                    title,
+                                    fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (selectedTab == index) BrandBlue else TextGray
+                                )
+                            }
+                        )
+                    }
+                }
+                
+                // Tab Content
                 Box(
                     modifier = Modifier
-                        .layoutId("content")
-                        .verticalScroll(scrollState)
+                        .fillMaxWidth()
                         .background(Color(0xFFFAFAFA))
                 ) {
-                    Column {
-                         when (selectedTab) {
-                            0 -> ProfileOverviewTab()
-                            1 -> ActivityTab()
-                            2 -> ReviewsTab()
-                        }
-                        // Bottom padding
-                        Spacer(modifier = Modifier.height(50.dp))
+                    when (selectedTab) {
+                        0 -> ProfileOverviewTab()
+                        1 -> ActivityTab()
+                        2 -> ReviewsTab()
                     }
                 }
-
-                // 8. Tabs (Sticky) - Placed after content to be on top
-                Box(modifier = Modifier.layoutId("tabs")) {
-                    TabRow(
-                        selectedTabIndex = selectedTab,
-                        containerColor = Color.White.copy(alpha = 0.95f),
-                        contentColor = BrandBlue,
-                        indicator = { tabPositions ->
-                            TabRowDefaults.SecondaryIndicator(
-                                Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                                color = BrandBlue
-                            )
-                        }
-                    ) {
-                        tabs.forEachIndexed { index, title ->
-                            Tab(
-                                selected = selectedTab == index,
-                                onClick = { selectedTab = index },
-                                text = {
-                                    Text(
-                                        title,
-                                        fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (selectedTab == index) BrandBlue else TextGray
-                                    )
-                                }
-                            )
-                        }
-                    }
-                }
-
-                // 2. Top Bar Background (White when collapsed)
-                Box(
-                    modifier = Modifier
-                        .layoutId("top_bar_bg")
-                        .background(Color.White)
-                )
-
-                // 3. Back Button
-                IconButton(
-                    onClick = onBackClick,
-                    modifier = Modifier.layoutId("back_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = TextDark
-                    )
-                }
-
-                // 4. Title "Player's Profile"
-                Text(
-                    text = "Player's Profile",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark,
-                    modifier = Modifier.layoutId("screen_title")
-                )
-
-                // 5. Profile Image (On top of everything in end state)
-                ProfileImage(modifier = Modifier.layoutId("profile_image"))
             }
         }
+    }
+}
+
+@Composable
+fun TopBar(onBackClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBackClick) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                tint = TextDark
+            )
+        }
+        Text(
+            text = "Player's Profile",
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextDark,
+            modifier = Modifier.padding(start = 8.dp)
+        )
     }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ProfileImage(modifier: Modifier = Modifier) {
+fun ProfileHeader() {
     val sharedTransitionScope = LocalSharedTransitionScope.current
     val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
     
-    if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White)
+            .padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Profile Image
+        if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+            with(sharedTransitionScope) {
+                Image(
+                    painter = painterResource(id = R.drawable.profileofplayer),
+                    contentDescription = "Profile",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(100.dp)
+                        .clip(CircleShape)
+                        .sharedElement(
+                            rememberSharedContentState(key = "profile_image"),
+                            animatedVisibilityScope = animatedVisibilityScope
+                        )
+                        .border(3.dp, Color.White, CircleShape)
+                )
+            }
+        } else {
             Image(
                 painter = painterResource(id = R.drawable.profileofplayer),
                 contentDescription = "Profile",
                 contentScale = ContentScale.Crop,
-                modifier = modifier
+                modifier = Modifier
+                    .size(100.dp)
                     .clip(CircleShape)
-                    .sharedElement(
-                        rememberSharedContentState(key = "profile_image"),
-                        animatedVisibilityScope = animatedVisibilityScope
-                    )
                     .border(3.dp, Color.White, CircleShape)
-                    .background(Color.LightGray)
             )
         }
-    } else {
-        Image(
-            painter = painterResource(id = R.drawable.profileofplayer),
-            contentDescription = "Profile",
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-                .clip(CircleShape)
-                .border(3.dp, Color.White, CircleShape)
-                .background(Color.LightGray)
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        Text(
+            text = "Mohammad Alaa",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = TextDark
+        )
+        
+        Spacer(modifier = Modifier.height(8.dp))
+        
+        Text(
+            text = "Passionate midfielder with 5+ years of experience. Always ready for the next challenge on the field.",
+            textAlign = TextAlign.Center,
+            color = TextGray,
+            style = MaterialTheme.typography.bodyMedium,
+            lineHeight = 20.sp,
+            modifier = Modifier.padding(horizontal = 32.dp)
         )
     }
 }
 
-
-// --- Header Components ---
-
-
 @Composable
 fun StatsCard() {
     // Define colors from your design
-    val SuccessGreen = Color(0xFF22C55E) // Vivid Green
-    val TextDark = Color(0xFF111111)
-    val TextGray = Color(0xFF9CA3AF)
-    val WarningYellow = Color(0xFFFFC107)
-
-    // Animated progress value - starts at 0 and animates to 1.0 (100%)
-    var targetProgress by remember { mutableStateOf(0f) }
-    val animatedProgress by animateFloatAsState(
-        targetValue = targetProgress,
-        animationSpec = tween(
-            durationMillis = 1500, // 1.5 seconds animation
-            easing = FastOutSlowInEasing
-        ),
-        label = "progress_animation"
-    )
-
-    // Trigger animation when composable is first displayed
-    LaunchedEffect(Unit) {
-        targetProgress = 1f // Animate to 100%
-    }
+    val cardBg = Color.White
+    val statLabel = TextGray
+    val statValue = TextDark
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        // Add a subtle border to match the "Card" look in the image
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEEEEEE)),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = cardBg),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight()
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier
-                .padding(16.dp) // Padding for the whole internal content
-                .fillMaxWidth()
-        ) {
-            // --- Top Section: Stats Split ---
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text(
+                "Overall Performance",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = TextDark
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Stats Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.SpaceAround
             ) {
-                // Left Column: Games Played
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.SportsSoccer,
-                            contentDescription = null,
-                            tint = Color(0xFF3B82F6), // Blue Icon
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            "Games Played",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextGray
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("5", style = MaterialTheme.typography.headlineMedium, color = TextDark)
-                    Text("This Season", style = MaterialTheme.typography.labelSmall, color = TextGray)
-                }
-
-                // Divider Line
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(50.dp) // Height of the divider
-                        .background(Color(0xFFE5E7EB)) // Light Gray
-                )
-
-                // Right Column: Reliability
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 24.dp) // Push content away from divider
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.EmojiEvents, // Trophy Icon
-                            contentDescription = null,
-                            tint = WarningYellow,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            "Reliability",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextGray
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text("100", style = MaterialTheme.typography.headlineMedium, color = SuccessGreen)
-                        Text(" %", style = MaterialTheme.typography.titleMedium, color = SuccessGreen, modifier = Modifier.padding(bottom = 3.dp))
-                    }
-                    Text("Perfect Score", style = MaterialTheme.typography.labelSmall, color = TextGray)
-                }
+                StatItem(label = "Matches", value = "42", color = BrandBlue)
+                StatItem(label = "Goals", value = "18", color = SuccessGreen)
+                StatItem(label = "Assists", value = "12", color = WarningYellow)
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // --- Middle Section: Progress Bar with Animation ---
+            // --- Progress Section ---
+            Text(
+                "Player Rating",
+                style = MaterialTheme.typography.labelMedium,
+                color = statLabel
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Overall rating label
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Overall", style = MaterialTheme.typography.bodyMedium, color = statValue)
+                Text("4.5/5", fontWeight = FontWeight.Bold, color = SuccessGreen)
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Progress bar
             LinearProgressIndicator(
-                progress = { animatedProgress }, // Use animated value
+                progress = { 0.9f },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp) // Thicker bar
+                    .height(8.dp)
                     .clip(RoundedCornerShape(10.dp)), // Rounded ends
                 color = SuccessGreen,
                 trackColor = Color(0xFFF3F4F6), // Very light gray track
@@ -625,8 +533,10 @@ fun ReviewItem() {
     }
 }
 
-@Preview
 @Composable
-fun PreviewPlayerProfile() {
-    PlayerProfileScreen()
+fun StatItem(label: String, value: String, color: Color) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = color)
+        Text(label, fontSize = 12.sp, color = TextGray)
+    }
 }
