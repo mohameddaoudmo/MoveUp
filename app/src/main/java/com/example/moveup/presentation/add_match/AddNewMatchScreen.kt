@@ -69,6 +69,13 @@ import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.example.moveup.R
+import com.maxkeppeker.sheets.core.models.base.rememberUseCaseState
+import com.maxkeppeler.sheets.calendar.CalendarDialog
+import com.maxkeppeler.sheets.calendar.models.CalendarConfig
+import com.maxkeppeler.sheets.calendar.models.CalendarSelection
+import com.maxkeppeler.sheets.calendar.models.CalendarStyle
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 // --- Colors & Data ---
 val BrandBlue = Color(0xFF007AFF)
@@ -442,19 +449,36 @@ fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
 }
 
 // --- Step 2: When ---
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
+    // State for calendar dialog
+    val calendarState = rememberUseCaseState()
+    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
+    
+    // Date formatter
+    val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy")
+    
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Select Date", fontWeight = FontWeight.Normal, color = Color.Black)
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
-            value = "Select Dates",
+            value = selectedDate?.format(dateFormatter) ?: data.date.ifEmpty { "Select Date" },
             onValueChange = {},
             readOnly = true,
             leadingIcon = { Icon(Icons.Default.DateRange, contentDescription = null, tint = BrandBlue) },
             trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { calendarState.show() },
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                disabledTextColor = Color.Black,
+                disabledBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                disabledLeadingIconColor = BrandBlue,
+                disabledTrailingIconColor = Color.Gray
+            ),
+            enabled = false
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -465,8 +489,22 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
 
         Text("End Time", fontWeight = FontWeight.Normal, color = Color.Black)
         CompactTimeInputScreen ()
-
     }
+    
+    // Calendar Dialog
+    CalendarDialog(
+        state = calendarState,
+        config = CalendarConfig(
+            yearSelection = true,
+            monthSelection = true,
+            style = CalendarStyle.MONTH,
+            disabledDates = listOf() // You can add disabled dates here if needed
+        ),
+        selection = CalendarSelection.Date { date ->
+            selectedDate = date
+            onUpdate(data.copy(date = date.format(dateFormatter)))
+        }
+    )
 }
 
 @Composable
