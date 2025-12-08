@@ -168,7 +168,9 @@ fun AddNewMatchScreen(
         ) {
             // Show Stepper only on form steps
             if (currentStep in 1..4) {
-                Stepper(currentStep)
+                Stepper(currentStep) { step ->
+                    currentStep = step
+                }
 //                HorizontalDivider(color = Color.LightGray.copy(alpha = 0.5f))
             }
 
@@ -198,7 +200,7 @@ fun AddNewMatchScreen(
 
 // --- Components ---
 @Composable
-fun Stepper(currentStep: Int) {
+fun Stepper(currentStep: Int, onStepClick: (Int) -> Unit) {
     val steps = listOf("Where", "When", "Settings", "Payment")
 
     Row(
@@ -213,7 +215,9 @@ fun Stepper(currentStep: Int) {
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onStepClick(stepNumber) } // Make the entire step area clickable
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -402,49 +406,130 @@ fun IntroStep() {
 @Composable
 fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
     var searchQuery by remember { mutableStateOf("") }
-    val locations = listOf("Westminster", "Barnard Park", "Hyde Park", "Regent's Park")
+    
+    // Sample locations data with name and description
+    data class LocationItem(val name: String, val description: String)
+    
+    val allLocations = listOf(
+        LocationItem("Westminster", "Barnard Park Football Pitch"),
+        LocationItem("Barnard Park", "North London Sports Ground"),
+        LocationItem("Hyde Park", "Central London Field"),
+        LocationItem("Regent's Park", "Premium Football Pitch"),
+        LocationItem("Victoria Park", "East London Sports Complex"),
+        LocationItem("Battersea Park", "South London Sports Field"),
+        LocationItem("Clapham Common", "Southwest London Pitch"),
+        LocationItem("Hampstead Heath", "North London Open Field")
+    )
+    
+    // Filter locations based on search query
+    val filteredLocations = remember(searchQuery) {
+        if (searchQuery.isEmpty()) {
+            allLocations
+        } else {
+            allLocations.filter { location ->
+                location.name.contains(searchQuery, ignoreCase = true) ||
+                location.description.contains(searchQuery, ignoreCase = true)
+            }
+        }
+    }
 
     Column(modifier = Modifier.padding(16.dp)) {
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(style = MaterialTheme.typography.bodySmall,text="Search ...",      color=     Color.Black,
-            ) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            placeholder = { 
+                Text(
+                    style = MaterialTheme.typography.bodySmall,
+                    text = "Search ...",
+                    color = Color.Gray
+                ) 
+            },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = BrandBlue) },
             trailingIcon = { 
                 if (searchQuery.isNotEmpty()) {
-                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.clickable { searchQuery = "" })
+                    IconButton(onClick = { searchQuery = "" }) {
+                        Icon(Icons.Default.Close, contentDescription = "Clear search", tint = Color.Gray)
+                    }
                 }
             },
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f)
+                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                focusedBorderColor = BrandBlue
             )
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        LazyColumn {
-            items(5) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onUpdate("Westminster") }
-                        .padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = BrandBlue)
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column {
-                        Text("Westminster",                 style = MaterialTheme.typography.titleMedium,
-                            color = Color.Black)
-                        Text("Barnard Park Football Pitch", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Normal)
+        // Display filtered results
+        if (filteredLocations.isEmpty()) {
+            // No results found
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    Icons.Default.LocationOn,
+                    contentDescription = null,
+                    tint = Color.Gray.copy(alpha = 0.5f),
+                    modifier = Modifier.size(48.dp)
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "No locations found",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.Gray
+                )
+                Text(
+                    text = "Try a different search term",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray.copy(alpha = 0.7f)
+                )
+            }
+        } else {
+            // Display filtered locations
+            LazyColumn {
+                items(filteredLocations.size) { index ->
+                    val location = filteredLocations[index]
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onUpdate(location.name) }
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.LocationOn,
+                            contentDescription = null,
+                            tint = BrandBlue
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = location.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.Black
+                            )
+                            Text(
+                                text = location.description,
+                                color = Color.Gray,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Normal
+                            )
+                        }
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = Color.LightGray
+                        )
                     }
-                    Spacer(modifier = Modifier.weight(1f))
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.LightGray)
+                    if (index < filteredLocations.size - 1) {
+                        HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
+                    }
                 }
-                HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
             }
         }
     }

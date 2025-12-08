@@ -11,6 +11,10 @@ import com.example.moveup.presentation.auth.LoginScreen
 import com.example.moveup.presentation.auth.OtpVerificationScreen
 import com.example.moveup.presentation.auth.SignUpScreen
 import com.example.moveup.presentation.auth.SuccessScreen
+import com.example.moveup.presentation.auth.ForgetPasswordScreen
+import com.example.moveup.presentation.auth.VerifyCodeScreen
+import com.example.moveup.presentation.auth.NewPasswordScreen
+import com.example.moveup.presentation.auth.PasswordResetSuccessScreen
 import com.example.moveup.presentation.home.HomeScreen
 import com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope
 import com.example.moveup.presentation.home.LocalSharedTransitionScope
@@ -83,6 +87,9 @@ fun NavGraph(
                     navController.navigate(destination) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
+                },
+                onNavigateToForgotPassword = {
+                    navController.navigate(Screen.ForgetPassword.route)
                 }
             )
         }
@@ -272,6 +279,66 @@ fun NavGraph(
                     }
                 )
             }
+        }
+
+        // Forget Password Flow
+        composable(route = Screen.ForgetPassword.route) {
+            ForgetPasswordScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onResetPasswordClick = { email ->
+                    navController.navigate(Screen.VerifyResetCode.createRoute(email))
+                }
+            )
+        }
+
+        composable(route = Screen.VerifyResetCode.route) { backStackEntry ->
+            val email = backStackEntry.arguments?.getString("email") ?: ""
+            VerifyCodeScreen(
+                email = email,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onVerifyClick = { code ->
+                    // Here you would typically verify the code with your backend
+                    // For now, we'll just navigate to the new password screen
+                    navController.navigate(Screen.NewPassword.route)
+                },
+                onResendClick = {
+                    // Handle resend logic here
+                }
+            )
+        }
+
+        composable(route = Screen.NewPassword.route) {
+            NewPasswordScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onUpdatePasswordClick = { password, confirmPassword ->
+                    // Here you would typically update the password with your backend
+                    // For now, we'll just navigate to success screen
+                    navController.navigate(Screen.PasswordResetSuccess.route) {
+                        popUpTo(Screen.ForgetPassword.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.PasswordResetSuccess.route) {
+            PasswordResetSuccessScreen(
+                onBackClick = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.PasswordResetSuccess.route) { inclusive = true }
+                    }
+                },
+                onContinueClick = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.PasswordResetSuccess.route) { inclusive = true }
+                    }
+                }
+            )
         }
 
         // Add more destinations here

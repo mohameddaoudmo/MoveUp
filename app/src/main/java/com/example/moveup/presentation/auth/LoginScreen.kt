@@ -29,6 +29,7 @@ fun LoginScreen(
     onNavigateToSignUp: () -> Unit,
     onNavigateAsGuest: () -> Unit,
     onSignIn: (String?) -> Unit, // Changed to accept role
+    onNavigateToForgotPassword: () -> Unit = {},
     viewModel: LoginViewModel = hiltViewModel()
 ) {
     // 1. State Variables for Inputs
@@ -115,7 +116,20 @@ fun LoginScreen(
                 keyboardType = KeyboardType.Phone
             )
 
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // --- Forgot Password Link ---
+            Text(
+                text = "Forgot Password?",
+                style = MaterialTheme.typography.bodyMedium,
+                color = primaryBlue,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .clickable { onNavigateToForgotPassword() }
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
 
             // --- Sign In Button ---
             Button(

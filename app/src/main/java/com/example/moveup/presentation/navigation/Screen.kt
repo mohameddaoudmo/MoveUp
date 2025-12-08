@@ -26,4 +26,12 @@ sealed class Screen(val route: String) {
     data object PlayerProfile : Screen("player_profile_screen")
     data object LineUp : Screen("line_up_screen")
     data object Settings : Screen("settings_screen")
+    
+    // Forget Password Flow
+    data object ForgetPassword : Screen("forget_password_screen")
+    data object VerifyResetCode : Screen("verify_reset_code_screen/{email}") {
+        fun createRoute(email: String) = "verify_reset_code_screen/$email"
+    }
+    data object NewPassword : Screen("new_password_screen")
+    data object PasswordResetSuccess : Screen("password_reset_success_screen")
 }
