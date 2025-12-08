@@ -58,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -171,6 +172,7 @@ fun AddNewMatchScreen(
 //                HorizontalDivider(color = Color.LightGray.copy(alpha = 0.5f))
             }
 
+            Spacer(modifier = Modifier.height(15.dp))
             // Content Switcher
             Box(modifier = Modifier.weight(1f)) {
                 when (currentStep) {
@@ -220,7 +222,7 @@ fun Stepper(currentStep: Int) {
                     // Left Line (except for first item)
                     if (index > 0) {
                         Divider(
-                            color = if (isActive) VisaBlue else LineGray,
+                            color = if (isActive) BrandBlue else LineGray,
                             thickness = 2.dp,
                             modifier = Modifier.weight(1f)
                         )
@@ -234,7 +236,7 @@ fun Stepper(currentStep: Int) {
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(if (isActive) VisaBlue else Color.White)
+                            .background(if (isActive) BrandBlue else Color.White)
                             .border(
                                 width = if (isActive) 0.dp else 1.dp,
                                 color = if (isActive) Color.Transparent else LineGray,
@@ -466,7 +468,7 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
             value = selectedDate?.format(dateFormatter) ?: data.date.ifEmpty { "Select Date" },
             onValueChange = {},
             readOnly = true,
-            leadingIcon = { Icon(Icons.Default.DateRange, contentDescription = null, tint = BrandBlue) },
+            leadingIcon = { Icon(painter = painterResource(R.drawable.clip_path_group__9_), contentDescription = null) },
             trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -484,27 +486,43 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
         Spacer(modifier = Modifier.height(24.dp))
 
         Text("Start Time", fontWeight = FontWeight.Normal, color = Color.Black)
+        Spacer(Modifier.height(12.dp))
+
         CompactTimeInputScreen ()
         Spacer(modifier = Modifier.height(16.dp))
 
         Text("End Time", fontWeight = FontWeight.Normal, color = Color.Black)
+        Spacer(Modifier.height(12.dp))
         CompactTimeInputScreen ()
     }
     
-    // Calendar Dialog
-    CalendarDialog(
-        state = calendarState,
-        config = CalendarConfig(
-            yearSelection = true,
-            monthSelection = true,
-            style = CalendarStyle.MONTH,
-            disabledDates = listOf() // You can add disabled dates here if needed
-        ),
-        selection = CalendarSelection.Date { date ->
-            selectedDate = date
-            onUpdate(data.copy(date = date.format(dateFormatter)))
-        }
-    )
+    // Calendar Dialog with custom colors
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme.copy(
+            primary = BrandBlue,
+            onPrimary = Color.White,
+            primaryContainer = BrandBlue.copy(alpha = 0.1f),
+            onPrimaryContainer = BrandBlue,
+            surface = Color.White,
+            onSurface = Color.Black,
+            surfaceVariant = Color.LightGray.copy(alpha = 0.1f),
+            onSurfaceVariant = TextGray
+        )
+    ) {
+        CalendarDialog(
+            state = calendarState,
+            config = CalendarConfig(
+                yearSelection = true,
+                monthSelection = true,
+                style = CalendarStyle.MONTH,
+                disabledDates = listOf() // You can add disabled dates here if needed
+            ),
+            selection = CalendarSelection.Date { date ->
+                selectedDate = date
+                onUpdate(data.copy(date = date.format(dateFormatter)))
+            }
+        )
+    }
 }
 
 @Composable
@@ -604,14 +622,14 @@ fun RadioButtonOption(selected: Boolean, label: String, onClick: () -> Unit) {
 @Composable
 fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Payment Options", fontWeight = FontWeight.Normal)
+        Text("Payment Options", fontWeight = FontWeight.Normal, color = Color.Black)
         RadioButtonOption(selected = true, label = "Paid Online", onClick = {})
         
         Spacer(modifier = Modifier.height(24.dp))
         
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(modifier = Modifier.weight(0.6f)) {
-                Text("Price Per Player", fontWeight = FontWeight.Normal)
+                Text("Price Per Player", fontWeight = FontWeight.Normal, color =Color.Black )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = data.price,
@@ -621,7 +639,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                 )
             }
             Column(modifier = Modifier.weight(0.4f)) {
-                Text("Currency", fontWeight = FontWeight.Normal)
+                Text("Currency", fontWeight = FontWeight.Normal, color =Color.Black)
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = data.currency,
@@ -644,7 +662,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                 onCheckedChange = { onUpdate(data.copy(refundEnabled = it)) },
                 colors = CheckboxDefaults.colors(checkedColor = BrandBlue)
             )
-            Text("Refund if the game is Cancelled", fontWeight = FontWeight.Normal)
+            Text("Refund if the game is Cancelled", fontWeight = FontWeight.Normal, color =Color.Black)
         }
     }
 }

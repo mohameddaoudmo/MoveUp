@@ -110,7 +110,7 @@ fun CompactNumberInputBox(
             Box(
                 modifier = Modifier
                     .width(55.dp) // Smaller Width
-                    .height(45.dp) // Smaller Height
+                    .height(35.dp) // Smaller Height
                     .clip(InputShape)
                     .background(backgroundColor)
                     .border(borderWidth, borderColor, InputShape),
@@ -130,8 +130,8 @@ fun CompactAmPmSwitch(
 ) {
     Row(
         modifier = Modifier
-            .height(45.dp) // Smaller Height
-            .width(100.dp) // Smaller Width
+            .height(35.dp) // Smaller Height
+            .width(80.dp) // Smaller Width
             .border(1.dp, BorderGray, InputShape)
             .clip(InputShape)
             .background(Color.White)
