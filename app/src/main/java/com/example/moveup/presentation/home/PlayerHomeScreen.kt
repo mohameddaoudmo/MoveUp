@@ -353,7 +353,7 @@ fun UpcomingMatchSection() {
                 )
             )
             Image(
-                painter = painterResource(id = R.drawable.ilustrateplayer),
+                painter = painterResource(id = R.drawable.selectiontwofourx),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier

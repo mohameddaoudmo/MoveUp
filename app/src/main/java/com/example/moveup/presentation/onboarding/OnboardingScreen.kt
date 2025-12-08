@@ -70,7 +70,7 @@ fun OnboardingScreen(
         OnboardingPage(
             title = "Level Up Your\nFootball Skills",
             description = "Meet New Players And Rise To The Next Level.",
-            imageRes = R.drawable.onborading,
+            imageRes = R.drawable.fourxfristonborading,
             backgroundColor = yellowColor,
             waveColor = whiteColor,
             titleColor = whiteColor,
@@ -79,7 +79,7 @@ fun OnboardingScreen(
         OnboardingPage(
             title = "Improve Your\nSkills",
             description = "Track Your Progress And Grow Your Performance.",
-            imageRes = R.drawable.onborading2,
+            imageRes = R.drawable.onboradingtwofourx,
             backgroundColor = blueColor,
             waveColor = yellowColor,
             titleColor = whiteColor,

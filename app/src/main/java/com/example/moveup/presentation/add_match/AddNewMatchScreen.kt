@@ -1,5 +1,6 @@
 package com.example.moveup.presentation.add_match
 
+import CompactTimeInputScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -444,7 +445,7 @@ fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
 @Composable
 fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Select Date", fontWeight = FontWeight.Normal)
+        Text("Select Date", fontWeight = FontWeight.Normal, color = Color.Black)
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
             value = "Select Dates",
@@ -458,13 +459,13 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text("Start Time", fontWeight = FontWeight.Normal)
-        TimePickerRow(data.startTime)
-
+        Text("Start Time", fontWeight = FontWeight.Normal, color = Color.Black)
+        CompactTimeInputScreen ()
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text("End Time", fontWeight = FontWeight.Normal)
-        TimePickerRow(data.endTime)
+        Text("End Time", fontWeight = FontWeight.Normal, color = Color.Black)
+        CompactTimeInputScreen ()
+
     }
 }
 

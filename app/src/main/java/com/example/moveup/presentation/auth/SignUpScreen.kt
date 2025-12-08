@@ -71,6 +71,7 @@ fun SignUpScreen(
     // 1. Wizard State
     var currentStep by remember { mutableIntStateOf(1) }
     val totalSteps = 3
+    var gender by remember { mutableStateOf("Women") } // Default selection matches image
 
     // 2. Form Data State (Hoisted here so it survives step changes)
     // Step 1 Data
@@ -178,7 +179,13 @@ fun SignUpScreen(
                 label = "WizardStep"
             ) { step ->
                 when (step) {
-                    1 -> Step1Content(firstName, { firstName = it }, lastName, { lastName = it }, nickName, { nickName = it }, phoneNumber, { phoneNumber = it })
+                    1 -> Step1Content(
+                        firstName, { firstName = it },
+                        lastName, { lastName = it },
+                        nickName, { nickName = it },
+                        phoneNumber, { phoneNumber = it },
+                        gender, { gender = it }
+                    )
                     2 -> Step2Content(skillLevel, { skillLevel = it })
                     3 -> Step3Content(email, { email = it }, dob, { dob = it }, position, { position = it }, location, { location = it })
                 }
@@ -190,22 +197,67 @@ fun SignUpScreen(
     }
 }
 
-// --- STEP 1: PERSONAL INFO ---
 @Composable
 fun Step1Content(
     firstName: String, onFirstChange: (String) -> Unit,
     lastName: String, onLastChange: (String) -> Unit,
     nickName: String, onNickChange: (String) -> Unit,
-    phone: String, onPhoneChange: (String) -> Unit
+    phone: String, onPhoneChange: (String) -> Unit,
+    gender: String, onGenderChange: (String) -> Unit
 ) {
     Column {
-        LabeledTextField("First Name", "Your First Name", firstName, onFirstChange)
+        LabeledTextField("First Name", "Mohamed", firstName, onFirstChange)
         Spacer(modifier = Modifier.height(16.dp))
-        LabeledTextField("Last Name", "Your Last Name", lastName, onLastChange)
+
+        LabeledTextField("Last Name", "Alaa", lastName, onLastChange)
         Spacer(modifier = Modifier.height(16.dp))
-        LabeledTextField("Nick Name", "Your Nick Name", nickName, onNickChange)
+
+        LabeledTextField("Nick Name", "Medo", nickName, onNickChange)
         Spacer(modifier = Modifier.height(16.dp))
-        LabeledTextField("Phone Number", "Enter phone number", phone, onPhoneChange, KeyboardType.Phone)
+
+        LabeledTextField("Phone Number", "010367887565", phone, onPhoneChange, KeyboardType.Phone)
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Gender Section
+        Text(
+            text = "Gender",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Option 1: Women
+            RadioButton(
+                selected = gender == "Women",
+                onClick = { onGenderChange("Women") },
+                colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF007AFF))
+            )
+            Text(
+                text = "Women",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier
+                    .clickable { onGenderChange("Women") }
+                    .padding(end = 32.dp)
+            )
+
+            // Option 2: Men (Using Spacer to push it slightly or just next to it)
+            Spacer(modifier = Modifier.width(16.dp))
+
+            RadioButton(
+                selected = gender == "Men",
+                onClick = { onGenderChange("Men") },
+                colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF007AFF))
+            )
+            Text(
+                text = "Men",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.clickable { onGenderChange("Men") }
+            )
+        }
     }
 }
 
@@ -231,30 +283,87 @@ fun Step2Content(
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Spacer(modifier = Modifier.height(20.dp))
 
-        // ... (Avatar Code remains the same) ...
+
+        // --- Profile Picture Section ---
+        Box(
+            contentAlignment = Alignment.BottomEnd
+        )
+        {
+            // The Main Profile Image
+            Image(
+                // Replace with your actual user image resource
+                painter = painterResource(id = R.drawable.profileofplayer),
+                contentDescription = "Profile Picture",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(140.dp)
+                    .clip(CircleShape)
+                    .border(2.dp, Color(0xFF007AFF).copy(alpha = 0.5f), CircleShape) // Thin blue border
+                    .background(Color.LightGray) // Placeholder color
+            )
+
+            // The Camera Icon Badge
+            Box(
+                modifier = Modifier
+                    .offset(x = (-4).dp, y = (-4).dp) // Slight offset
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFFFD740)) // Yellow background
+                    .border(2.dp, Color.White, CircleShape), // White border around icon
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CameraAlt,
+                    contentDescription = "Edit Photo",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(60.dp))
 
+        // --- Slider Section ---
         Column(modifier = Modifier.fillMaxWidth()) {
+
+            // "Self-Ranking" Label
             Text(
-                "Self-Ranking: ${skillLevel.toInt()}",
-                style = MaterialTheme.typography.titleSmall
+                text = "Self-Ranking",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.Black
+                )
             )
-            Spacer(modifier = Modifier.height(16.dp))
 
-            // ... (Text Row remains the same) ...
+            Spacer(modifier = Modifier.height(8.dp))
 
+            // "skill level" text row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "skill level 1",
+                    style = MaterialTheme.typography.bodyMedium.copy(color = Color.Gray)
+                )
+                Text(
+                    text = "skill level 10",
+                    style = MaterialTheme.typography.bodyMedium.copy(color = Color.Gray)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // The Slider with Your Functionality
             Slider(
                 value = skillLevel,
                 onValueChange = { newValue ->
-                    // 2. Check logic: Did we cross a number?
+                    // 2. Check logic: Did we cross a number? (Your Logic)
                     if (newValue.toInt() != skillLevel.toInt()) {
-                        // 3. Trigger Native Vibration
+                        // 3. Trigger Native Vibration (Your Logic)
                         if (Build.VERSION.SDK_INT >= 26) {
-                            // 50 milliseconds duration, Default strength
                             vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
                         } else {
-                            // Deprecated method for older phones
                             @Suppress("DEPRECATION")
                             vibrator.vibrate(50)
                         }
@@ -263,21 +372,24 @@ fun Step2Content(
                 },
                 valueRange = 1f..10f,
                 colors = SliderDefaults.colors(
-                    thumbColor = Color.Transparent,
-                    activeTrackColor = Color(0xFF007AFF),
-                    inactiveTrackColor = Color(0xFFFFE082)
+                    thumbColor = Color.Transparent, // Transparent because we use a custom thumb
+                    activeTrackColor = Color(0xFF007AFF), // Blue active
+                    inactiveTrackColor = Color(0xFFFFE082).copy(alpha = 0.5f) // Light yellow inactive
                 ),
                 thumb = {
+                    // Custom Football Thumb
                     Image(
                         painter = painterResource(R.drawable.football),
                         contentDescription = null,
                         modifier = Modifier.size(32.dp)
                     )
-                }
+                },
+                modifier = Modifier.fillMaxWidth()
             )
         }
+        }
     }
-}
+
 
 // --- STEP 3: DETAILS ---
 @Composable

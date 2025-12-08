@@ -203,7 +203,7 @@ fun PlayerCard(
 
         // The Image (Placed last to sit ON TOP of the card)
         Image(
-            painter = painterResource(id = R.drawable.player),
+            painter = painterResource(id = R.drawable.selectiontwofourx),
             contentDescription = "Player",
             contentScale = ContentScale.Fit,
             modifier = Modifier                    .graphicsLayer {
@@ -288,7 +288,7 @@ fun ManagerCard(
 
         // The Image (Right Side)
         Image(
-            painter = painterResource(id = R.drawable.playground),
+            painter = painterResource(id = R.drawable.selctiononefourx),
             contentDescription = "Manager",
             contentScale = ContentScale.Fit,
             modifier = Modifier
