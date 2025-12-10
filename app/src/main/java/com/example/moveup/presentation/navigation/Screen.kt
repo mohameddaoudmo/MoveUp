@@ -13,14 +13,18 @@ sealed class Screen(val route: String) {
     data object PickSport : Screen("pick_sport_screen?showBottomBar={showBottomBar}") {
         fun createRoute(showBottomBar: Boolean = false) = "pick_sport_screen?showBottomBar=$showBottomBar"
     }
-    data object PlayerHome : Screen("player_home_screen")
-    data object Home : Screen("home_screen")
+    data object PlayerHome : Screen("player_home_screen?isGuest={isGuest}") {
+        fun createRoute(isGuest: Boolean = false) = "player_home_screen?isGuest=$isGuest"
+    }
+    data object Home : Screen("home_screen?isGuest={isGuest}") { // Playground Home
+        fun createRoute(isGuest: Boolean = false) = "home_screen?isGuest=$isGuest"
+    }
     data object Users : Screen("users_screen")
     data object UserDetail : Screen("user_detail_screen/{userId}") {
         fun createRoute(userId: Int) = "user_detail_screen/$userId"
     }
-    data object MatchDetails : Screen("match_details_screen/{gameId}") {
-        fun createRoute(gameId: String) = "match_details_screen/$gameId"
+    data object MatchDetails : Screen("match_details_screen/{gameId}?isGuest={isGuest}") {
+        fun createRoute(gameId: String, isGuest: Boolean = false) = "match_details_screen/$gameId?isGuest=$isGuest"
     }
     data object AddMatch : Screen("add_match_screen")
     data object PlayerProfile : Screen("player_profile_screen")

@@ -72,8 +72,13 @@ fun NavGraph(
                 onNavigateToSignUp = {
                     navController.navigate(Screen.SignUp.route)
                 },
-                onNavigateAsGuest = {
-                    navController.navigate(Screen.Home.route) {
+                onNavigateAsGuest = { role ->
+                    val destination = when (role) {
+                        "PLAYER" -> Screen.PlayerHome.createRoute(isGuest = true)
+                        "MANAGER" -> Screen.Home.createRoute(isGuest = true)
+                        else -> Screen.Home.createRoute(isGuest = true)
+                    }
+                    navController.navigate(destination) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 },
@@ -165,14 +170,16 @@ fun NavGraph(
             )
         }
 
-        composable(route = Screen.PlayerHome.route) {
+        composable(route = Screen.PlayerHome.route) { backStackEntry ->
+            val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
             CompositionLocalProvider(
                 LocalNavAnimatedVisibilityScope provides this,
                 LocalSharedTransitionScope provides this@SharedTransitionLayout
             ) {
                 PlayerHomeScreen(
+                    isGuest = isGuest,
                     onNavigateToMatchDetails = { gameId ->
-                        navController.navigate(Screen.MatchDetails.createRoute(gameId))
+                        navController.navigate(Screen.MatchDetails.createRoute(gameId, isGuest))
                     },
                     onNavigateToAddMatch = {
                         navController.navigate(Screen.AddMatch.route)
@@ -182,6 +189,16 @@ fun NavGraph(
                     },
                     onNavigateToPickSport = {
                         navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
+                    },
+                    onNavigateToLogin = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToSignUp = {
+                        navController.navigate(Screen.SignUp.route) {
+                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                        }
                     }
                 )
             }
@@ -201,17 +218,29 @@ fun NavGraph(
 
         composable(route = Screen.MatchDetails.route) { backStackEntry ->
             val gameId = backStackEntry.arguments?.getString("gameId") ?: ""
+            val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
             CompositionLocalProvider(
                 LocalNavAnimatedVisibilityScope provides this,
                 LocalSharedTransitionScope provides this@SharedTransitionLayout
             ) {
                 com.example.moveup.presentation.match_details.MatchDetailsScreen(
                     gameId = gameId,
+                    isGuest = isGuest,
                     onBackClick = {
                         navController.popBackStack()
                     },
                     onJoinMatchClick = {
                         navController.navigate(Screen.LineUp.route)
+                    },
+                    onNavigateToLogin = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.MatchDetails.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToSignUp = {
+                        navController.navigate(Screen.SignUp.route) {
+                            popUpTo(Screen.MatchDetails.route) { inclusive = true }
+                        }
                     }
                 )
             }

@@ -49,9 +49,28 @@ val SurfaceBg = Color(0xFFF9F9F9)
 @Composable
 fun MatchDetailsScreen(
     gameId: String,
+    isGuest: Boolean = false,
     onBackClick: () -> Unit = {},
-    onJoinMatchClick: () -> Unit = {}
+    onJoinMatchClick: () -> Unit = {},
+    onNavigateToLogin: () -> Unit = {},
+    onNavigateToSignUp: () -> Unit = {}
 ) {
+    var showLoginDialog by remember { mutableStateOf(false) }
+
+    if (showLoginDialog) {
+        com.example.moveup.presentation.common.LoginDialog(
+            onDismiss = { showLoginDialog = false },
+            onLoginClick = { 
+                showLoginDialog = false
+                onNavigateToLogin() 
+            },
+            onSignUpClick = { 
+                showLoginDialog = false
+                onNavigateToSignUp() 
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -73,7 +92,13 @@ fun MatchDetailsScreen(
             )
         },
         bottomBar = {
-            BottomJoinBar(onJoinClick = onJoinMatchClick)
+            BottomJoinBar(onJoinClick = {
+                if (isGuest) {
+                    showLoginDialog = true
+                } else {
+                    onJoinMatchClick()
+                }
+            })
         },
         containerColor = Color.White
     ) { paddingValues ->

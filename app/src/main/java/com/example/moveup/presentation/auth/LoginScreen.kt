@@ -27,7 +27,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable
 fun LoginScreen(
     onNavigateToSignUp: () -> Unit,
-    onNavigateAsGuest: () -> Unit,
+    onNavigateAsGuest: (String) -> Unit,
     onSignIn: (String?) -> Unit, // Changed to accept role
     onNavigateToForgotPassword: () -> Unit = {},
     viewModel: LoginViewModel = hiltViewModel()
@@ -182,13 +182,54 @@ fun LoginScreen(
                 }
             }
             
+            var showGuestDialog by remember { mutableStateOf(false) }
+
             Text(
                 text = guestText,
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier
-                    .clickable { onNavigateAsGuest() }
+                    .clickable { 
+                        if (!selectedRole.isNullOrEmpty()) {
+                            onNavigateAsGuest(selectedRole!!)
+                        } else {
+                            showGuestDialog = true 
+                        }
+                    }
                     .padding(bottom = 16.dp)
             )
+            
+            if (showGuestDialog) {
+                AlertDialog(
+                    onDismissRequest = { showGuestDialog = false },
+                    title = { Text("Choose Guest Role") },
+                    text = { Text("How would you like to explore the app?") },
+                    confirmButton = {
+                        Button(
+                            onClick = { 
+                                showGuestDialog = false
+                                onNavigateAsGuest("PLAYER") 
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = primaryBlue)
+                        ) {
+                            Text("Player")
+                        }
+                    },
+                    dismissButton = {
+                        Button(
+                            onClick = { 
+                                showGuestDialog = false
+                                onNavigateAsGuest("MANAGER") 
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = primaryBlue)
+                        ) {
+                            Text("Playground")
+                        }
+                    },
+                    containerColor = Color.White,
+                    titleContentColor = Color.Black,
+                    textContentColor = Color.Gray
+                )
+            }
         }
     }
 }
@@ -246,7 +287,7 @@ fun CustomInputField(
 fun LoginScreenPreview() {
     LoginScreen(
         onNavigateToSignUp = {},
-        onNavigateAsGuest = {},
+        onNavigateAsGuest = { _ -> },
         onSignIn = { _ -> }
     )
 }
