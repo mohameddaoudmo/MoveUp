@@ -1,0 +1,293 @@
+package com.example.moveup.data.remote.dto
+
+import com.example.moveup.domain.model.Match
+import com.example.moveup.domain.model.Organizer
+import com.example.moveup.domain.model.Player
+import com.example.moveup.domain.model.Playground
+import com.google.gson.annotations.SerializedName
+
+data class MatchDto(
+    @SerializedName("id")
+    val id: Int,
+    @SerializedName("date")
+    val date: String,
+    @SerializedName("gender")
+    val gender: String?,
+    @SerializedName("price")
+    val price: String,
+    @SerializedName("status")
+    val status: String,
+    @SerializedName("name")
+    val name: String,
+    @SerializedName("players_per_side")
+    val playersPerSide: Int,
+    @SerializedName("start_time")
+    val startTime: String,
+    @SerializedName("end_time")
+    val endTime: String,
+    @SerializedName("About")
+    val about: String?,
+    @SerializedName("playground")
+    val playground: PlaygroundDto,
+    @SerializedName("organizer")
+    val organizer: OrganizerDto,
+    @SerializedName("players")
+    val players: List<PlayerDto>?,
+    @SerializedName("players_count")
+    val playersCount: Int?,
+    @SerializedName("blue_team_players_count")
+    val blueTeamPlayersCount: Int?,
+    @SerializedName("red_team_players_count")
+    val redTeamPlayersCount: Int?,
+    @SerializedName("created_at")
+    val createdAt: String,
+    @SerializedName("updated_at")
+    val updatedAt: String,
+    @SerializedName("distance")
+    val distance: Double?
+)
+
+data class PlaygroundDto(
+    @SerializedName("id")
+    val id: Int,
+    @SerializedName("site_id")
+    val siteId: Int?,
+    @SerializedName("name")
+    val name: String,
+    @SerializedName("owner")
+    val owner: String,
+    @SerializedName("owner_id")
+    val ownerId: Int?,
+    @SerializedName("address")
+    val address: String,
+    @SerializedName("city")
+    val city: String,
+    @SerializedName("telephone")
+    val telephone: String,
+    @SerializedName("email")
+    val email: String,
+    @SerializedName("grass_type")
+    val grassType: String,
+    @SerializedName("accessibility")
+    val accessibility: Int,
+    @SerializedName("status")
+    val status: Boolean,
+    @SerializedName("disability_parking")
+    val disabilityParking: Boolean,
+    @SerializedName("disability_activity_areas")
+    val disabilityActivityAreas: Boolean,
+    @SerializedName("disability_social_areas")
+    val disabilitySocialAreas: Boolean,
+    @SerializedName("disability_spectator_areas")
+    val disabilitySpectatorAreas: Boolean,
+    @SerializedName("disability_changing_facilities")
+    val disabilityChangingFacilities: Boolean,
+    @SerializedName("disability_toilets")
+    val disabilityToilets: Boolean,
+    @SerializedName("disability_finding_and_reaching_the_entrance")
+    val disabilityFindingAndReachingTheEntrance: Boolean,
+    @SerializedName("disability_reception_area")
+    val disabilityReceptionArea: Boolean,
+    @SerializedName("disability_doorways")
+    val disabilityDoorways: Boolean,
+    @SerializedName("disability_emergency_exits")
+    val disabilityEmergencyExits: Boolean,
+    @SerializedName("latitude")
+    val latitude: String,
+    @SerializedName("longitude")
+    val longitude: String,
+    @SerializedName("distance")
+    val distance: Double?,
+    @SerializedName("category_id")
+    val categoryId: Int,
+    @SerializedName("user")
+    val user: OrganizerDto?,
+    @SerializedName("image")
+    val image: String,
+    @SerializedName("images")
+    val images: List<String>,
+    @SerializedName("slots")
+    val slots: List<String>?
+)
+
+data class OrganizerDto(
+    @SerializedName("id")
+    val id: Int,
+    @SerializedName("FirstName")
+    val firstName: String,
+    @SerializedName("LastName")
+    val lastName: String,
+    @SerializedName("NickName")
+    val nickName: String?,
+    @SerializedName("email")
+    val email: String,
+    @SerializedName("phone")
+    val phone: String,
+    @SerializedName("Date_Of_Birth")
+    val dateOfBirth: String?,
+    @SerializedName("image")
+    val image: String,
+    @SerializedName("status")
+    val status: Boolean,
+    @SerializedName("gender")
+    val gender: String,
+    @SerializedName("balance")
+    val balance: String,
+    @SerializedName("currency")
+    val currency: String,
+    @SerializedName("self_Ranking")
+    val selfRanking: String,
+    @SerializedName("longitude")
+    val longitude: String,
+    @SerializedName("latitude")
+    val latitude: String
+)
+
+data class PlayerDto(
+    @SerializedName("id")
+    val id: Int,
+    @SerializedName("FirstName")
+    val firstName: String,
+    @SerializedName("LastName")
+    val lastName: String,
+    @SerializedName("NickName")
+    val nickName: String?,
+    @SerializedName("email")
+    val email: String,
+    @SerializedName("phone")
+    val phone: String,
+    @SerializedName("Date_Of_Birth")
+    val dateOfBirth: String?,
+    @SerializedName("image")
+    val image: String,
+    @SerializedName("status")
+    val status: Boolean,
+    @SerializedName("gender")
+    val gender: String?,
+    @SerializedName("balance")
+    val balance: String,
+    @SerializedName("currency")
+    val currency: String,
+    @SerializedName("self_Ranking")
+    val selfRanking: String,
+    @SerializedName("longitude")
+    val longitude: String,
+    @SerializedName("latitude")
+    val latitude: String,
+    @SerializedName("team_side")
+    val teamSide: String?
+)
+
+data class MatchListResponseDto(
+    @SerializedName("status")
+    val status: Int,
+    @SerializedName("message")
+    val message: String,
+    @SerializedName("data")
+    val data: List<MatchDto>
+)
+
+data class PaginatedMatchResponseDto(
+    @SerializedName("status")
+    val status: Int,
+    @SerializedName("message")
+    val message: String,
+    @SerializedName("data")
+    val data: PaginatedDataDto
+)
+
+data class PaginatedDataDto(
+    @SerializedName("data")
+    val data: List<MatchDto>,
+    @SerializedName("pagination")
+    val pagination: PaginationDto?
+)
+
+data class PaginationDto(
+    @SerializedName("total")
+    val total: Int,
+    @SerializedName("lastPage")
+    val lastPage: Int,
+    @SerializedName("total_pages")
+    val totalPages: Int,
+    @SerializedName("perPage")
+    val perPage: Int,
+    @SerializedName("currentPage")
+    val currentPage: Int,
+    @SerializedName("next_page_url")
+    val nextPageUrl: String?,
+    @SerializedName("prev_page_url")
+    val prevPageUrl: String?
+)
+
+// Mapper functions
+fun MatchDto.toDomain(): Match {
+    return Match(
+        id = id,
+        date = date,
+        gender = gender,
+        price = price,
+        status = status,
+        name = name,
+        playersPerSide = playersPerSide,
+        startTime = startTime,
+        endTime = endTime,
+        about = about,
+        playground = playground.toDomain(),
+        organizer = organizer.toDomain(),
+        players = players?.map { it.toDomain() } ?: emptyList(),
+        playersCount = playersCount ?: 0,
+        blueTeamPlayersCount = blueTeamPlayersCount ?: 0,
+        redTeamPlayersCount = redTeamPlayersCount ?: 0,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+        distance = distance
+    )
+}
+
+fun PlaygroundDto.toDomain(): Playground {
+    return Playground(
+        id = id,
+        name = name,
+        owner = owner,
+        address = address,
+        city = city,
+        telephone = telephone,
+        email = email,
+        grassType = grassType,
+        latitude = latitude,
+        longitude = longitude,
+        distance = distance,
+        categoryId = categoryId,
+        image = image,
+        images = images,
+        slots = slots ?: listOf()
+    )
+}
+
+fun OrganizerDto.toDomain(): Organizer {
+    return Organizer(
+        id = id,
+        firstName = firstName,
+        lastName = lastName,
+        nickName = nickName,
+        email = email,
+        phone = phone,
+        image = image,
+        gender = gender
+    )
+}
+
+fun PlayerDto.toDomain(): Player {
+    return Player(
+        id = id,
+        firstName = firstName,
+        lastName = lastName,
+        nickName = nickName,
+        email = email,
+        phone = phone,
+        image = image,
+        gender = gender,
+        teamSide = teamSide
+    )
+}

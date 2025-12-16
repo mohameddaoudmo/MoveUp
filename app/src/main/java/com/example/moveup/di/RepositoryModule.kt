@@ -1,6 +1,10 @@
 package com.example.moveup.di
 
+import com.example.moveup.data.repository.MatchRepositoryImpl
+import com.example.moveup.data.repository.PlaygroundRepositoryImpl
 import com.example.moveup.data.repository.UserRepositoryImpl
+import com.example.moveup.domain.repository.MatchRepository
+import com.example.moveup.domain.repository.PlaygroundRepository
 import com.example.moveup.domain.repository.UserRepository
 import dagger.Binds
 import dagger.Module
@@ -17,4 +21,16 @@ abstract class RepositoryModule {
     abstract fun bindUserRepository(
         userRepositoryImpl: UserRepositoryImpl
     ): UserRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindMatchRepository(
+        matchRepositoryImpl: MatchRepositoryImpl
+    ): MatchRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPlaygroundRepository(
+        playgroundRepositoryImpl: PlaygroundRepositoryImpl
+    ): PlaygroundRepository
 }

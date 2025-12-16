@@ -1,0 +1,79 @@
+package com.example.moveup.domain.model
+
+data class Match(
+    val id: Int,
+    val date: String,
+    val gender: String?,
+    val price: String,
+    val status: String,
+    val name: String,
+    val playersPerSide: Int,
+    val startTime: String,
+    val endTime: String,
+    val about: String?,
+    val playground: Playground,
+    val organizer: Organizer,
+    val players: List<Player>,
+    val playersCount: Int,
+    val blueTeamPlayersCount: Int,
+    val redTeamPlayersCount: Int,
+    val createdAt: String,
+    val updatedAt: String,
+    val distance: Double?
+)
+
+data class Playground(
+    val id: Int,
+    val name: String,
+    val owner: String,
+    val address: String,
+    val city: String,
+    val telephone: String,
+    val email: String,
+    val grassType: String,
+    val latitude: String,
+    val longitude: String,
+    val distance: Double?,
+    val categoryId: Int,
+    val image: String,
+    val images: List<String>,
+    val slots: List<String>
+)
+
+data class Organizer(
+    val id: Int,
+    val firstName: String,
+    val lastName: String,
+    val nickName: String?,
+    val email: String,
+    val phone: String,
+    val image: String,
+    val gender: String
+)
+
+data class Player(
+    val id: Int,
+    val firstName: String,
+    val lastName: String,
+    val nickName: String?,
+    val email: String,
+    val phone: String,
+    val image: String,
+    val gender: String?,
+    val teamSide: String?
+)
+
+data class Pagination(
+    val total: Int,
+    val lastPage: Int,
+    val totalPages: Int,
+    val perPage: Int,
+    val currentPage: Int,
+    val nextPageUrl: String?,
+    val prevPageUrl: String?
+)
+
+data class PaginatedMatches(
+    val matches: List<Match>,
+    val pagination: Pagination
+)

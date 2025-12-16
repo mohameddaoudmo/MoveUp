@@ -104,8 +104,16 @@ dependencies {
 
     // Coil SVG Extension (Crucial for raw SVGs)
     implementation("io.coil-kt:coil-svg:2.6.0")
+    
     //ConstraintLayout
     implementation("androidx.constraintlayout:constraintlayout-compose:1.1.0") // Or latest version
+    
+    // Accompanist Permissions
+    implementation("com.google.accompanist:accompanist-permissions:0.34.0")
+    
+    // Google Play Services Location
+    implementation("com.google.android.gms:play-services-location:21.0.1")
+    
     // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

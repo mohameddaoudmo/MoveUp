@@ -1,0 +1,34 @@
+package com.example.moveup.domain.repository
+
+import com.example.moveup.domain.model.Match
+import com.example.moveup.domain.model.PaginatedMatches
+import kotlinx.coroutines.flow.Flow
+
+sealed class Result<out T> {
+    data class Success<T>(val data: T) : Result<T>()
+    data class Error(val exception: Throwable) : Result<Nothing>()
+    object Loading : Result<Nothing>()
+}
+
+data class MatchFilters(
+    val sortBy: String? = null,
+    val sortOrder: String? = null,
+    val playersPerSide: Int? = null,
+    val price: String? = null,
+    val startTime: String? = null,
+    val endTime: String? = null,
+    val limit: Int? = null
+)
+
+interface MatchRepository {
+    fun getNearbyMatches(
+        latitude: Double,
+        longitude: Double,
+        limit: Int = 5
+    ): Flow<Result<List<Match>>>
+    
+    fun getAllMatches(
+        page: Int = 1,
+        filters: MatchFilters = MatchFilters()
+    ): Flow<Result<PaginatedMatches>>
+}

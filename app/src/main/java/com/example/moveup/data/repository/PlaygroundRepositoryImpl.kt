@@ -1,0 +1,88 @@
+package com.example.moveup.data.repository
+
+import com.example.moveup.data.remote.api.ApiService
+import com.example.moveup.data.remote.dto.toDomain
+import com.example.moveup.domain.model.PaginatedPlaygrounds
+import com.example.moveup.domain.model.Pagination
+import com.example.moveup.domain.model.Playground
+import com.example.moveup.domain.repository.PlaygroundRepository
+import com.example.moveup.domain.repository.Result
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import javax.inject.Inject
+
+class PlaygroundRepositoryImpl @Inject constructor(
+    private val apiService: ApiService
+) : PlaygroundRepository {
+
+    override fun getNearbyPlaygrounds(
+        latitude: Double,
+        longitude: Double,
+        limit: Int
+    ): Flow<Result<List<Playground>>> = flow {
+        emit(Result.Loading)
+        
+        try {
+            val response = apiService.getNearbyPlaygrounds(latitude, longitude)
+            if (response.status == 200) {
+                val playgrounds = response.data.map { it.toDomain() }
+                emit(Result.Success(playgrounds.take(limit)))
+            } else {
+                emit(Result.Error(Exception("Failed to fetch playgrounds: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+
+    override fun getAllPlaygrounds(
+        page: Int,
+        limit: Int
+    ): Flow<Result<PaginatedPlaygrounds>> = flow {
+        emit(Result.Loading)
+        
+        try {
+            val response = apiService.getAllPlaygrounds(page, limit)
+            
+            if (response.status == 200) {
+                val playgrounds = response.data.data.map { it.toDomain() }
+                val paginationDto = response.pagination
+                
+                // Map pagination from DTO, or use defaults if null
+                val pagination = if (paginationDto != null) {
+                    Pagination(
+                        total = paginationDto.total,
+                        lastPage = paginationDto.lastPage,
+                        totalPages = paginationDto.totalPages,
+                        perPage = paginationDto.perPage,
+                        currentPage = paginationDto.currentPage,
+                        nextPageUrl = paginationDto.nextPageUrl,
+                        prevPageUrl = paginationDto.prevPageUrl
+                    )
+                } else {
+                    // Fallback pagination if API doesn't provide it
+                    Pagination(
+                        total = playgrounds.size,
+                        lastPage = 1,
+                        totalPages = 1,
+                        perPage = playgrounds.size,
+                        currentPage = page,
+                        nextPageUrl = null,
+                        prevPageUrl = null
+                    )
+                }
+                
+                val paginatedPlaygrounds = PaginatedPlaygrounds(
+                    playgrounds = playgrounds,
+                    pagination = pagination
+                )
+                
+                emit(Result.Success(paginatedPlaygrounds))
+            } else {
+                emit(Result.Error(Exception("Failed to fetch playgrounds: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+}

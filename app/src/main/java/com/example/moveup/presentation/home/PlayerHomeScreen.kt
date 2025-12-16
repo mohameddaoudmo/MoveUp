@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,6 +51,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +61,10 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,11 +89,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.moveup.R
+import com.example.moveup.presentation.playgrounds.PlaygroundCardItem
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import kotlin.math.absoluteValue
 
 // CompositionLocal for AnimatedVisibilityScope and SharedTransitionScope
@@ -104,17 +113,42 @@ val TextBlack = Color(0xFF1A1A1A)
 val TextGray = Color(0xFF8E8E93)
 val BackgroundWhite = Color(0xFFF9F9F9)
 
+@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun PlayerHomeScreen(
+    viewModel: PlayerHomeViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
     isGuest: Boolean = false,
     onNavigateToMatchDetails: (String) -> Unit = {},
     onNavigateToAddMatch: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
     onNavigateToPickSport: () -> Unit = {},
     onNavigateToLogin: () -> Unit = {},
-    onNavigateToSignUp: () -> Unit = {}
+    onNavigateToSignUp: () -> Unit = {},
+    onNavigateToAllMatches: () -> Unit = {},
+    onNavigateToAllPlaygrounds: () -> Unit = {}
 ) {
     var showLoginDialog by remember { mutableStateOf(false) }
+    val nearbyMatchesState by viewModel.nearbyMatchesState.collectAsState()
+    val nearbyPlaygroundsState by viewModel.nearbyPlaygroundsState.collectAsState()
+
+    // Request location permission
+    val locationPermissionState = rememberMultiplePermissionsState(
+        permissions = listOf(
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+    )
+
+    // Load matches and playgrounds only once when screen is first composed
+    LaunchedEffect(Unit) {
+        // Request permissions first if not granted
+        if (!locationPermissionState.allPermissionsGranted) {
+            locationPermissionState.launchMultiplePermissionRequest()
+        }
+        // Load matches and playgrounds after checking permissions
+        viewModel.loadNearbyMatches()
+        viewModel.loadNearbyPlaygrounds()
+    }
 
     if (showLoginDialog) {
         com.example.moveup.presentation.common.LoginDialog(
@@ -178,35 +212,169 @@ fun PlayerHomeScreen(
             UpcomingMatchSection()
 
             // 4. Games Nearby Header & List
-            SectionHeader(title = "Games Nearby")
-            GameCardItem(
-                gameId = "1",
-                title = "Central Sports Hub",
-                hostName = "Mohamed Alaa",
-                distance = "0.4 Km",
-                players = "7/10",
-                price = "$12",
-                imageRes = R.drawable.stauduim1,
-                onClaimSpot = onNavigateToMatchDetails
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            GameCardItem(
-                gameId = "2",
-                title = "Downtown Arena",
-                hostName = "Ahmed Ali",
-                distance = "1.2 Km",
-                players = "5/12",
-                price = "$15",
-                imageRes = R.drawable.staduim2,
-                onClaimSpot = onNavigateToMatchDetails
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Games Nearby",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextBlack
+                )
+                Text(
+                    text = "See More",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = PrimaryBlue,
+                    modifier = Modifier.clickable { onNavigateToAllMatches() }
+                )
+            }
+
+            when (nearbyMatchesState) {
+                is UiState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        androidx.compose.material3.CircularProgressIndicator(color = PrimaryBlue)
+                    }
+                }
+                is UiState.Success -> {
+                    val matches = (nearbyMatchesState as UiState.Success).data
+                    matches.forEachIndexed { index, match ->
+                        GameCardItem(
+                            gameId = match.id.toString(),
+                            title = match.playground.name,
+                            hostName = "${match.organizer.firstName} ${match.organizer.lastName}",
+                            distance = match.distance?.let { String.format("%.1f Km", it / 1000) } ?: "N/A",
+                            players = "${match.playersCount}/${match.playersPerSide * 2}",
+                            price = "$${match.price}",
+                            imageUrl = match.playground.image,
+                            onClaimSpot = onNavigateToMatchDetails
+                        )
+                        if (index < matches.size - 1) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+                    }
+                }
+                is UiState.Error -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "Failed to load nearby games",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = TextGray
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Button(
+                                onClick = { viewModel.loadNearbyMatches() },
+                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                            ) {
+                                Text("Retry")
+                            }
+                        }
+                    }
+                }
+                UiState.Idle -> {
+                    // Initial state - do nothing
+                }
+            }
 
             // 5. Featured Playgrounds
             Spacer(modifier = Modifier.height(24.dp))
-            SectionHeader(title = "Featured Playgrounds")
-            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Featured Playgrounds",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = TextBlack
+                )
+                Text(
+                    text = "See More",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = PrimaryBlue,
+                    modifier = Modifier.clickable { onNavigateToAllPlaygrounds() }
+                )
 
-            WideCylinderCarousel()
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Featured Playgrounds Content
+            when (val state = nearbyPlaygroundsState) {
+                UiState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(280.dp)
+                            .padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = PrimaryBlue)
+                    }
+                }
+                is UiState.Success -> {
+                    val playgrounds = state.data
+                    if (playgrounds.isNotEmpty()) {
+                        WideCylinderCarousel(playgrounds = playgrounds)
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(200.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "No playgrounds found",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = TextGray
+                            )
+                        }
+                    }
+                }
+                is UiState.Error -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "Failed to load playgrounds",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = TextGray
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Button(
+                                onClick = { viewModel.loadNearbyPlaygrounds() },
+                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                            ) {
+                                Text("Retry")
+                            }
+                        }
+                    }
+                }
+                UiState.Idle -> {
+                    // Initial state - do nothing
+                }
+            }
 
         }
     }
@@ -433,7 +601,8 @@ fun GameCardItem(
     distance: String,
     players: String,
     price: String,
-    imageRes: Int,
+    imageRes: Int? = null,
+    imageUrl: String? = null,
     onClaimSpot: (String) -> Unit = {}
 ) {
     Card(
@@ -461,12 +630,24 @@ fun GameCardItem(
                                     animatedVisibilityScope = animatedVisibilityScope
                                 )
                         ) {
-                            Image(
-                                painter = painterResource(id = imageRes),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                            if (imageUrl != null) {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(LocalContext.current)
+                                        .data(imageUrl)
+                                        .crossfade(true)
+                                        .build(),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else if (imageRes != null) {
+                                Image(
+                                    painter = painterResource(id = imageRes),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
                     }
                 } else {
@@ -475,12 +656,24 @@ fun GameCardItem(
                         color = Color.Transparent,
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        Image(
-                            painter = painterResource(id = imageRes),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        if (imageUrl != null) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(imageUrl)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else if (imageRes != null) {
+                            Image(
+                                painter = painterResource(id = imageRes),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                 }
                 
@@ -568,6 +761,7 @@ fun GameCardItem(
 }
 
 // --- 5. FEATURED PLAYGROUNDS CAROUSEL (MOCKED DATA) ---
+val ButtonGold = Color(0xFFFFC107)
 
 data class FeaturedPlayground(
     val id: String,
@@ -580,175 +774,141 @@ data class FeaturedPlayground(
 )
 
 private val mockFeaturedPlaygrounds = listOf(
-    FeaturedPlayground("1", "Riverside Ground", "London, UK", "0.8 Km", "4.8", "Grass", "https://images.unsplash.com/photo-1522770179533-24471fcdba45?q=80&w=1000&auto=format&fit=crop"),
-    FeaturedPlayground("2", "City Center Arena", "Manchester", "1.2 Km", "4.9", "Turf", "https://images.unsplash.com/photo-1434648957308-5e6a859697e8?q=80&w=1000&auto=format&fit=crop"),
-    FeaturedPlayground("3", "Wembley 5-a-side", "London", "2.5 Km", "4.7", "Indoor", "https://images.unsplash.com/photo-1574629810360-7efbbe195018?q=80&w=1000&auto=format&fit=crop"),
-    FeaturedPlayground("4", "Old Trafford Park", "Manchester", "3.1 Km", "4.6", "Grass", "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?q=80&w=1000&auto=format&fit=crop"),
-    FeaturedPlayground("5", "Hyde Park Open", "London", "0.5 Km", "4.5", "Sand", "https://images.unsplash.com/photo-1556056504-5c7696c4c28d?q=80&w=1000&auto=format&fit=crop")
+    FeaturedPlayground("1", "Riverside Ground", "London", "0.8 Km", "6.1", "Grass", "https://images.unsplash.com/photo-1522770179533-24471fcdba45?q=80&w=1000&auto=format&fit=crop"),
+    FeaturedPlayground("2", "City Arena", "Manchester", "1.2 Km", "6.1", "Turf", "https://images.unsplash.com/photo-1434648957308-5e6a859697e8?q=80&w=1000&auto=format&fit=crop"),
+    FeaturedPlayground("3", "Wembley", "London", "2.5 Km", "6.5", "Indoor", "https://images.unsplash.com/photo-1574629810360-7efbbe195018?q=80&w=1000&auto=format&fit=crop"),
+    FeaturedPlayground("4", "Old Trafford", "Manchester", "3.1 Km", "6.3", "Grass", "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?q=80&w=1000&auto=format&fit=crop"),
+    FeaturedPlayground("5", "Hyde Park", "London", "0.5 Km", "6.0", "Sand", "https://images.unsplash.com/photo-1556056504-5c7696c4c28d?q=80&w=1000&auto=format&fit=crop")
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun WideCylinderCarousel() {
-    val stadiumImages = mockFeaturedPlaygrounds
-    
+fun WideCylinderCarousel(playgrounds: List<com.example.moveup.domain.model.Playground>) {
     val pagerState = rememberPagerState(
-        initialPage = stadiumImages.size / 2,
-        pageCount = { stadiumImages.size }
+        initialPage = if (playgrounds.size > 1) playgrounds.size / 2 else 0,
+        pageCount = { playgrounds.size }
     )
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(260.dp), // Adjusted height
+            .height(280.dp) // Adjusted height
+            .background(Color.Transparent), // Use Transparent instead of fixed black
         contentAlignment = Alignment.Center
     ) {
         HorizontalPager(
             state = pagerState,
-            contentPadding = PaddingValues(horizontal = 50.dp),
+            // 1. PADDING: 80.dp ensures the center item isn't full width.
+            // 1. PADDING: Increased to 85.dp to show side items clearly
+            contentPadding = PaddingValues(horizontal = 30.dp),
             pageSpacing = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(220.dp)
+                .height(280.dp)
         ) { page ->
-            
+
             val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
             val absOffset = pageOffset.absoluteValue
 
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .zIndex(1f - absOffset) 
+                    .fillMaxSize()
+                    // 2. Z-Index: Center on top
+                    .zIndex(1f - absOffset)
                     .graphicsLayer {
-                        // Rotation: Slightly reduced to 20f to look better on wide items
-                        val degreesPerItem = 20f
-                        rotationY = pageOffset * degreesPerItem
-                        
-                        // Scale: Shrink side items to 80%
-                        val scale = lerp(1f, 0.8f, absOffset.coerceIn(0f, 1f))
+                        // A. ROTATION: 30 degrees creates a nice cylinder curve
+                        // Negative rotation makes side edges go "back"
+                        val maxRotation = 20f
+                        rotationY = pageOffset * -maxRotation
+
+                        // B. SCALE:
+                        // Side items shrink to 85% to create depth focus
+                        val scale = lerp(1f, 0.85f, absOffset.coerceIn(0f, 1f))
                         scaleX = scale
                         scaleY = scale
 
-                        // Translation X: Adjust spacing
-                        val spacingAdjustment = 30f
+                        // C. TRANSLATION X (The "Tightness" Factor):
+                        // We set it to 110f. (Positive value pulls items inward)
+                        val spacingAdjustment = 210f
                         translationX = pageOffset * spacingAdjustment
 
-                        // Alpha: Fade distant items
-                        alpha = lerp(1f, 0.5f, absOffset.coerceIn(0f, 1f))
+                        // D. ALPHA:
+                        // Dim sides slightly
+                        alpha = lerp(1f, 0.6f, absOffset.coerceIn(0f, 1f))
 
-                        cameraDistance = 16 * density
+                        cameraDistance = 12 * density
                     }
             ) {
-                WideCylinderItem(playground = stadiumImages[page % stadiumImages.size])
+                WideCylinderItem(playground = playgrounds[page])
             }
         }
     }
 }
 
 @Composable
-fun WideCylinderItem(playground: FeaturedPlayground) {
+fun WideCylinderItem(playground: com.example.moveup.domain.model.Playground) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            // Shape: Curve depth adjusted to 25f for shorter items
-            .clip(WideCurveShape(curveDepth = 25f)) 
+            // Using your custom shape
+            .clip(WideCurveShape(curveDepth = 50f))
             .background(Color.Black)
     ) {
+        // Image
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
-                .data(playground.imageUrl)
+                .data(playground.image)
                 .crossfade(true)
                 .build(),
-            contentDescription = "Stadium",
+            contentDescription = playground.name,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
 
-        // Gradient Overlay
+        // Gradient
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            Color.Black.copy(alpha = 0.8f)
-                        ),
-                        startY = 100f
+                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f)),
+                        startY = 350f
                     )
                 )
         )
 
-        // --- OLD CONTENT OVERLAY ---
-        // Top Badge
-        Surface(
-            color = Color.White.copy(alpha = 0.9f),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Icon(
-                    Icons.Default.Star, 
-                    contentDescription = null, 
-                    tint = CardYellow, 
-                    modifier = Modifier.size(14.dp)
-                )
-                Text(
-                    text = " ${playground.rating}",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = TextBlack
-                )
-            }
-        }
-
-        // Bottom Content
+        // Info
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(16.dp)
+                .padding(20.dp)
         ) {
             Text(
                 text = playground.name,
                 color = Color.White,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            
-            Spacer(modifier = Modifier.height(6.dp))
-            
+            Spacer(modifier = Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Default.LocationOn, 
-                    null, 
-                    tint = Color.White.copy(alpha = 0.8f), 
-                    modifier = Modifier.size(12.dp)
-                )
+                Icon(Icons.Default.LocationOn, null, tint = Color.White, modifier = Modifier.size(14.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                val distanceText = playground.distance?.let { 
+                    "%.1f Km".format(it / 1000) 
+                } ?: playground.city
+                Text(distanceText, color = Color.White, fontSize = 12.sp)
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Surface(shape = RoundedCornerShape(24.dp), color = ButtonGold) {
                 Text(
-                    text = " ${playground.distance} away", 
-                    color = Color.White.copy(alpha = 0.8f), 
-                    style = MaterialTheme.typography.bodySmall
+                    text = playground.grassType,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    fontSize = 12.sp
                 )
-                
-                Spacer(modifier = Modifier.width(12.dp))
-                
-                Surface(
-                    color = CardYellow, 
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = playground.type,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = TextBlack,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
             }
         }
     }

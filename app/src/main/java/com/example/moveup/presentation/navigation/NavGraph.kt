@@ -199,6 +199,12 @@ fun NavGraph(
                         navController.navigate(Screen.SignUp.route) {
                             popUpTo(Screen.PlayerHome.route) { inclusive = true }
                         }
+                    },
+                    onNavigateToAllMatches = {
+                        navController.navigate(Screen.AllMatches.route)
+                    },
+                    onNavigateToAllPlaygrounds = {
+                        navController.navigate(Screen.AllPlaygrounds.route)
                     }
                 )
             }
@@ -252,6 +258,25 @@ fun NavGraph(
                     navController.popBackStack()
                 },
                 onMatchCreated = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(route = Screen.AllMatches.route) {
+            com.example.moveup.presentation.matches.AllMatchesScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToMatchDetails = { gameId ->
+                    navController.navigate(Screen.MatchDetails.createRoute(gameId, isGuest = false))
+                }
+            )
+        }
+
+        composable(route = Screen.AllPlaygrounds.route) {
+            com.example.moveup.presentation.playgrounds.AllPlaygroundsScreen(
+                onNavigateBack = {
                     navController.popBackStack()
                 }
             )

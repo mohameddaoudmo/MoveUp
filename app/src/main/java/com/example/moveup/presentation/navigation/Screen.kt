@@ -27,6 +27,8 @@ sealed class Screen(val route: String) {
         fun createRoute(gameId: String, isGuest: Boolean = false) = "match_details_screen/$gameId?isGuest=$isGuest"
     }
     data object AddMatch : Screen("add_match_screen")
+    data object AllMatches : Screen("all_matches_screen")
+    data object AllPlaygrounds : Screen("all_playgrounds_screen")
     data object PlayerProfile : Screen("player_profile_screen")
     data object LineUp : Screen("line_up_screen")
     data object Settings : Screen("settings_screen")

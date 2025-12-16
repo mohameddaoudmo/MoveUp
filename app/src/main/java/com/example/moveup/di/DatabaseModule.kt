@@ -3,6 +3,7 @@ package com.example.moveup.di
 import android.app.Application
 import androidx.room.Room
 import com.example.moveup.data.local.AppDatabase
+import com.example.moveup.data.local.dao.MatchDao
 import com.example.moveup.data.local.dao.UserDao
 import dagger.Module
 import dagger.Provides
@@ -21,12 +22,20 @@ object DatabaseModule {
             app,
             AppDatabase::class.java,
             "moveup_database"
-        ).build()
+        )
+            .fallbackToDestructiveMigration()
+            .build()
     }
 
     @Provides
     @Singleton
     fun provideUserDao(database: AppDatabase): UserDao {
         return database.userDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideMatchDao(database: AppDatabase): MatchDao {
+        return database.matchDao()
     }
 }

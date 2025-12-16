@@ -1,0 +1,448 @@
+package com.example.moveup.presentation.matches
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.moveup.domain.repository.MatchFilters
+import com.example.moveup.presentation.home.GameCardItem
+import com.example.moveup.presentation.home.UiState
+import com.example.moveup.presentation.home.PrimaryBlue
+import com.example.moveup.presentation.home.TextBlack
+import com.example.moveup.presentation.home.TextGray
+import com.example.moveup.presentation.home.BackgroundWhite
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AllMatchesScreen(
+    viewModel: AllMatchesViewModel = hiltViewModel(),
+    onNavigateBack: () -> Unit = {},
+    onNavigateToMatchDetails: (String) -> Unit = {}
+) {
+    val matchesState by viewModel.matchesState.collectAsState()
+    val listState = rememberLazyListState()
+    var showFilterDialog by remember { mutableStateOf(false) }
+
+    // Load matches when screen is first composed
+    LaunchedEffect(Unit) {
+        viewModel.loadMatches()
+    }
+
+    // Detect when user scrolls to bottom for pagination
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo }
+            .collect { layoutInfo ->
+                val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index
+                val totalItems = layoutInfo.totalItemsCount
+                
+                if (lastVisibleItemIndex != null && lastVisibleItemIndex >= totalItems - 2) {
+                    // Near the end, load next page
+                    if (matchesState is UiState.Success) {
+                        viewModel.loadNextPage()
+                    }
+                }
+            }
+    }
+
+    if (showFilterDialog) {
+        FilterDialog(
+            onDismiss = { showFilterDialog = false },
+            onApplyFilters = { filters ->
+                viewModel.updateFilters(filters)
+                showFilterDialog = false
+            }
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "All Matches",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Back",
+                            tint = TextBlack
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showFilterDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.FilterList,
+                            contentDescription = "Filter",
+                            tint = TextBlack
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = BackgroundWhite
+                )
+            )
+        },
+        containerColor = BackgroundWhite
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            when (matchesState) {
+                is UiState.Loading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = PrimaryBlue)
+                    }
+                }
+                is UiState.Success -> {
+                    val paginatedMatches = (matchesState as UiState.Success).data
+                    
+                    if (paginatedMatches.matches.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "No matches found",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = TextGray
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Button(
+                                    onClick = { viewModel.loadMatches() },
+                                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                                ) {
+                                    Text("Refresh")
+                                }
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 16.dp)
+                        ) {
+                            items(paginatedMatches.matches) { match ->
+                                GameCardItem(
+                                    gameId = match.id.toString(),
+                                    title = match.playground.name,
+                                    hostName = "${match.organizer.firstName} ${match.organizer.lastName}",
+                                    distance = match.distance?.let { String.format("%.1f Km", it / 1000) } ?: "N/A",
+                                    players = "${match.playersCount}/${match.playersPerSide * 2}",
+                                    price = "$${match.price}",
+                                    imageUrl = match.playground.image,
+                                    onClaimSpot = onNavigateToMatchDetails
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                            
+                            // Loading indicator at bottom when loading next page
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp),
+                                        color = PrimaryBlue
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                is UiState.Error -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        ) {
+                            Text(
+                                text = "Failed to load matches",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = TextGray
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = (matchesState as UiState.Error).message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextGray
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Button(
+                                onClick = { viewModel.loadMatches() },
+                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                            ) {
+                                Text("Retry")
+                            }
+                        }
+                    }
+                }
+                UiState.Idle -> {
+                    // Initial state
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FilterDialog(
+    onDismiss: () -> Unit,
+    onApplyFilters: (MatchFilters) -> Unit
+) {
+    var sortBy by remember { mutableStateOf("") }
+    var sortOrder by remember { mutableStateOf("") }
+    var playersPerSide by remember { mutableStateOf("") }
+    var price by remember { mutableStateOf("") }
+    var startTime by remember { mutableStateOf("") }
+    var endTime by remember { mutableStateOf("") }
+
+    var sortByExpanded by remember { mutableStateOf(false) }
+    var sortOrderExpanded by remember { mutableStateOf(false) }
+    var playersExpanded by remember { mutableStateOf(false) }
+
+    val sortByOptions = listOf("date", "price", "distance", "players_count")
+    val sortOrderOptions = listOf("asc", "desc")
+    val playersPerSideOptions = listOf("5", "6", "7", "8", "9", "10", "11")
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        title = {
+            Text(
+                text = "Filter Matches",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Sort By
+                ExposedDropdownMenuBox(
+                    expanded = sortByExpanded,
+                    onExpandedChange = { sortByExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = sortBy,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Sort By") },
+                        trailingIcon = {
+                            Icon(Icons.Default.ArrowDropDown, "")
+                        },
+                        modifier = Modifier
+                            .menuAnchor()
+                            .fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = PrimaryBlue,
+                            unfocusedBorderColor = TextGray
+                        )
+                    )
+                    ExposedDropdownMenu(
+                        expanded = sortByExpanded,
+                        onDismissRequest = { sortByExpanded = false }
+                    ) {
+                        sortByOptions.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.capitalize()) },
+                                onClick = {
+                                    sortBy = option
+                                    sortByExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Sort Order
+                ExposedDropdownMenuBox(
+                    expanded = sortOrderExpanded,
+                    onExpandedChange = { sortOrderExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = sortOrder,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Sort Order") },
+                        trailingIcon = {
+                            Icon(Icons.Default.ArrowDropDown, "")
+                        },
+                        modifier = Modifier
+                            .menuAnchor()
+                            .fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = PrimaryBlue,
+                            unfocusedBorderColor = TextGray
+                        )
+                    )
+                    ExposedDropdownMenu(
+                        expanded = sortOrderExpanded,
+                        onDismissRequest = { sortOrderExpanded = false }
+                    ) {
+                        sortOrderOptions.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.uppercase()) },
+                                onClick = {
+                                    sortOrder = option
+                                    sortOrderExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Players Per Side
+                ExposedDropdownMenuBox(
+                    expanded = playersExpanded,
+                    onExpandedChange = { playersExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = playersPerSide,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Players Per Side") },
+                        trailingIcon = {
+                            Icon(Icons.Default.ArrowDropDown, "")
+                        },
+                        modifier = Modifier
+                            .menuAnchor()
+                            .fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = PrimaryBlue,
+                            unfocusedBorderColor = TextGray
+                        )
+                    )
+                    ExposedDropdownMenu(
+                        expanded = playersExpanded,
+                        onDismissRequest = { playersExpanded = false }
+                    ) {
+                        playersPerSideOptions.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text("$option vs $option") },
+                                onClick = {
+                                    playersPerSide = option
+                                    playersExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Price
+                OutlinedTextField(
+                    value = price,
+                    onValueChange = { price = it },
+                    label = { Text("Max Price") },
+                    placeholder = { Text("e.g., 50.00") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = PrimaryBlue,
+                        unfocusedBorderColor = TextGray
+                    )
+                )
+
+                // Start Time
+                OutlinedTextField(
+                    value = startTime,
+                    onValueChange = { startTime = it },
+                    label = { Text("Start Time") },
+                    placeholder = { Text("HH:MM:SS") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = PrimaryBlue,
+                        unfocusedBorderColor = TextGray
+                    )
+                )
+
+                // End Time
+                OutlinedTextField(
+                    value = endTime,
+                    onValueChange = { endTime = it },
+                    label = { Text("End Time") },
+                    placeholder = { Text("HH:MM:SS") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = PrimaryBlue,
+                        unfocusedBorderColor = TextGray
+                    )
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val filters = MatchFilters(
+                        sortBy = sortBy.ifBlank { null },
+                        sortOrder = sortOrder.ifBlank { null },
+                        playersPerSide = playersPerSide.toIntOrNull(),
+                        price = price.ifBlank { null },
+                        startTime = startTime.ifBlank { null },
+                        endTime = endTime.ifBlank { null }
+                    )
+                    onApplyFilters(filters)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+            ) {
+                Text("Apply Filters")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                // Reset filters
+                sortBy = ""
+                sortOrder = ""
+                playersPerSide = ""
+                price = ""
+                startTime = ""
+                endTime = ""
+                onApplyFilters(MatchFilters())
+            }) {
+                Text("Reset", color = PrimaryBlue)
+            }
+        }
+    )
+}
+
+private fun String.capitalize() = replaceFirstChar {
+    if (it.isLowerCase()) it.titlecase() else it.toString()
+}

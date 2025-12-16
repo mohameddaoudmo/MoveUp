@@ -1,8 +1,13 @@
 package com.example.moveup.data.remote.api
 
+import com.example.moveup.data.remote.dto.MatchListResponseDto
+import com.example.moveup.data.remote.dto.PaginatedMatchResponseDto
+import com.example.moveup.data.remote.dto.PlaygroundListResponseDto
+import com.example.moveup.data.remote.dto.PaginatedPlaygroundResponseDto
 import com.example.moveup.data.remote.dto.UserDto
 import retrofit2.http.GET
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface ApiService {
     
@@ -12,7 +17,37 @@ interface ApiService {
     @GET("users/{id}")
     suspend fun getUserById(@Path("id") id: Int): UserDto
     
+    @GET("matches/nearest")
+    suspend fun getNearbyMatches(
+        @Query("lat") latitude: Double,
+        @Query("lng") longitude: Double
+    ): MatchListResponseDto
+    
+    @GET("matches/index")
+    suspend fun getAllMatches(
+        @Query("page") page: Int = 1,
+        @Query("sortby") sortBy: String? = null,
+        @Query("sort_order") sortOrder: String? = null,
+        @Query("players_per_side") playersPerSide: Int? = null,
+        @Query("price") price: String? = null,
+        @Query("start_time") startTime: String? = null,
+        @Query("end_time") endTime: String? = null,
+        @Query("limit") limit: Int? = null
+    ): PaginatedMatchResponseDto
+    
+    @GET("playground/nearest")
+    suspend fun getNearbyPlaygrounds(
+        @Query("lat") latitude: Double,
+        @Query("lng") longitude: Double
+    ): PlaygroundListResponseDto
+    
+    @GET("playground")
+    suspend fun getAllPlaygrounds(
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20
+    ): PaginatedPlaygroundResponseDto
+    
     companion object {
-        const val BASE_URL = "https://jsonplaceholder.typicode.com/"
+        const val BASE_URL = "http://move-up.gostcode.com/public/api/"
     }
 }
