@@ -60,7 +60,8 @@ data class Player(
     val phone: String,
     val image: String,
     val gender: String?,
-    val teamSide: String?
+    val teamSide: String?,
+    val position: String?
 )
 
 data class Pagination(

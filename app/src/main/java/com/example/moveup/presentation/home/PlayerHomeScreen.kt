@@ -232,15 +232,14 @@ fun PlayerHomeScreen(
                 )
             }
 
-            when (nearbyMatchesState) {
-                is UiState.Loading -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(200.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        androidx.compose.material3.CircularProgressIndicator(color = PrimaryBlue)
+            // Nearby Games Content
+            when (val state = nearbyMatchesState) {
+                UiState.Loading -> {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        repeat(2) {
+                            com.example.moveup.presentation.common.GameCardShimmer()
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
                     }
                 }
                 is UiState.Success -> {
@@ -318,15 +317,7 @@ fun PlayerHomeScreen(
             // Featured Playgrounds Content
             when (val state = nearbyPlaygroundsState) {
                 UiState.Loading -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(280.dp)
-                            .padding(horizontal = 20.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = PrimaryBlue)
-                    }
+                    com.example.moveup.presentation.common.PlaygroundCarouselShimmer()
                 }
                 is UiState.Success -> {
                     val playgrounds = state.data

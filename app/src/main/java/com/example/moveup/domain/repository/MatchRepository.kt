@@ -31,4 +31,8 @@ interface MatchRepository {
         page: Int = 1,
         filters: MatchFilters = MatchFilters()
     ): Flow<Result<PaginatedMatches>>
+    
+    fun getMatchDetails(
+        matchId: String
+    ): Flow<Result<Match>>
 }

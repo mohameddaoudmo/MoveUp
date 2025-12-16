@@ -175,7 +175,16 @@ data class PlayerDto(
     @SerializedName("latitude")
     val latitude: String,
     @SerializedName("team_side")
-    val teamSide: String?
+    val teamSide: String?,
+    @SerializedName("location")
+    val location: PlayerLocationDto?
+)
+
+data class PlayerLocationDto(
+    @SerializedName("id")
+    val id: Int,
+    @SerializedName("name")
+    val name: String
 )
 
 data class MatchListResponseDto(
@@ -194,6 +203,16 @@ data class PaginatedMatchResponseDto(
     val message: String,
     @SerializedName("data")
     val data: PaginatedDataDto
+)
+
+// Response for /matches/show/{id} endpoint
+data class MatchDetailsResponseDto(
+    @SerializedName("status")
+    val status: Int,
+    @SerializedName("message")
+    val message: String,
+    @SerializedName("data")
+    val data: MatchDto
 )
 
 data class PaginatedDataDto(
@@ -288,6 +307,7 @@ fun PlayerDto.toDomain(): Player {
         phone = phone,
         image = image,
         gender = gender,
-        teamSide = teamSide
+        teamSide = teamSide,
+        position = location?.name
     )
 }

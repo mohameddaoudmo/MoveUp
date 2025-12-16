@@ -79,6 +79,7 @@ fun SignUpScreen(
     var lastName by remember { mutableStateOf("") }
     var nickName by remember { mutableStateOf("") }
     var phoneNumber by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     
     // Step 2 Data
     var skillLevel by remember { mutableFloatStateOf(1f) }
@@ -107,7 +108,7 @@ fun SignUpScreen(
 
     // Button Logic
     val isNextEnabled = when(currentStep) {
-        1 -> firstName.isNotEmpty() && lastName.isNotEmpty() && phoneNumber.isNotEmpty()
+        1 -> firstName.isNotEmpty() && lastName.isNotEmpty() && phoneNumber.isNotEmpty() && password.isNotEmpty()
         2 -> true // Skill slider always has a value
         3 -> email.isNotEmpty() && dob.isNotEmpty() && position.isNotEmpty()
         else -> false
@@ -184,6 +185,7 @@ fun SignUpScreen(
                         lastName, { lastName = it },
                         nickName, { nickName = it },
                         phoneNumber, { phoneNumber = it },
+                        password, { password = it },
                         gender, { gender = it }
                     )
                     2 -> Step2Content(skillLevel, { skillLevel = it })
@@ -203,6 +205,7 @@ fun Step1Content(
     lastName: String, onLastChange: (String) -> Unit,
     nickName: String, onNickChange: (String) -> Unit,
     phone: String, onPhoneChange: (String) -> Unit,
+    password: String, onPasswordChange: (String) -> Unit,
     gender: String, onGenderChange: (String) -> Unit
 ) {
     Column {
@@ -216,6 +219,9 @@ fun Step1Content(
         Spacer(modifier = Modifier.height(16.dp))
 
         LabeledTextField("Phone Number", "010367887565", phone, onPhoneChange, KeyboardType.Phone)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        PasswordTextField("Password", password, onPasswordChange)
         Spacer(modifier = Modifier.height(20.dp))
 
         // Gender Section
@@ -456,6 +462,40 @@ fun LabeledTextField(label: String, placeholder: String, value: String, onValueC
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                focusedBorderColor = Color(0xFF007AFF), unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f)
+            )
+        )
+    }
+}
+
+@Composable
+fun PasswordTextField(label: String, value: String, onValueChange: (String) -> Unit) {
+    var passwordVisible by remember { mutableStateOf(false) }
+    
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
+        OutlinedTextField(
+            value = value, 
+            onValueChange = onValueChange,
+            placeholder = { Text("Enter password", color = Color.Gray) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            trailingIcon = {
+                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    Icon(
+                        painter = painterResource(
+                            id = if (passwordVisible) android.R.drawable.ic_menu_view else android.R.drawable.ic_secure
+                        ),
+                        contentDescription = if (passwordVisible) "Hide password" else "Show password",
+                        tint = Color.Gray
+                    )
+                }
+            },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,

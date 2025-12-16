@@ -1,5 +1,6 @@
 package com.example.moveup.data.remote.api
 
+import com.example.moveup.data.remote.dto.MatchDetailsResponseDto
 import com.example.moveup.data.remote.dto.MatchListResponseDto
 import com.example.moveup.data.remote.dto.PaginatedMatchResponseDto
 import com.example.moveup.data.remote.dto.PlaygroundListResponseDto
@@ -34,6 +35,11 @@ interface ApiService {
         @Query("end_time") endTime: String? = null,
         @Query("limit") limit: Int? = null
     ): PaginatedMatchResponseDto
+    
+    @GET("matches/show/{id}")
+    suspend fun getMatchDetails(
+        @Path("id") id: String
+    ): MatchDetailsResponseDto
     
     @GET("playground/nearest")
     suspend fun getNearbyPlaygrounds(

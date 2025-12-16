@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -28,13 +29,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.moveup.R
+import com.example.moveup.domain.model.Match
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 // --- Colors Definition (Based on your UI) ---
 val PrimaryBlue = Color(0xFF007AFF)
@@ -50,12 +58,19 @@ val SurfaceBg = Color(0xFFF9F9F9)
 fun MatchDetailsScreen(
     gameId: String,
     isGuest: Boolean = false,
+    viewModel: MatchDetailsViewModel = hiltViewModel(),
     onBackClick: () -> Unit = {},
     onJoinMatchClick: () -> Unit = {},
     onNavigateToLogin: () -> Unit = {},
     onNavigateToSignUp: () -> Unit = {}
 ) {
+    val matchDetailsState by viewModel.matchDetailsState.collectAsState()
     var showLoginDialog by remember { mutableStateOf(false) }
+    
+    // Load match details when screen opens
+    LaunchedEffect(gameId) {
+        viewModel.loadMatchDetails(gameId)
+    }
 
     if (showLoginDialog) {
         com.example.moveup.presentation.common.LoginDialog(
@@ -102,108 +117,176 @@ fun MatchDetailsScreen(
         },
         containerColor = Color.White
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .fillMaxSize()
-        ) {
-            // 1. Image Pager & Thumbnails
-            ImageGallerySection(gameId = gameId)
-
-            // 2. Main Content Body
-            Column(modifier = Modifier.padding(16.dp)) {
-                
-                // Title & Tag
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
+        when (val state = matchDetailsState) {
+            is MatchDetailsUiState.Loading -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                    contentPadding = PaddingValues(16.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Friday Night League",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = PrimaryBlue
-                        )
-                        Text(
-                            text = "Barnard Park Football Pitch",
-                            fontSize = 14.sp,
-                            color = TextGray
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, PrimaryBlue),
-                        color = Color.Transparent
-                    ) {
-                        Text(
-                            text = "Public",
-                            color = PrimaryBlue,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                        )
+                    items(5) {
+                        com.example.moveup.presentation.common.GameCardShimmer()
+                        Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Organizer Row
-                OrganizerRow()
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Date Time Card
-                DateTimeCard()
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Attendees
-                AttendeesRow()
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // About Section (Expandable)
-                ExpandableAboutSection()
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Info List (Location, type, etc)
-                InfoItem(
-                    icon = Icons.Default.LocationOn,
-                    iconBg = LightBlueBg,
-                    title = "Barnard Park Football Pitch",
-                    subtitle = "36 Guild Street London, UK",
-                    hasArrow = true
-                )
-                InfoItem(
-                    icon = Icons.Default.SportsSoccer,
-                    iconBg = LightBlueBg,
-                    title = "5-a-Side",
-                    subtitle = "Friday Night 5-a-Side Championship"
-                )
-                InfoItem(
-                    icon = Icons.Default.Person,
-                    iconBg = LightBlueBg,
-                    title = "Gender",
-                    subtitle = "Co-ed"
-                )
-                InfoItem(
-                    icon = Icons.Default.AttachMoney,
-                    iconBg = LightBlueBg,
-                    title = "Price",
-                    subtitle = "$ 6 Per Player"
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Refund Policy
-                RefundPolicyCard()
-                
-                // Extra space for scrolling above bottom bar
-                Spacer(modifier = Modifier.height(20.dp))
             }
+            is MatchDetailsUiState.Success -> {
+                MatchDetailsContent(
+                    match = state.match,
+                    gameId = gameId,
+                    paddingValues = paddingValues
+                )
+            }
+            is MatchDetailsUiState.Error -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = state.message,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = DangerRed
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = { viewModel.loadMatchDetails(gameId) },
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                        ) {
+                            Text("Retry")
+                        }
+                    }
+                }
+            }
+            is MatchDetailsUiState.Idle -> {
+                // Initial state
+            }
+        }
+    }
+}
+
+// --- MatchDetailsContent with real data ---
+@Composable
+fun MatchDetailsContent(
+    match: Match,
+    gameId: String,
+    paddingValues: PaddingValues
+) {
+    Column(
+        modifier = Modifier
+            .padding(paddingValues)
+            .verticalScroll(rememberScrollState())
+            .fillMaxSize()
+    ) {
+        // 1. Image Pager & Thumbnails
+        ImageGallerySection(gameId = gameId, images = match.playground.images)
+
+        // 2. Main Content Body
+        Column(modifier = Modifier.padding(16.dp)) {
+            
+            // Title & Tag
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = match.name,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = PrimaryBlue
+                    )
+                    Text(
+                        text = match.playground.name,
+                        fontSize = 14.sp,
+                        color = TextGray
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, PrimaryBlue),
+                    color = Color.Transparent
+                ) {
+                    Text(
+                        text = "Public",
+                        color = PrimaryBlue,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Organizer Row
+            OrganizerRow(
+                organizerName = "${match.organizer.firstName} ${match.organizer.lastName}",
+                organizerImage = match.organizer.image
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Date Time Card
+            DateTimeCard(
+                date = match.date,
+                startTime = match.startTime,
+                endTime = match.endTime
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Attendees
+            AttendeesRow(
+                playersCount = match.playersCount,
+                playersPerSide = match.playersPerSide,
+                players = match.players
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // About Section (Expandable)
+            ExpandableAboutSection(about = match.about)
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Info List (Location, type, etc)
+            InfoItem(
+                icon = Icons.Default.LocationOn,
+                iconBg = LightBlueBg,
+                title = match.playground.name,
+                subtitle = match.playground.address,
+                hasArrow = true
+            )
+            InfoItem(
+                icon = Icons.Default.SportsSoccer,
+                iconBg = LightBlueBg,
+                title = "${match.playersPerSide}-a-Side",
+                subtitle = match.playground.grassType
+            )
+            InfoItem(
+                icon = Icons.Default.Person,
+                iconBg = LightBlueBg,
+                title = "Gender",
+                subtitle = match.gender?.replaceFirstChar { it.uppercase() } ?: "Mixed"
+            )
+            InfoItem(
+                icon = Icons.Default.AttachMoney,
+                iconBg = LightBlueBg,
+                title = "Price",
+                subtitle = "$ ${match.price} Per Player"
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Refund Policy
+            RefundPolicyCard()
+            
+            // Extra space for scrolling above bottom bar
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }
@@ -212,8 +295,9 @@ fun MatchDetailsScreen(
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ImageGallerySection(gameId: String) {
-    val pagerState = rememberPagerState(pageCount = { 3 })
+fun ImageGallerySection(gameId: String, images: List<String> = emptyList()) {
+    val imageList = if (images.isNotEmpty()) images else listOf("placeholder")
+    val pagerState = rememberPagerState(pageCount = { imageList.size })
     
     Column {
         // Main Image Pager
@@ -225,7 +309,6 @@ fun ImageGallerySection(gameId: String) {
                 state = pagerState,
                 modifier = Modifier.fillMaxSize()
             ) { page ->
-                // Placeholder Image
                 val sharedTransitionScope = com.example.moveup.presentation.home.LocalSharedTransitionScope.current
                 val animatedVisibilityScope = com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope.current
                 
@@ -233,8 +316,6 @@ fun ImageGallerySection(gameId: String) {
                     modifier = Modifier
                         .fillMaxSize()
                 ) {
-                   // Replace with Image(painter = painterResource(id = ...))
-                   // For now, using an icon for visualization
                     if (sharedTransitionScope != null && animatedVisibilityScope != null) {
                         with(sharedTransitionScope) {
                             Surface(
@@ -247,12 +328,24 @@ fun ImageGallerySection(gameId: String) {
                                         animatedVisibilityScope = animatedVisibilityScope
                                     )
                             ) {
-                                Image(
-                                    painter = painterResource(R.drawable.stauduim1), 
-                                    contentScale = ContentScale.Crop, 
-                                    contentDescription = "",
-                                    modifier = Modifier.fillMaxSize()
-                                )
+                                if (images.isNotEmpty() && images[page].isNotEmpty() && images[page] != "placeholder") {
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(LocalContext.current)
+                                            .data(images[page])
+                                            .crossfade(true)
+                                            .build(),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Image(
+                                        painter = painterResource(R.drawable.stauduim1), 
+                                        contentScale = ContentScale.Crop, 
+                                        contentDescription = "",
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
                             }
                         }
                     } else {
@@ -261,64 +354,84 @@ fun ImageGallerySection(gameId: String) {
                             color = Color.Transparent,
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            Image(
-                                painter = painterResource(R.drawable.stauduim1), 
-                                contentScale = ContentScale.Crop, 
-                                contentDescription = "",
-                                modifier = Modifier.fillMaxSize()
-                            )
+                            if (images.isNotEmpty() && images[page].isNotEmpty()) {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(LocalContext.current)
+                                        .data(images[page])
+                                        .crossfade(true)
+                                        .build(),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Image(
+                                    painter = painterResource(R.drawable.stauduim1), 
+                                    contentScale = ContentScale.Crop, 
+                                    contentDescription = "",
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
                     }
-//                    Icon(
-//                        Icons.Default.Stadium,
-//                        contentDescription = null,
-//                        tint = Color.White.copy(alpha = 0.5f),
-//                        modifier = Modifier.align(Alignment.Center).size(64.dp)
-//                    )
                 }
             }
             
             // Pager Indicators
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                repeat(3) { iteration ->
-                    val color = if (pagerState.currentPage == iteration) YellowAccent else Color.White.copy(alpha = 0.5f)
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(color)
-                            .size(if (pagerState.currentPage == iteration) 8.dp else 6.dp)
-                    )
+            if (imageList.size > 1) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    repeat(imageList.size) { iteration ->
+                        val color = if (pagerState.currentPage == iteration) YellowAccent else Color.White.copy(alpha = 0.5f)
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(color)
+                                .size(if (pagerState.currentPage == iteration) 8.dp else 6.dp)
+                        )
+                    }
                 }
             }
         }
 
         // Thumbnails Row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            repeat(5) {
-                Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.LightGray)
-                )
+        if (images.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                images.take(5).forEach { imageUrl ->
+                    Box(
+                        modifier = Modifier
+                            .size(80.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.LightGray)
+                    ) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(imageUrl)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-fun OrganizerRow() {
+fun OrganizerRow(organizerName: String = "Organizer", organizerImage: String = "") {
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Avatar
         Box(
@@ -328,20 +441,55 @@ fun OrganizerRow() {
                 .background(LightBlueBg),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.Person, contentDescription = null, tint = PrimaryBlue)
+            if (organizerImage.isNotEmpty()) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(organizerImage)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(Icons.Default.Person, contentDescription = null, tint = PrimaryBlue)
+            }
         }
         
         Spacer(modifier = Modifier.width(12.dp))
         
         Column {
-            Text("Mohamed Alaa", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(organizerName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Text("Match Organizer", color = TextGray, fontSize = 14.sp)
         }
     }
 }
 
 @Composable
-fun DateTimeCard() {
+fun DateTimeCard(
+    date: String = "2025-12-11",
+    startTime: String = "03:00:00",
+    endTime: String = "04:00:00"
+) {
+    // Parse date and time
+    val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    val displayDateFormat = SimpleDateFormat("dd MMM", Locale.getDefault())
+    val dayFormat = SimpleDateFormat("EEEE", Locale.getDefault())
+    val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    val displayTimeFormat = SimpleDateFormat("hh:mm a", Locale.getDefault())
+    
+    val parsedDate = try { dateFormat.parse(date.split(" ")[0]) } catch (e: Exception) { null }
+    val displayDate = parsedDate?.let { displayDateFormat.format(it) } ?: "10 Mar"
+    val dayName = parsedDate?.let { dayFormat.format(it) } ?: "Sunday"
+    
+    val startTimeDisplay = try {
+        timeFormat.parse(startTime)?.let { displayTimeFormat.format(it) }
+    } catch (e: Exception) { startTime }
+    
+    val endTimeDisplay = try {
+        timeFormat.parse(endTime)?.let { displayTimeFormat.format(it) }
+    } catch (e: Exception) { endTime }
+    
     Card(
         colors = CardDefaults.cardColors(containerColor = SurfaceBg),
         border = BorderStroke(1.dp, Color.LightGray.copy(alpha = 0.5f)),
@@ -361,16 +509,16 @@ fun DateTimeCard() {
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("10", fontWeight = FontWeight.Bold, color = TextDark)
-                    Text("Mar", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    Text(displayDate.split(" ")[0], fontWeight = FontWeight.Bold, color = TextDark)
+                    Text(displayDate.split(" ").getOrElse(1) { "Mar" }, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
                 }
             }
 
             Spacer(modifier = Modifier.width(16.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Text("Sunday", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text("08:00 PM - 9:00 PM", color = TextGray, fontSize = 14.sp)
+                Text(dayName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("$startTimeDisplay - $endTimeDisplay", color = TextGray, fontSize = 14.sp)
             }
 
             Icon(
@@ -383,14 +531,21 @@ fun DateTimeCard() {
 }
 
 @Composable
-fun AttendeesRow() {
+fun AttendeesRow(
+    playersCount: Int = 0,
+    playersPerSide: Int = 5,
+    players: List<com.example.moveup.domain.model.Player> = emptyList()
+) {
+    val totalSlots = playersPerSide * 2
+    val spotsLeft = totalSlots - playersCount
+    
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Overlapping Avatars (Simplified)
+        // Overlapping Avatars
         Box(modifier = Modifier.width(100.dp)) {
-            repeat(4) { i ->
+            players.take(4).forEachIndexed { i, player ->
                 Box(
                     modifier = Modifier
                         .padding(start = (i * 20).dp)
@@ -398,18 +553,28 @@ fun AttendeesRow() {
                         .clip(CircleShape)
                         .border(2.dp, Color.White, CircleShape)
                         .background(Color.Gray)
-                )
+                ) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(player.image)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
         }
 
         Text(
-            text = "+12 Attending",
+            text = "+$playersCount Attending",
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 8.dp)
         )
         Text(
-            text = " - 1 Left",
+            text = " - $spotsLeft Left",
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             color = PrimaryBlue
@@ -422,9 +587,9 @@ fun AttendeesRow() {
 }
 
 @Composable
-fun ExpandableAboutSection() {
+fun ExpandableAboutSection(about: String? = null) {
     var expanded by remember { mutableStateOf(false) }
-    val text = "Join us for an exciting Friday night 5-a-side football tournament! This is a competitive yet friendly environment where players of intermediate skill level can showcase their abilities and enjoy the beautiful game."
+    val text = about ?: "Join us for an exciting match! This is a competitive yet friendly environment where players can showcase their abilities and enjoy the beautiful game."
 
     Column {
         Text("About Match", fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -437,14 +602,16 @@ fun ExpandableAboutSection() {
             overflow = TextOverflow.Ellipsis,
             lineHeight = 20.sp
         )
-        Text(
-            text = if (expanded) "Show Less" else "Show More",
-            color = PrimaryBlue,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier
-                .clickable { expanded = !expanded }
-                .padding(vertical = 4.dp)
-        )
+        if (text.length > 100) {
+            Text(
+                text = if (expanded) "Show Less" else "Show More",
+                color = PrimaryBlue,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clickable { expanded = !expanded }
+                    .padding(vertical = 4.dp)
+            )
+        }
     }
 }
 

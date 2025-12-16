@@ -129,4 +129,21 @@ class MatchRepositoryImpl @Inject constructor(
             emit(Result.Error(e))
         }
     }
+
+    override fun getMatchDetails(matchId: String): Flow<Result<Match>> = flow {
+        emit(Result.Loading)
+        
+        try {
+            val response = apiService.getMatchDetails(matchId)
+            
+            if (response.status == 200) {
+                val match = response.data.toDomain()
+                emit(Result.Success(match))
+            } else {
+                emit(Result.Error(Exception("Failed to fetch match details: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
 }

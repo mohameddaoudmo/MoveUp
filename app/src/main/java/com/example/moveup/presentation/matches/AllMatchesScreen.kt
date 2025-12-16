@@ -113,11 +113,14 @@ fun AllMatchesScreen(
         ) {
             when (matchesState) {
                 is UiState.Loading -> {
-                    Box(
+                    LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                        contentPadding = PaddingValues(vertical = 16.dp)
                     ) {
-                        CircularProgressIndicator(color = PrimaryBlue)
+                        items(5) {
+                            com.example.moveup.presentation.common.GameCardShimmer()
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
                     }
                 }
                 is UiState.Success -> {

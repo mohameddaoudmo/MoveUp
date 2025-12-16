@@ -89,10 +89,14 @@ fun AllPlaygroundsScreen(
         ) {
             when (val state = playgroundsState) {
                 is UiState.Loading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center),
-                        color = PrimaryBlue
-                    )
+                    LazyColumn(
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(6) {
+                            com.example.moveup.presentation.common.PlaygroundCardShimmer()
+                        }
+                    }
                 }
                 is UiState.Success -> {
                     val playgrounds = state.data.playgrounds
