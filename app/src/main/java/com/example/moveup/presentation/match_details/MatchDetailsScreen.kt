@@ -119,16 +119,12 @@ fun MatchDetailsScreen(
     ) { paddingValues ->
         when (val state = matchDetailsState) {
             is MatchDetailsUiState.Loading -> {
-                LazyColumn(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(paddingValues),
-                    contentPadding = PaddingValues(16.dp)
+                        .padding(paddingValues)
                 ) {
-                    items(5) {
-                        com.example.moveup.presentation.common.GameCardShimmer()
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
+                    MatchDetailsShimmer()
                 }
             }
             is MatchDetailsUiState.Success -> {

@@ -267,6 +267,7 @@ fun MatchDto.toDomain(): Match {
 fun PlaygroundDto.toDomain(): Playground {
     return Playground(
         id = id,
+        accessibility =accessibility,
         name = name,
         owner = owner,
         address = address,

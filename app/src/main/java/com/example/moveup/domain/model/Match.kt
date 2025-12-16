@@ -30,6 +30,8 @@ data class Playground(
     val city: String,
     val telephone: String,
     val email: String,
+    val accessibility: Int,
+
     val grassType: String,
     val latitude: String,
     val longitude: String,
