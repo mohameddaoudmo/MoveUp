@@ -19,6 +19,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import androidx.compose.ui.platform.LocalContext
+import com.example.moveup.R
 import com.example.moveup.domain.model.Playground
 
 // ---------------------------------------------------------
@@ -101,8 +104,14 @@ fun PlaygroundCard(item: Playground) {
                 .fillMaxSize()
                 .background(Color.DarkGray)
         ) {
+             val imageUrl = if (item.image == "http://move-up.gostcode.com/public/placeholders/user.png") null else item.image
              AsyncImage(
-                model = item.image,
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(imageUrl)
+                    .crossfade(true)
+                    .placeholder(R.drawable.playgroundplaceholder)
+                    .error(R.drawable.noaviableplayground)
+                    .build(),
                 contentDescription = item.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

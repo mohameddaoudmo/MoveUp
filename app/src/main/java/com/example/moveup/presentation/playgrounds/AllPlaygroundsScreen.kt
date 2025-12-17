@@ -21,6 +21,9 @@ import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
+import coil.request.ImageRequest
+import androidx.compose.ui.platform.LocalContext
+import com.example.moveup.R
 import com.example.moveup.domain.model.Playground
 import com.example.moveup.presentation.home.UiState
 import com.example.moveup.presentation.home.PrimaryBlue
@@ -172,8 +175,14 @@ fun PlaygroundCardItem(
                 .fillMaxSize()
                 .background(Color.DarkGray)
         ) {
+             val imageUrl = if (playground.image == "http://move-up.gostcode.com/public/placeholders/user.png") null else playground.image
              AsyncImage(
-                model = playground.image,
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(imageUrl)
+                    .crossfade(true)
+                    .placeholder(R.drawable.playgroundplaceholder)
+                    .error(R.drawable.noaviableplayground)
+                    .build(),
                 contentDescription = playground.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

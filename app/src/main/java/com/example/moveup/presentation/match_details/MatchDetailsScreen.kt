@@ -289,7 +289,7 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
 
             if (sharedTransitionScope != null && animatedVisibilityScope != null) {
                 with(sharedTransitionScope) {
-                    Surface(
+                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = Color.Transparent,
                         modifier = Modifier
@@ -299,11 +299,13 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
                                 animatedVisibilityScope = animatedVisibilityScope
                             )
                     ) {
-                             if (image.isNotEmpty()) {
+                             if (image.isNotEmpty() && image != "http://move-up.gostcode.com/public/placeholders/user.png") {
                                 AsyncImage(
                                     model = ImageRequest.Builder(LocalContext.current)
                                         .data(image)
                                         .crossfade(true)
+                                .placeholder(R.drawable.playgroundplaceholder)
+                                .error(R.drawable.noaviableplayground)
                                         .build(),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
@@ -311,7 +313,7 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
                                 )
                             } else {
                                 Image(
-                                    painter = painterResource(R.drawable.stauduim1), 
+                                    painter = painterResource(R.drawable.noaviableplayground), 
                                     contentScale = ContentScale.Crop, 
                                     contentDescription = "",
                                     modifier = Modifier.fillMaxSize()
@@ -325,11 +327,13 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
                     color = Color.Transparent,
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    if (image.isNotEmpty()) {
+                    if (image.isNotEmpty() && image != "http://move-up.gostcode.com/public/placeholders/user.png") {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
                                 .data(image)
                                 .crossfade(true)
+                                .placeholder(R.drawable.playgroundplaceholder)
+                                .error(R.drawable.noaviableplayground)
                                 .build(),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
@@ -337,7 +341,7 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
                         )
                     } else {
                          Image(
-                            painter = painterResource(R.drawable.stauduim1), 
+                            painter = painterResource(R.drawable.noaviableplayground), 
                             contentScale = ContentScale.Crop, 
                             contentDescription = "",
                             modifier = Modifier.fillMaxSize()
@@ -357,6 +361,7 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 images.forEach { imageUrl ->
+                     val validUrl = if (imageUrl == "http://move-up.gostcode.com/public/placeholders/user.png") null else imageUrl
                     Box(
                         modifier = Modifier
                             .size(80.dp)
@@ -365,8 +370,10 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
                     ) {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
-                                .data(imageUrl)
+                                .data(validUrl)
                                 .crossfade(true)
+                                .placeholder(R.drawable.playgroundplaceholder)
+                                .error(R.drawable.noaviableplayground)
                                 .build(),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,

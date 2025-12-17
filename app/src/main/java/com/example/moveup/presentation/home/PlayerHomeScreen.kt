@@ -621,19 +621,21 @@ fun GameCardItem(
                                     animatedVisibilityScope = animatedVisibilityScope
                                 )
                         ) {
-                            if (imageUrl != null) {
+                            if (imageUrl != null && imageUrl != "http://move-up.gostcode.com/public/placeholders/user.png") {
                                 AsyncImage(
                                     model = ImageRequest.Builder(LocalContext.current)
                                         .data(imageUrl)
                                         .crossfade(true)
+                                    .placeholder(R.drawable.playgroundplaceholder)
+                                    .error(R.drawable.noaviableplayground)
                                         .build(),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
                                 )
-                            } else if (imageRes != null) {
+                            } else {
                                 Image(
-                                    painter = painterResource(id = imageRes),
+                                    painter = painterResource(id = imageRes ?: R.drawable.noaviableplayground),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
@@ -647,19 +649,21 @@ fun GameCardItem(
                         color = Color.Transparent,
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        if (imageUrl != null) {
+                        if (imageUrl != null && imageUrl != "http://move-up.gostcode.com/public/placeholders/user.png") {
                             AsyncImage(
                                 model = ImageRequest.Builder(LocalContext.current)
                                     .data(imageUrl)
                                     .crossfade(true)
+                                    .placeholder(R.drawable.noaviableplayground)
+                                    .error(R.drawable.noaviableplayground)
                                     .build(),
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
-                        } else if (imageRes != null) {
+                        } else {
                             Image(
-                                painter = painterResource(id = imageRes),
+                                painter = painterResource(id = imageRes ?: R.drawable.noaviableplayground),
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
