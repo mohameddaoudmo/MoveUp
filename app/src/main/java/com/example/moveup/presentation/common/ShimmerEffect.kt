@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -63,67 +64,73 @@ fun GameCardShimmer() {
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
     ) {
-        Column {
-            // Image placeholder
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White) // Mock card background
+        ) {
+            // Image placeholder (150.dp height)
             ShimmerBox(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(150.dp)
-                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             )
             
             // Content placeholder
             Column(modifier = Modifier.padding(12.dp)) {
+                // Title and Price Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     ShimmerBox(
                         modifier = Modifier
-                            .width(120.dp)
-                            .height(20.dp)
+                            .width(150.dp)
+                            .height(24.dp) // Title height
                             .clip(RoundedCornerShape(4.dp))
                     )
                     ShimmerBox(
                         modifier = Modifier
                             .width(60.dp)
-                            .height(20.dp)
+                            .height(24.dp) // Price height
                             .clip(RoundedCornerShape(4.dp))
                     )
                 }
                 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 
+                // Info Row (Host, Location, Players)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ShimmerBox(
-                        modifier = Modifier
-                            .width(80.dp)
-                            .height(16.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                    )
-                    ShimmerBox(
-                        modifier = Modifier
-                            .width(80.dp)
-                            .height(16.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                    )
-                    ShimmerBox(
-                        modifier = Modifier
-                            .width(80.dp)
-                            .height(16.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                    )
+                    // Host
+                    ShimmerBox(modifier = Modifier.size(14.dp).clip(CircleShape))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    ShimmerBox(modifier = Modifier.width(60.dp).height(12.dp).clip(RoundedCornerShape(4.dp)))
+                    
+                    Spacer(modifier = Modifier.width(12.dp))
+                    
+                    // Location
+                    ShimmerBox(modifier = Modifier.size(14.dp).clip(CircleShape))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    ShimmerBox(modifier = Modifier.width(40.dp).height(12.dp).clip(RoundedCornerShape(4.dp)))
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    // Players
+                    ShimmerBox(modifier = Modifier.size(14.dp).clip(CircleShape))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    ShimmerBox(modifier = Modifier.width(30.dp).height(12.dp).clip(RoundedCornerShape(4.dp)))
                 }
                 
                 Spacer(modifier = Modifier.height(12.dp))
                 
+                // Button placeholder (Clam Spot)
                 ShimmerBox(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(40.dp)
+                        .height(44.dp)
                         .clip(RoundedCornerShape(8.dp))
                 )
             }
@@ -131,21 +138,104 @@ fun GameCardShimmer() {
     }
 }
 
-// Shimmer skeleton for playground carousel
+
+// Shimmer skeleton for playground carousel mimicking the new design
 @Composable
 fun PlaygroundCarouselShimmer() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(280.dp)
-            .padding(horizontal = 30.dp)
+            .height(320.dp) // Match FeaturedListCarousel height
+            .clip(PinchedShape(curveDepth = 80f)) // Applying the shape
     ) {
-        ShimmerBox(
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = PaddingValues(horizontal = 0.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(16.dp))
-        )
+                .background(Color(0xFFEEEEEE)) // Match background
+        ) {
+            items(3) { // Show 3 fake items
+                Box(
+                    modifier = Modifier
+                        .width(280.dp)
+                        .fillMaxHeight()
+                        .padding(horizontal = 2.dp)
+                ) {
+                    // 1. Full Card Shimmer (mimicking the image background)
+                    ShimmerBox(
+                        modifier = Modifier
+                            .fillMaxSize()
+                    )
+
+                    // 2. Rating Badge Placeholder (Top Right)
+                    ShimmerBox(
+                         modifier = Modifier
+                             .align(Alignment.TopEnd)
+                             .padding(top = 16.dp, end = 16.dp)
+                             .width(50.dp)
+                             .height(24.dp)
+                             .clip(RoundedCornerShape(20.dp))
+                    )
+
+                    // 3. Bottom Content Placeholder
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 16.dp, bottom = 24.dp)
+                    ) {
+                        // Title
+                        ShimmerBox(
+                            modifier = Modifier
+                                .width(180.dp)
+                                .height(24.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        // Location
+                        ShimmerBox(
+                            modifier = Modifier
+                                .width(100.dp)
+                                .height(16.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        // Button/Chip
+                        ShimmerBox(
+                            modifier = Modifier
+                                .width(60.dp)
+                                .height(30.dp)
+                                .clip(RoundedCornerShape(4.dp)) // or circle
+                        )
+                    }
+                }
+            }
+        }
     }
+}
+
+private fun PinchedShape(curveDepth: Float) = androidx.compose.foundation.shape.GenericShape { size, _ ->
+    val width = size.width
+    val height = size.height
+
+    // --- TOP EDGE ---
+    moveTo(0f, 0f)
+    quadraticBezierTo(
+        x1 = width / 2,
+        y1 = curveDepth,
+        x2 = width,
+        y2 = 0f
+    )
+
+    // --- BOTTOM EDGE ---
+    lineTo(width, height)
+    quadraticBezierTo(
+        x1 = width / 2,
+        y1 = height - curveDepth,
+        x2 = 0f,
+        y2 = height
+    )
+
+    close()
 }
 
 // Shimmer skeleton for playground cards
@@ -154,45 +244,54 @@ fun PlaygroundCardShimmer() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .height(280.dp) // Match new card height
+            .padding(horizontal = 2.dp)
+            .clip(RoundedCornerShape(16.dp))
     ) {
-        Row(modifier = Modifier.padding(12.dp)) {
-            // Image placeholder
+        // 1. Full Card Shimmer (mimicking the image background)
+        ShimmerBox(
+             modifier = Modifier.fillMaxSize()
+        )
+
+         // 2. Rating Badge Placeholder (Top Right)
+        ShimmerBox(
+             modifier = Modifier
+                 .align(Alignment.TopEnd)
+                 .padding(top = 16.dp, end = 16.dp)
+                 .width(50.dp)
+                 .height(24.dp)
+                 .clip(RoundedCornerShape(20.dp))
+        )
+
+        // 3. Bottom Content Placeholder
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 16.dp, bottom = 24.dp)
+        ) {
+            // Title
             ShimmerBox(
                 modifier = Modifier
-                    .size(80.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .width(180.dp)
+                    .height(24.dp)
+                    .clip(RoundedCornerShape(4.dp))
             )
-            
-            Spacer(modifier = Modifier.width(12.dp))
-            
-            // Content placeholder
-            Column(modifier = Modifier.weight(1f)) {
-                ShimmerBox(
-                    modifier = Modifier
-                        .width(150.dp)
-                        .height(20.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                ShimmerBox(
-                    modifier = Modifier
-                        .width(120.dp)
-                        .height(16.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                ShimmerBox(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(14.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                )
-            }
+            Spacer(modifier = Modifier.height(4.dp))
+            // Location
+            ShimmerBox(
+                modifier = Modifier
+                    .width(100.dp)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(4.dp))
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            // Button/Chip
+            ShimmerBox(
+                 modifier = Modifier
+                     .width(60.dp)
+                     .height(30.dp)
+                     .clip(RoundedCornerShape(4.dp))
+            )
         }
     }
 }

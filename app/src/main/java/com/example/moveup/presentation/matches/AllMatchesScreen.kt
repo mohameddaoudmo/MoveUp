@@ -61,14 +61,22 @@ fun AllMatchesScreen(
             }
     }
 
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    
     if (showFilterDialog) {
-        FilterDialog(
-            onDismiss = { showFilterDialog = false },
-            onApplyFilters = { filters ->
-                viewModel.updateFilters(filters)
-                showFilterDialog = false
-            }
-        )
+        ModalBottomSheet(
+            onDismissRequest = { showFilterDialog = false },
+            sheetState = sheetState,
+            containerColor = Color.White
+        ) {
+            FilterBottomSheet(
+                onDismiss = { showFilterDialog = false },
+                onApplyFilters = { filters ->
+                    viewModel.updateFilters(filters)
+                    showFilterDialog = false
+                }
+            )
+        }
     }
 
     Scaffold(
@@ -221,16 +229,19 @@ fun AllMatchesScreen(
     }
 }
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FilterDialog(
+fun FilterBottomSheet(
     onDismiss: () -> Unit,
     onApplyFilters: (MatchFilters) -> Unit
 ) {
     var sortBy by remember { mutableStateOf("") }
     var sortOrder by remember { mutableStateOf("") }
     var playersPerSide by remember { mutableStateOf("") }
-    var price by remember { mutableStateOf("") }
+    // Price Slider State
+    var priceValue by remember { mutableFloatStateOf(0f) }
+    
     var startTime by remember { mutableStateOf("") }
     var endTime by remember { mutableStateOf("") }
 
@@ -242,208 +253,231 @@ fun FilterDialog(
     val sortOrderOptions = listOf("asc", "desc")
     val playersPerSideOptions = listOf("5", "6", "7", "8", "9", "10", "11")
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color.White,
-        title = {
-            Text(
-                text = "Filter Matches",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .fillMaxHeight(0.9f) // Take 90% of screen height
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = "Filter Matches",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
+        // Sort By
+        ExposedDropdownMenuBox(
+            expanded = sortByExpanded,
+            onExpandedChange = { sortByExpanded = it }
+        ) {
+            OutlinedTextField(
+                value = sortBy,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Sort By") },
+                trailingIcon = {
+                    Icon(Icons.Default.ArrowDropDown, "")
+                },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .menuAnchor()
+                    .fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = PrimaryBlue,
+                    unfocusedBorderColor = TextGray
+                )
+            )
+            ExposedDropdownMenu(
+                expanded = sortByExpanded,
+                onDismissRequest = { sortByExpanded = false }
             ) {
-                // Sort By
-                ExposedDropdownMenuBox(
-                    expanded = sortByExpanded,
-                    onExpandedChange = { sortByExpanded = it }
-                ) {
-                    OutlinedTextField(
-                        value = sortBy,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Sort By") },
-                        trailingIcon = {
-                            Icon(Icons.Default.ArrowDropDown, "")
-                        },
-                        modifier = Modifier
-                            .menuAnchor()
-                            .fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = PrimaryBlue,
-                            unfocusedBorderColor = TextGray
-                        )
-                    )
-                    ExposedDropdownMenu(
-                        expanded = sortByExpanded,
-                        onDismissRequest = { sortByExpanded = false }
-                    ) {
-                        sortByOptions.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.capitalize()) },
-                                onClick = {
-                                    sortBy = option
-                                    sortByExpanded = false
-                                }
-                            )
+                sortByOptions.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option.capitalize()) },
+                        onClick = {
+                            sortBy = option
+                            sortByExpanded = false
                         }
-                    }
-                }
-
-                // Sort Order
-                ExposedDropdownMenuBox(
-                    expanded = sortOrderExpanded,
-                    onExpandedChange = { sortOrderExpanded = it }
-                ) {
-                    OutlinedTextField(
-                        value = sortOrder,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Sort Order") },
-                        trailingIcon = {
-                            Icon(Icons.Default.ArrowDropDown, "")
-                        },
-                        modifier = Modifier
-                            .menuAnchor()
-                            .fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = PrimaryBlue,
-                            unfocusedBorderColor = TextGray
-                        )
                     )
-                    ExposedDropdownMenu(
-                        expanded = sortOrderExpanded,
-                        onDismissRequest = { sortOrderExpanded = false }
-                    ) {
-                        sortOrderOptions.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.uppercase()) },
-                                onClick = {
-                                    sortOrder = option
-                                    sortOrderExpanded = false
-                                }
-                            )
-                        }
-                    }
                 }
+            }
+        }
 
-                // Players Per Side
-                ExposedDropdownMenuBox(
-                    expanded = playersExpanded,
-                    onExpandedChange = { playersExpanded = it }
-                ) {
-                    OutlinedTextField(
-                        value = playersPerSide,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Players Per Side") },
-                        trailingIcon = {
-                            Icon(Icons.Default.ArrowDropDown, "")
-                        },
-                        modifier = Modifier
-                            .menuAnchor()
-                            .fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = PrimaryBlue,
-                            unfocusedBorderColor = TextGray
-                        )
-                    )
-                    ExposedDropdownMenu(
-                        expanded = playersExpanded,
-                        onDismissRequest = { playersExpanded = false }
-                    ) {
-                        playersPerSideOptions.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text("$option vs $option") },
-                                onClick = {
-                                    playersPerSide = option
-                                    playersExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                // Price
-                OutlinedTextField(
-                    value = price,
-                    onValueChange = { price = it },
-                    label = { Text("Max Price") },
-                    placeholder = { Text("e.g., 50.00") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = PrimaryBlue,
-                        unfocusedBorderColor = TextGray
-                    )
+        // Sort Order
+        ExposedDropdownMenuBox(
+            expanded = sortOrderExpanded,
+            onExpandedChange = { sortOrderExpanded = it }
+        ) {
+            OutlinedTextField(
+                value = sortOrder,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Sort Order") },
+                trailingIcon = {
+                    Icon(Icons.Default.ArrowDropDown, "")
+                },
+                modifier = Modifier
+                    .menuAnchor()
+                    .fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = PrimaryBlue,
+                    unfocusedBorderColor = TextGray
                 )
-
-                // Start Time
-                OutlinedTextField(
-                    value = startTime,
-                    onValueChange = { startTime = it },
-                    label = { Text("Start Time") },
-                    placeholder = { Text("HH:MM:SS") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = PrimaryBlue,
-                        unfocusedBorderColor = TextGray
+            )
+            ExposedDropdownMenu(
+                expanded = sortOrderExpanded,
+                onDismissRequest = { sortOrderExpanded = false }
+            ) {
+                sortOrderOptions.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option.uppercase()) },
+                        onClick = {
+                            sortOrder = option
+                            sortOrderExpanded = false
+                        }
                     )
+                }
+            }
+        }
+
+        // Players Per Side
+        ExposedDropdownMenuBox(
+            expanded = playersExpanded,
+            onExpandedChange = { playersExpanded = it }
+        ) {
+            OutlinedTextField(
+                value = playersPerSide,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Players Per Side") },
+                trailingIcon = {
+                    Icon(Icons.Default.ArrowDropDown, "")
+                },
+                modifier = Modifier
+                    .menuAnchor()
+                    .fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = PrimaryBlue,
+                    unfocusedBorderColor = TextGray
                 )
-
-                // End Time
-                OutlinedTextField(
-                    value = endTime,
-                    onValueChange = { endTime = it },
-                    label = { Text("End Time") },
-                    placeholder = { Text("HH:MM:SS") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = PrimaryBlue,
-                        unfocusedBorderColor = TextGray
+            )
+            ExposedDropdownMenu(
+                expanded = playersExpanded,
+                onDismissRequest = { playersExpanded = false }
+            ) {
+                playersPerSideOptions.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text("$option vs $option") },
+                        onClick = {
+                            playersPerSide = option
+                            playersExpanded = false
+                        }
                     )
+                }
+            }
+        }
+
+    // Price Slider
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Max Price",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "$${String.format("%.2f", priceValue)}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = PrimaryBlue,
+                    fontWeight = FontWeight.Bold
                 )
             }
-        },
-        confirmButton = {
+            Slider(
+                value = priceValue,
+                onValueChange = { priceValue = it },
+                valueRange = 0f..500f,
+                colors = SliderDefaults.colors(
+                    thumbColor = PrimaryBlue,
+                    activeTrackColor = PrimaryBlue,
+                    inactiveTrackColor = Color.LightGray
+                )
+            )
+        }
+
+        // Start Time
+        OutlinedTextField(
+            value = startTime,
+            onValueChange = { startTime = it },
+            label = { Text("Start Time") },
+            placeholder = { Text("HH:MM:SS") },
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = PrimaryBlue,
+                unfocusedBorderColor = TextGray
+            )
+        )
+
+        // End Time
+        OutlinedTextField(
+            value = endTime,
+            onValueChange = { endTime = it },
+            label = { Text("End Time") },
+            placeholder = { Text("HH:MM:SS") },
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = PrimaryBlue,
+                unfocusedBorderColor = TextGray
+            )
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Actions
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TextButton(
+                onClick = {
+                    // Reset
+                    sortBy = ""
+                    sortOrder = ""
+                    playersPerSide = ""
+                    priceValue = 0f
+                    startTime = ""
+                    endTime = ""
+                    onApplyFilters(MatchFilters())
+                }
+            ) {
+                Text("Reset", color = PrimaryBlue)
+            }
+
             Button(
                 onClick = {
                     val filters = MatchFilters(
                         sortBy = sortBy.ifBlank { null },
                         sortOrder = sortOrder.ifBlank { null },
                         playersPerSide = playersPerSide.toIntOrNull(),
-                        price = price.ifBlank { null },
+                        price = if (priceValue > 0) priceValue.toString() else null,
                         startTime = startTime.ifBlank { null },
                         endTime = endTime.ifBlank { null }
                     )
                     onApplyFilters(filters)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
+                modifier = Modifier.width(150.dp)
             ) {
-                Text("Apply Filters")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = {
-                // Reset filters
-                sortBy = ""
-                sortOrder = ""
-                playersPerSide = ""
-                price = ""
-                startTime = ""
-                endTime = ""
-                onApplyFilters(MatchFilters())
-            }) {
-                Text("Reset", color = PrimaryBlue)
+                Text("Apply")
             }
         }
-    )
+        Spacer(modifier = Modifier.height(24.dp))
+    }
 }
 
 private fun String.capitalize() = replaceFirstChar {

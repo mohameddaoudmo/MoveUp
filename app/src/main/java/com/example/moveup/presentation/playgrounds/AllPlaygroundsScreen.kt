@@ -18,6 +18,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
 import com.example.moveup.domain.model.Playground
 import com.example.moveup.presentation.home.UiState
 import com.example.moveup.presentation.home.PrimaryBlue
@@ -154,65 +157,84 @@ fun PlaygroundCardItem(
     playground: Playground,
     onClick: () -> Unit
 ) {
-    Card(
+    Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp)
+            .fillMaxWidth() // Changed from fixed width to fill width of the list item
+            .height(280.dp) // Set a fixed height for the card look
+            .padding(horizontal = 2.dp)
+            .clickable(onClick = onClick)
+            .clip(RoundedCornerShape(16.dp)) // Clip the entire card
+    )
+    {
+        // Image Placeholder
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.DarkGray)
         ) {
-            // Playground Image
-            AsyncImage(
+             AsyncImage(
                 model = playground.image,
                 contentDescription = playground.name,
-                modifier = Modifier
-                    .size(80.dp)
-                    .background(Color.LightGray, RoundedCornerShape(8.dp))
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
             )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            // Playground Info
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = playground.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = TextBlack
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "${playground.city} • ${playground.grassType}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextGray
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = playground.address,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextGray,
-                    maxLines = 2
-                )
-
-                playground.distance?.let { distance ->
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "%.1f km away".format(distance / 1000),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = PrimaryBlue,
-                        fontWeight = FontWeight.Medium
+            
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)),
+                            startY = 300f
+                        )
                     )
-                }
+            )
+        }
+
+        // Rating Badge
+        Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 16.dp, end = 16.dp)
+        ) {
+            Text(
+                text = "★ 5.0", // Mock rating
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+
+        // Bottom Content
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 16.dp, bottom = 24.dp)
+        ) {
+            Text(
+                text = playground.name,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            
+            val distanceText = playground.distance?.let { String.format("%.1f Km", it / 1000) } ?: "N/A"
+            Text(
+                text = "📍 $distanceText",
+                color = Color.LightGray,
+                fontSize = 12.sp
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Button(
+                onClick = {},
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFDC846)),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                modifier = Modifier.height(30.dp)
+            ) {
+                Text(playground.grassType, color = Color.Black, fontSize = 12.sp)
             }
         }
     }

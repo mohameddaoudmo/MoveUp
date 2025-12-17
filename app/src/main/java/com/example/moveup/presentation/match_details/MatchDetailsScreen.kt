@@ -65,31 +65,19 @@ fun MatchDetailsScreen(
     onNavigateToSignUp: () -> Unit = {}
 ) {
     val matchDetailsState by viewModel.matchDetailsState.collectAsState()
-    var showLoginDialog by remember { mutableStateOf(false) }
+
     
     // Load match details when screen opens
     LaunchedEffect(gameId) {
         viewModel.loadMatchDetails(gameId)
     }
 
-    if (showLoginDialog) {
-        com.example.moveup.presentation.common.LoginDialog(
-            onDismiss = { showLoginDialog = false },
-            onLoginClick = { 
-                showLoginDialog = false
-                onNavigateToLogin() 
-            },
-            onSignUpClick = { 
-                showLoginDialog = false
-                onNavigateToSignUp() 
-            }
-        )
-    }
+
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Match Details",      color = Color.Black ,          style = MaterialTheme.typography.headlineMedium,
+                title = { Text("Match Details",      color = Color.Black ,          style = MaterialTheme.typography.headlineSmall,
                 ) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
@@ -108,11 +96,7 @@ fun MatchDetailsScreen(
         },
         bottomBar = {
             BottomJoinBar(onJoinClick = {
-                if (isGuest) {
-                    showLoginDialog = true
-                } else {
-                    onJoinMatchClick()
-                }
+                onJoinMatchClick()
             })
         },
         containerColor = Color.White
@@ -178,7 +162,7 @@ fun MatchDetailsContent(
             .fillMaxSize()
     ) {
         // 1. Image Pager & Thumbnails
-        ImageGallerySection(gameId = gameId, images = match.playground.images)
+        ImageGallerySection(image = match.playground.image,gameId = gameId, images = match.playground.images)
 
         // 2. Main Content Body
         Column(modifier = Modifier.padding(16.dp)) {
@@ -291,69 +275,34 @@ fun MatchDetailsContent(
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ImageGallerySection(gameId: String, images: List<String> = emptyList()) {
-    val imageList = if (images.isNotEmpty()) images else listOf("placeholder")
-    val pagerState = rememberPagerState(pageCount = { imageList.size })
+fun ImageGallerySection(image: String, gameId: String, images: List<String> = emptyList()) {
     
     Column {
-        // Main Image Pager
+        // Main Image (Static from match.playground.image)
         Box(modifier = Modifier
             .fillMaxWidth()
             .height(220.dp)
             .padding(16.dp)) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize()
-            ) { page ->
-                val sharedTransitionScope = com.example.moveup.presentation.home.LocalSharedTransitionScope.current
-                val animatedVisibilityScope = com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope.current
                 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                ) {
-                    if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-                        with(sharedTransitionScope) {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = Color.Transparent,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .sharedElement(
-                                        rememberSharedContentState(key = "game_image_$gameId"),
-                                        animatedVisibilityScope = animatedVisibilityScope
-                                    )
-                            ) {
-                                if (images.isNotEmpty() && images[page].isNotEmpty() && images[page] != "placeholder") {
-                                    AsyncImage(
-                                        model = ImageRequest.Builder(LocalContext.current)
-                                            .data(images[page])
-                                            .crossfade(true)
-                                            .build(),
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                } else {
-                                    Image(
-                                        painter = painterResource(R.drawable.stauduim1), 
-                                        contentScale = ContentScale.Crop, 
-                                        contentDescription = "",
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color.Transparent,
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            if (images.isNotEmpty() && images[page].isNotEmpty()) {
+            val sharedTransitionScope = com.example.moveup.presentation.home.LocalSharedTransitionScope.current
+            val animatedVisibilityScope = com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope.current
+
+            if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+                with(sharedTransitionScope) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.Transparent,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .sharedElement(
+                                rememberSharedContentState(key = "game_image_$gameId"),
+                                animatedVisibilityScope = animatedVisibilityScope
+                            )
+                    ) {
+                             if (image.isNotEmpty()) {
                                 AsyncImage(
                                     model = ImageRequest.Builder(LocalContext.current)
-                                        .data(images[page])
+                                        .data(image)
                                         .crossfade(true)
                                         .build(),
                                     contentDescription = null,
@@ -368,34 +317,38 @@ fun ImageGallerySection(gameId: String, images: List<String> = emptyList()) {
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
-                        }
                     }
                 }
-            }
-            
-            // Pager Indicators
-            if (imageList.size > 1) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.Transparent,
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    repeat(imageList.size) { iteration ->
-                        val color = if (pagerState.currentPage == iteration) YellowAccent else Color.White.copy(alpha = 0.5f)
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(color)
-                                .size(if (pagerState.currentPage == iteration) 8.dp else 6.dp)
+                    if (image.isNotEmpty()) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(image)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                         Image(
+                            painter = painterResource(R.drawable.stauduim1), 
+                            contentScale = ContentScale.Crop, 
+                            contentDescription = "",
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
                 }
             }
         }
 
-        // Thumbnails Row
-        if (images.size > 1) {
+        // Thumbnails Row (from match.playground.images)
+        if (images.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -403,7 +356,7 @@ fun ImageGallerySection(gameId: String, images: List<String> = emptyList()) {
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                images.take(5).forEach { imageUrl ->
+                images.forEach { imageUrl ->
                     Box(
                         modifier = Modifier
                             .size(80.dp)

@@ -236,7 +236,7 @@ fun NavGraph(
                         navController.popBackStack()
                     },
                     onJoinMatchClick = {
-                        navController.navigate(Screen.LineUp.route)
+                        navController.navigate(Screen.LineUp.createRoute(gameId, isGuest))
                     },
                     onNavigateToLogin = {
                         navController.navigate(Screen.Login.route) {
@@ -295,10 +295,24 @@ fun NavGraph(
             }
         }
 
-        composable(route = Screen.LineUp.route) {
+        composable(route = Screen.LineUp.route) { backStackEntry ->
+            val matchId = backStackEntry.arguments?.getString("matchId") ?: ""
+            val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
             com.example.moveup.presentation.lineup.LineUpScreen(
+                matchId = matchId,
+                isGuest = isGuest,
                 onBackClick = {
                     navController.popBackStack()
+                },
+                onNavigateToLogin = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.LineUp.route) { inclusive = true }
+                    }
+                },
+                onNavigateToSignUp = {
+                    navController.navigate(Screen.SignUp.route) {
+                        popUpTo(Screen.LineUp.route) { inclusive = true }
+                    }
                 }
             )
         }

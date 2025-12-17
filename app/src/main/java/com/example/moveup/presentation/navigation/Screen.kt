@@ -30,7 +30,9 @@ sealed class Screen(val route: String) {
     data object AllMatches : Screen("all_matches_screen")
     data object AllPlaygrounds : Screen("all_playgrounds_screen")
     data object PlayerProfile : Screen("player_profile_screen")
-    data object LineUp : Screen("line_up_screen")
+    data object LineUp : Screen("line_up_screen/{matchId}?isGuest={isGuest}") {
+        fun createRoute(matchId: String, isGuest: Boolean = false) = "line_up_screen/$matchId?isGuest=$isGuest"
+    }
     data object Settings : Screen("settings_screen")
     
     // Forget Password Flow

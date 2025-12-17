@@ -93,7 +93,8 @@ fun PlaygroundCard(item: Playground) {
             .width(280.dp)
             .fillMaxHeight()
             .padding(horizontal = 2.dp)
-    ) {
+    )
+    {
         // Image Placeholder
         Box(
             modifier = Modifier

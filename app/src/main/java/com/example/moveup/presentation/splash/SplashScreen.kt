@@ -110,7 +110,7 @@ fun MoveLogo() {
     val moveBlue = Color(0xFF007AFF)
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Image(painter = painterResource(R.drawable.moveup), contentDescription = "", modifier = Modifier.padding(horizontal = 10.dp))
+        Image(painter = painterResource(R.drawable.moveup), contentDescription = "", modifier = Modifier.padding(horizontal = 2.dp))
 //        // The Blue Box with "MO"
 //        Box(
 //            modifier = Modifier

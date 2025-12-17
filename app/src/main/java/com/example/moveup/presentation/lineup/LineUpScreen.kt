@@ -34,6 +34,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage // Ensure you have coil-compose dependency
 import com.example.moveup.R
 import com.example.moveup.presentation.sport_selection.SportOption
+import com.example.moveup.domain.model.Match
 import kotlin.random.Random
 fun String.toSportType(): SportType {
     return when (this) {
@@ -48,7 +49,7 @@ fun String.toSportType(): SportType {
 // ==========================================
 
 enum class SportType { FOOTBALL, TENNIS, BASKETBALL }
-enum class TeamColor { WHITE, DARK }
+enum class TeamColor { BLUE, RED }
 
 // --- Football Colors ---
 val GrassDark = Color(0xFF4B6440)
@@ -66,6 +67,7 @@ val BasketballLines = Color(0xFFFFFFFF)
 
 // --- Common Colors ---
 val PrimaryBlue = Color(0xFF007AFF)
+val PrimaryRed = Color(0xFFD32F2F)
 val TextDark = Color(0xFF1D1D1D)
 val TextGrey = Color(0xFF8E8E93)
 val FieldLineColor = Color(0x80FFFFFF)
@@ -84,86 +86,144 @@ data class Player(
 
 @Composable
 fun LineUpScreen(
+    matchId: String,
+    isGuest: Boolean = false,
     onBackClick: () -> Unit,
+    onNavigateToLogin: () -> Unit = {},
+    onNavigateToSignUp: () -> Unit = {},
     viewModel: LineUpViewModel = hiltViewModel()
 ) {
     // --- STATE ---
-    val savedSportId by viewModel.selectedSport.collectAsState()
-    var currentSport by remember { mutableStateOf(savedSportId.toString().toSportType()) }
+    val lineUpState by viewModel.lineUpState.collectAsState()
+    var showLoginDialog by remember { mutableStateOf(false) }
+    
+    // Initial Load
+    LaunchedEffect(matchId) {
+        viewModel.loadLineup(matchId)
+    }
 
-    LaunchedEffect(savedSportId) {
-        savedSportId?.let { id ->
-            currentSport = when (id.lowercase()) {
-                "football" -> SportType.FOOTBALL
-                "tennis" -> SportType.TENNIS
-                "basketball" -> SportType.BASKETBALL
-                else -> SportType.FOOTBALL
+    if (showLoginDialog) {
+        com.example.moveup.presentation.common.LoginDialog(
+            onDismiss = { showLoginDialog = false },
+            onLoginClick = { 
+                showLoginDialog = false
+                onNavigateToLogin()
+            },
+            onSignUpClick = {
+                showLoginDialog = false
+                onNavigateToSignUp()
             }
-        }
-    }
-
-    // Dynamic Team Size based on Sport
-    val apiTeamSize = when (currentSport) {
-        SportType.FOOTBALL -> 11
-        SportType.BASKETBALL -> 5
-        SportType.TENNIS -> 2 // Doubles
-    }
-
-    // Player State Maps
-    val whiteTeamState = remember { mutableStateMapOf<Int, Player>() }
-    val darkTeamState = remember { mutableStateMapOf<Int, Player>() }
-
-    // Clear players when switching sports to avoid layout issues
-    LaunchedEffect(currentSport) {
-        whiteTeamState.clear()
-        darkTeamState.clear()
+        )
     }
 
     Scaffold(
         topBar = {
+             // We can pass current sport here if we have it, or defaults
+             // For now we might need to assume a default if loading or get it from state
+             val sport = (lineUpState as? LineUpUiState.Success)?.match?.playground?.categoryId?.let { 
+                 // Simple mapping logic, or use default
+                 // Assuming category maps to sport name roughly or use hardcoded for now until category structure is known
+                 SportType.FOOTBALL 
+             } ?: SportType.FOOTBALL
+             
             TopLineUpBar(
                 onBackClick = onBackClick,
-                currentSport = currentSport,
-                onSportChange = { currentSport = it }
+                currentSport = sport,
+                onSportChange = { /* Prevent changing sport in this view for now as it comes from match */ }
             )
         },
         bottomBar = {
-            JoinMatchBottomBar(price = "$12")
-        },
-        containerColor = Color.White
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-        ) {
-            MatchHeader(currentSport)
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // --- THE FIELD CARD ---
-            SportsFieldCard(
-                sportType = currentSport,
-                teamSize = apiTeamSize,
-                whiteTeamPlayers = whiteTeamState,
-                darkTeamPlayers = darkTeamState,
-                onSlotClick = { team, index ->
-                    // Simulate adding a player
-                    val newPlayer = Player(
-                        id = Random.nextInt(),
-                        name = "Player $index",
-                        role = if (index == 0 && currentSport == SportType.FOOTBALL) "GK" else "PLY",
-                        imageUrl = "https://i.pravatar.cc/150?u=${System.currentTimeMillis() + index}"
-                    )
-                    if (team == TeamColor.WHITE) {
-                        whiteTeamState[index] = newPlayer
+             val price = (lineUpState as? LineUpUiState.Success)?.match?.price?.toString() ?: "0"
+            JoinMatchBottomBar(
+                price = "$$price",
+                onJoinClick = {
+                    if (isGuest) {
+                        showLoginDialog = true
                     } else {
-                        darkTeamState[index] = newPlayer
+                        // TODO: Implement join match logic for logged in user
                     }
                 }
             )
-            Spacer(modifier = Modifier.height(100.dp))
+        },
+        containerColor = Color.White
+    ) { paddingValues ->
+        Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+            when (val state = lineUpState) {
+                is LineUpUiState.Loading -> {
+                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                         CircularProgressIndicator(color = PrimaryBlue)
+                     }
+                }
+                is LineUpUiState.Error -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(text = state.message, color = Color.Red)
+                    }
+                }
+                is LineUpUiState.Success -> {
+                    val match = state.match
+                    // Determine sport type logic - ideally needs mapping from categoryId or similar
+                    // defaulting to Football for now or checking playground name/type
+                    val currentSport = SportType.FOOTBALL // Placeholder logic
+                    
+                    val apiTeamSize = match.playersPerSide
+                    
+                    // Populate players
+                    val redTeamState = remember(match) {
+                        mutableStateMapOf<Int, Player>().apply {
+                            val redPlayers = match.players.filter { it.teamSide?.equals("red", ignoreCase = true) == true }
+                             redPlayers.forEachIndexed { index, domainPlayer ->
+                                if (index < apiTeamSize) {
+                                    this[index] = Player(
+                                        id = domainPlayer.id,
+                                        name = domainPlayer.firstName, 
+                                        role = "PLY",
+                                        imageUrl = domainPlayer.image
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    val blueTeamState = remember(match) {
+                         mutableStateMapOf<Int, Player>().apply {
+                            val bluePlayers = match.players.filter { it.teamSide?.equals("blue", ignoreCase = true) == true }
+                            bluePlayers.forEachIndexed { index, domainPlayer ->
+                                if (index < apiTeamSize) {
+                                    this[index] = Player(
+                                        id = domainPlayer.id,
+                                        name = domainPlayer.firstName, 
+                                        role = "PLY",
+                                        imageUrl = domainPlayer.image
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        MatchHeader(currentSport) // Update header data if needed
+                        Spacer(modifier = Modifier.height(16.dp))
+            
+                        // --- THE FIELD CARD ---
+                        SportsFieldCard(
+                            sportType = currentSport,
+                            teamSize = apiTeamSize,
+                            redTeamPlayers = redTeamState,
+                            blueTeamPlayers = blueTeamState,
+                            onSlotClick = { team, index ->
+                                // Handle slot click if needed (e.g. to join specific slot)
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(100.dp))
+                    }
+                }
+                is LineUpUiState.Idle -> {}
+            }
         }
     }
 }
@@ -176,8 +236,8 @@ fun LineUpScreen(
 fun SportsFieldCard(
     sportType: SportType,
     teamSize: Int,
-    whiteTeamPlayers: Map<Int, Player>,
-    darkTeamPlayers: Map<Int, Player>,
+    redTeamPlayers: Map<Int, Player>,
+    blueTeamPlayers: Map<Int, Player>,
     onSlotClick: (TeamColor, Int) -> Unit
 ) {
     // Height Calculation
@@ -210,18 +270,18 @@ fun SportsFieldCard(
         Row(modifier = Modifier.fillMaxSize()) {
             TeamColumn(
                 modifier = Modifier.weight(1f),
-                teamName = "White Team",
-                teamColor = TeamColor.WHITE,
+                teamName = "Red Team",
+                teamColor = TeamColor.RED,
                 teamSize = teamSize,
-                playersMap = whiteTeamPlayers,
+                playersMap = redTeamPlayers,
                 onSlotClick = onSlotClick
             )
             TeamColumn(
                 modifier = Modifier.weight(1f),
-                teamName = "Dark Team",
-                teamColor = TeamColor.DARK,
+                teamName = "Blue Team",
+                teamColor = TeamColor.BLUE,
                 teamSize = teamSize,
-                playersMap = darkTeamPlayers,
+                playersMap = blueTeamPlayers,
                 onSlotClick = onSlotClick
             )
         }
@@ -481,7 +541,8 @@ fun TeamColumn(
     playersMap: Map<Int, Player>,
     onSlotClick: (TeamColor, Int) -> Unit
 ) {
-    val isDarkTheme = teamColor == TeamColor.DARK
+    val isBlue = teamColor == TeamColor.BLUE
+
 
     Column(
         modifier = modifier
@@ -490,13 +551,13 @@ fun TeamColumn(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Surface(
-            color = if (isDarkTheme) Color.Black else Color.White,
+            color = if (isBlue) PrimaryBlue else PrimaryRed,
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier.padding(bottom = 8.dp)
         ) {
             Text(
                 text = teamName,
-                color = if (isDarkTheme) Color.White else Color.Black,
+                color = Color.White,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
@@ -577,7 +638,7 @@ fun EmptyPlayerSlot() {
 }
 
 @Composable
-fun JoinMatchBottomBar(price: String) {
+fun JoinMatchBottomBar(price: String, onJoinClick: () -> Unit) {
     Surface(
         shadowElevation = 16.dp,
         color = Color.White
@@ -605,7 +666,7 @@ fun JoinMatchBottomBar(price: String) {
             }
 
             Button(
-                onClick = { /* TODO */ },
+                onClick = onJoinClick,
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier
@@ -621,10 +682,23 @@ fun JoinMatchBottomBar(price: String) {
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun PreviewLineUp() {
-    MaterialTheme {
-        LineUpScreen(onBackClick = {})
-    }
-}
+//@Preview(showBackground = true)
+//@Composable
+//fun PreviewLineUp() {
+//    MaterialTheme {
+//        // ViewModel will fail in preview if not mocked, but this fixes the signature mismatch
+//        // ideally we separate stateful/stateless, but for quick fix:
+//        // logic relying on hiltViewModel() will crash preview rendering,
+//        // but 'Preview' breakage is better than 'Build' breakage.
+//        // Actually, to avoid build error we just need the arg.
+//        // To avoid render error we'd need more work.
+//        // LineUpScreen(matchId = "1", onBackClick = {})
+//        // Commenting out the preview body or removing preview might be safer if we don't refactor.
+//        // But user didn't ask to delete it. I'll just fix signature.
+//        try {
+//             LineUpScreen(matchId = "1", onBackClick = {})
+//        } catch (e: Exception) {
+//            Text("Preview unavailable due to Hilt dependency")
+//        }
+//    }
+//}
