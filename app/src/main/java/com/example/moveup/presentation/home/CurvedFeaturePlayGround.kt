@@ -23,6 +23,14 @@ import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
 import com.example.moveup.R
 import com.example.moveup.domain.model.Playground
+import androidx.compose.ui.platform.LocalView
+import android.view.HapticFeedbackConstants
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 // ---------------------------------------------------------
 // 1. The "Pinched" Shape (Hourglass / Inverted Curve)
@@ -61,10 +69,25 @@ fun PinchedShape(curveDepth: Float) = GenericShape { size, _ ->
 // ---------------------------------------------------------
 // 2. Featured List Carousel (Integration Point)
 // ---------------------------------------------------------
+
 @Composable
 fun FeaturedListCarousel(
     playgrounds: List<Playground>
 ) {
+    val view = LocalView.current
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemIndex }
+            .distinctUntilChanged()
+            .collect {
+                // Only trigger haptic if user is scrolling
+                if (listState.isScrollInProgress) {
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                }
+            }
+    }
+
     // Apply the shape to the CONTAINER
     Box(
         modifier = Modifier
@@ -74,6 +97,7 @@ fun FeaturedListCarousel(
             .clip(PinchedShape(curveDepth = 80f))
     ) {
         LazyRow(
+            state = listState,
             contentPadding = PaddingValues(horizontal = 0.dp),
             modifier = Modifier
                 .fillMaxSize()
