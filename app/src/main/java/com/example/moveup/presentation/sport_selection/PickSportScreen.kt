@@ -59,6 +59,21 @@ fun PickSportScreen(
     // Observe selected role
     val selectedRole by pickSportViewModel.selectedSport.collectAsState()
     
+    // Observer categories from API
+    val categories by pickSportViewModel.categories.collectAsState()
+    
+    // Map categories to SportOptions
+    val sports = remember(categories) {
+        categories.map { category ->
+            SportOption(
+                id = category.id.toString(),
+                title = category.name,
+                subtitle = "Select ${category.name}", // Placeholder subtitle
+                emoji = "🏅" // Placeholder emoji, ideally map based on name
+            )
+        }
+    }
+    
     // We need to get the role from UserPreferencesManager
     // Let's create a simple way to access it
     val viewModel: com.example.moveup.presentation.auth.LoginViewModel = hiltViewModel()
@@ -85,7 +100,8 @@ fun PickSportScreen(
                     pickSportViewModel.selectSport(sportId)
                 }
             },
-            initialSportId = selectedRole // This is actually the sport ID from ViewModel
+            initialSportId = selectedRole, // This is actually the sport ID from ViewModel,
+            sports = sports
         )
 
     }
@@ -220,10 +236,18 @@ fun SportSelectionContent(
     onHomeClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSportSelected: (String) -> Unit = {},
-    initialSportId: String? = null
+    initialSportId: String? = null,
+    sports: List<SportOption>
 ) {
     // State: Tracks which sport is currently selected
-    var selectedSportId by remember { mutableStateOf(initialSportId ?: "football") }
+    var selectedSportId by remember { mutableStateOf(initialSportId ?: "") }
+    
+    // Ensure we have a selection if initial is empty but sports are available
+    LaunchedEffect(sports) {
+         if (selectedSportId.isEmpty() && sports.isNotEmpty()) {
+             selectedSportId = sports.first().id
+         }
+    }
 
     // Sync with initial value change (e.g. from ViewModel load)
     LaunchedEffect(initialSportId) {
@@ -231,12 +255,6 @@ fun SportSelectionContent(
             selectedSportId = initialSportId
         }
     }
-
-    val sports = listOf(
-        SportOption("football", "Football", "The world's most popular team sport", "⚽"),
-        SportOption("basketball", "Basketball", "Fast-paced teamwork and scoring", "🏀"),
-        SportOption("tennis", "Tennis", "Precision, speed, and one-on-one competition", "🎾")
-    )
 
     // Colors
     val primaryBlue = Color(0xFF007AFF)

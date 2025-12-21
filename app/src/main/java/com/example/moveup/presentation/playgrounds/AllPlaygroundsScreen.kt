@@ -181,7 +181,7 @@ fun PlaygroundCardItem(
                     .data(imageUrl)
                     .crossfade(true)
                     .placeholder(R.drawable.playgroundplaceholder)
-                    .error(R.drawable.noaviableplayground)
+                    .error(R.drawable.playgroundplaceholder)
                     .build(),
                 contentDescription = playground.name,
                 contentScale = ContentScale.Crop,

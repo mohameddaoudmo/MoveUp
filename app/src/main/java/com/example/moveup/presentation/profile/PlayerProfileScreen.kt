@@ -1,6 +1,12 @@
 package com.example.moveup.presentation.profile
 
 
+import android.content.ContentValues
+import android.content.Context
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -8,6 +14,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.drawToBitmap
+import java.io.File
+import java.io.FileOutputStream
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -30,14 +41,25 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -623,7 +645,324 @@ fun MatchCard(status: String, price: String, color: Color) {
 
 // --- TAB 3: Reviews ---
 
+// Card Type Configuration
+sealed class CardType {
+    abstract val bgBrush: Brush
+    abstract val borderBrush: Brush
+    abstract val textColor: Color
+    abstract val dividerColor: Color
+
+    object Gold : CardType() {
+        override val bgBrush = Brush.verticalGradient(
+            listOf(Color(0xFFF9E7A3), Color(0xFFC5A34B))
+        )
+        override val borderBrush = Brush.linearGradient(
+            listOf(Color(0xFFFFE082), Color(0xFFD4AF37))
+        )
+        override val textColor = Color(0xFF3B3416)
+        override val dividerColor = Color(0xFF3B3416).copy(alpha = 0.3f)
+    }
+}
+
+// Player Stats Data Class
+data class PlayerStats(
+    val pac: Int = 88,
+    val sho: Int = 85,
+    val pas: Int = 90,
+    val dri: Int = 92,
+    val def: Int = 45,
+    val phy: Int = 75
+)
+
+@Composable
+fun StatLine(label: String, value: Int, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = color,
+            modifier = Modifier.width(30.dp)
+        )
+        Text(
+            text = value.toString(),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = color
+        )
+    }
+}
+
+// THE EXACT FIFA CARD SHAPE
+val ExactFifaCardShape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+
+    // Start at top center
+    moveTo(w * 0.5f, 0f)
+
+    // Top Right shoulder
+    cubicTo(w * 0.75f, 0f, w * 0.85f, h * 0.02f, w * 0.88f, h * 0.06f)
+    
+    // Top Right Notch
+    quadraticBezierTo(w * 0.92f, h * 0.08f, w, h * 0.14f)
+    
+    // Right Edge
+    lineTo(w, h * 0.82f)
+    
+    // Bottom Right Curve to point
+    quadraticBezierTo(w, h * 0.92f, w * 0.5f, h)
+    
+    // Bottom Left Curve from point
+    quadraticBezierTo(0f, h * 0.92f, 0f, h * 0.82f)
+    
+    // Left Edge
+    lineTo(0f, h * 0.14f)
+    
+    // Top Left Notch
+    quadraticBezierTo(w * 0.08f, h * 0.08f, w * 0.12f, h * 0.06f)
+    
+    // Top Left shoulder back to start
+    cubicTo(w * 0.15f, h * 0.02f, w * 0.25f, 0f, w * 0.5f, 0f)
+    
+    close()
+}
+
+@Composable
+fun FifaUltimateCard(
+    rating: String = "88",
+    position: String = "ST",
+    name: String = "MOHAMMAD ALAA",
+    bio: String = "Passionate midfielder with 5+ years of experience. Always ready for the next challenge on the field.",
+    cardType: CardType = CardType.Gold,
+    stats: PlayerStats = PlayerStats()
+) {
+    val shape = ExactFifaCardShape
+
+    Box(
+        modifier = Modifier
+            .width(280.dp)
+            .height(420.dp)
+            .border(3.dp, cardType.borderBrush, shape)
+            .border(1.dp, Color.Black.copy(alpha = 0.3f), shape)
+            .clip(shape)
+            .background(cardType.bgBrush)
+    ) {
+        // A. Texture Background (Diagonal Lines)
+        Box(
+            modifier = Modifier.fillMaxSize().drawBehind {
+                val step = 20f
+                for (x in 0 until size.width.toInt() step step.toInt()) {
+                    drawLine(
+                        color = Color.Black.copy(alpha = 0.05f),
+                        start = Offset(x.toFloat(), 0f),
+                        end = Offset(x.toFloat() - size.height, size.height),
+                        strokeWidth = 2f
+                    )
+                }
+            }
+        )
+
+        // B. Player Image (Background Layer)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .fillMaxHeight(0.65f)
+                .align(Alignment.TopCenter)
+                .padding(top = 30.dp)
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.profileofplayer),
+                contentDescription = "Player",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        // C. Top Left Info (Rating/Position)
+        Column(
+            modifier = Modifier.padding(top = 40.dp, start = 25.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = rating,
+                fontSize = 42.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = cardType.textColor
+            )
+            Text(
+                text = position,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = cardType.textColor
+            )
+            HorizontalDivider(
+                color = cardType.dividerColor,
+                thickness = 1.dp,
+                modifier = Modifier.width(20.dp).padding(vertical = 4.dp)
+            )
+        }
+
+        // D. Bottom Info (Name & Stats)
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(bottom = 50.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Player Name
+            Text(
+                text = name.uppercase(),
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Black,
+                color = cardType.textColor,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                style = androidx.compose.ui.text.TextStyle(
+                    shadow = Shadow(
+                        color = Color.White.copy(0.3f),
+                        offset = Offset(1f, 1f),
+                        blurRadius = 2f
+                    )
+                )
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+            HorizontalDivider(
+                color = cardType.dividerColor,
+                thickness = 1.dp,
+                modifier = Modifier.fillMaxWidth(0.8f)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Stats Grid
+            Row(
+                modifier = Modifier.fillMaxWidth(0.85f),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    StatLine("PAC", stats.pac, cardType.textColor)
+                    StatLine("SHO", stats.sho, cardType.textColor)
+                    StatLine("PAS", stats.pas, cardType.textColor)
+                }
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(45.dp)
+                        .background(cardType.dividerColor.copy(alpha = 0.3f))
+                )
+                Column {
+                    StatLine("DRI", stats.dri, cardType.textColor)
+                    StatLine("DEF", stats.def, cardType.textColor)
+                    StatLine("PHY", stats.phy, cardType.textColor)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FifaCardWithDownload() {
+    val context = LocalContext.current
+    val graphicsLayer = rememberGraphicsLayer()
+    val coroutineScope = rememberCoroutineScope()
+    
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // The FIFA Card with graphics layer for screenshot
+        Box(
+            modifier = Modifier.drawWithContent {
+                graphicsLayer.record {
+                    this@drawWithContent.drawContent()
+                }
+                drawLayer(graphicsLayer)
+            }
+        ) {
+            // Add horizontal padding inside the screenshot area
+            Box(
+                modifier = Modifier.padding(horizontal = 40.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                FifaUltimateCard()
+            }
+        }
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        // Download Button
+        Button(
+            onClick = {
+                coroutineScope.launch {
+                    val bitmap = graphicsLayer.toImageBitmap().asAndroidBitmap()
+                    saveBitmapToGallery(context, bitmap, "FIFA_Card_${System.currentTimeMillis()}.png")
+                }
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+            modifier = Modifier
+                .fillMaxWidth(0.7f)
+                .height(50.dp),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Download,
+                contentDescription = "Download Card",
+                tint = Color.White,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                "Download Card",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
+    }
+}
+
+// Helper function to save bitmap to gallery
+private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, fileName: String) {
+    try {
+        val contentValues = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+            put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/MoveUp")
+        }
+        
+        val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+        uri?.let {
+            context.contentResolver.openOutputStream(it)?.use { outputStream ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, outputStream)
+            }
+            android.widget.Toast.makeText(context, "Card saved to Gallery!", android.widget.Toast.LENGTH_LONG).show()
+        } ?: run {
+            android.widget.Toast.makeText(context, "Failed to save card", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    } catch (e: Exception) {
+        android.widget.Toast.makeText(context, "Error: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+        e.printStackTrace()
+    }
+}
+
 fun LazyListScope.ReviewsSection() {
+    // FIFA Ultimate Team Card with Download Button
+    item {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            FifaCardWithDownload()
+        }
+    }
+    
+    // Review items
     items(20) {
         Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             ReviewItem()

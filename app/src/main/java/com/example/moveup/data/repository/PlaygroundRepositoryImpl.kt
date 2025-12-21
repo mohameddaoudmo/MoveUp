@@ -37,12 +37,23 @@ class PlaygroundRepositoryImpl @Inject constructor(
 
     override fun getAllPlaygrounds(
         page: Int,
-        limit: Int
+        limit: Int,
+        filters: com.example.moveup.domain.repository.PlaygroundFilters
     ): Flow<Result<PaginatedPlaygrounds>> = flow {
         emit(Result.Loading)
         
         try {
-            val response = apiService.getAllPlaygrounds(page, limit)
+            val response = apiService.getAllPlaygrounds(
+                page = page,
+                limit = limit,
+                name = filters.query,
+                address = filters.address,
+                city = filters.city,
+                categoryId = filters.categoryId,
+                ownerId = filters.ownerId,
+                accessibility = filters.accessibility,
+                sortOrder = filters.sortOrder
+            )
             
             if (response.status == 200) {
                 val playgrounds = response.data.data.map { it.toDomain() }

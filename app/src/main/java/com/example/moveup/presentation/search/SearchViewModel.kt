@@ -1,0 +1,181 @@
+package com.example.moveup.presentation.search
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.moveup.domain.model.Match
+import com.example.moveup.domain.model.PaginatedMatches
+import com.example.moveup.domain.model.PaginatedPlaygrounds
+import com.example.moveup.domain.model.Playground
+import com.example.moveup.domain.repository.PlaygroundFilters
+import com.example.moveup.domain.repository.PlaygroundRepository
+import com.example.moveup.domain.repository.MatchFilters
+import com.example.moveup.domain.repository.MatchRepository
+import com.example.moveup.domain.repository.Result
+import com.example.moveup.presentation.home.UiState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class SearchViewModel @Inject constructor(
+    private val matchRepository: MatchRepository,
+    private val playgroundRepository: PlaygroundRepository
+) : ViewModel() {
+
+    // --- MATCHES STATE ---
+    private val _matchesState = MutableStateFlow<UiState<PaginatedMatches>>(UiState.Idle)
+    val matchesState: StateFlow<UiState<PaginatedMatches>> = _matchesState.asStateFlow()
+
+    private val _currentMatchPage = MutableStateFlow(1)
+    private val _matchFilters = MutableStateFlow(MatchFilters())
+    val matchFilters: StateFlow<MatchFilters> = _matchFilters.asStateFlow()
+
+    private val _allMatches = mutableListOf<Match>()
+    private var isMatchLoadingMore = false
+
+    // --- PLAYGROUNDS STATE ---
+    private val _playgroundsState = MutableStateFlow<UiState<PaginatedPlaygrounds>>(UiState.Idle)
+    val playgroundsState: StateFlow<UiState<PaginatedPlaygrounds>> = _playgroundsState.asStateFlow()
+
+    private val _currentPlaygroundPage = MutableStateFlow(1)
+    private val _playgroundFilters = MutableStateFlow(PlaygroundFilters())
+    val playgroundFilters: StateFlow<PlaygroundFilters> = _playgroundFilters.asStateFlow()
+
+    private val _allPlaygrounds = mutableListOf<Playground>()
+    private var isPlaygroundLoadingMore = false
+
+    init {
+        loadMatches()
+        loadPlaygrounds()
+    }
+
+    // --- MATCHES LOGIC ---
+    // ... (matches logic unchanged)
+
+    fun loadMatches(page: Int = 1, filters: MatchFilters = _matchFilters.value) {
+        viewModelScope.launch {
+            _currentMatchPage.value = page
+            if (page == 1) {
+                _matchFilters.value = filters
+            }
+            
+            // If loading page 1, clear accumulated matches
+            if (page == 1) {
+                _allMatches.clear()
+                isMatchLoadingMore = false
+            } else {
+                isMatchLoadingMore = true
+            }
+            
+            matchRepository.getAllMatches(page, filters)
+                .collect { result ->
+                    when (result) {
+                        is Result.Loading -> {
+                            if (!isMatchLoadingMore) {
+                                _matchesState.value = UiState.Loading
+                            }
+                        }
+                        is Result.Success -> {
+                            _allMatches.addAll(result.data.matches)
+                            val paginatedMatches = PaginatedMatches(
+                                matches = _allMatches.toList(),
+                                pagination = result.data.pagination
+                            )
+                            _matchesState.value = UiState.Success(paginatedMatches)
+                            isMatchLoadingMore = false
+                        }
+                        is Result.Error -> {
+                            if (!isMatchLoadingMore) {
+                                _matchesState.value = UiState.Error(
+                                    result.exception.message ?: "Unknown error occurred"
+                                )
+                            }
+                            isMatchLoadingMore = false
+                        }
+                    }
+                }
+        }
+    }
+
+    fun loadNextMatchPage() {
+        if (!isMatchLoadingMore) {
+            val currentState = _matchesState.value
+            if (currentState is UiState.Success) {
+                 val pagination = currentState.data.pagination
+                 if (pagination.currentPage < pagination.lastPage) {
+                      loadMatches(page = _currentMatchPage.value + 1)
+                 }
+            }
+        }
+    }
+
+    fun updateMatchFilters(filters: MatchFilters) {
+        loadMatches(page = 1, filters = filters)
+    }
+
+
+    // --- PLAYGROUNDS LOGIC ---
+
+    fun loadPlaygrounds(page: Int = 1, filters: PlaygroundFilters = _playgroundFilters.value) {
+        viewModelScope.launch {
+            _currentPlaygroundPage.value = page
+            if (page == 1) {
+                _playgroundFilters.value = filters
+            }
+            
+            if (page == 1) {
+                _allPlaygrounds.clear()
+                isPlaygroundLoadingMore = false
+            } else {
+                isPlaygroundLoadingMore = true
+            }
+            
+            playgroundRepository.getAllPlaygrounds(page = page, filters = filters)
+                .collect { result ->
+                    when (result) {
+                        is Result.Loading -> {
+                            if (!isPlaygroundLoadingMore) {
+                                _playgroundsState.value = UiState.Loading
+                            }
+                        }
+                        is Result.Success -> {
+                            _allPlaygrounds.addAll(result.data.playgrounds)
+                            val paginatedPlaygrounds = PaginatedPlaygrounds(
+                                playgrounds = _allPlaygrounds.toList(),
+                                pagination = result.data.pagination
+                            )
+                            _playgroundsState.value = UiState.Success(paginatedPlaygrounds)
+                            isPlaygroundLoadingMore = false
+                        }
+                        is Result.Error -> {
+                            if (!isPlaygroundLoadingMore) {
+                                _playgroundsState.value = UiState.Error(
+                                    result.exception.message ?: "Unknown error occurred"
+                                )
+                            }
+                            isPlaygroundLoadingMore = false
+                        }
+                    }
+                }
+        }
+    }
+
+    fun updatePlaygroundFilters(filters: PlaygroundFilters) {
+        loadPlaygrounds(page = 1, filters = filters)
+    }
+
+    fun loadNextPlaygroundPage() {
+        if (!isPlaygroundLoadingMore) {
+            val currentState = _playgroundsState.value
+            if (currentState is UiState.Success) {
+                 val pagination = currentState.data.pagination
+                 if (pagination.currentPage < pagination.lastPage) {
+                      loadPlaygrounds(page = _currentPlaygroundPage.value + 1)
+                 }
+            }
+        }
+    }
+}

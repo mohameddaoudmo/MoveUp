@@ -3,9 +3,11 @@ package com.example.moveup.di
 import com.example.moveup.data.repository.MatchRepositoryImpl
 import com.example.moveup.data.repository.PlaygroundRepositoryImpl
 import com.example.moveup.data.repository.UserRepositoryImpl
+import com.example.moveup.data.repository.CategoryRepositoryImpl
 import com.example.moveup.domain.repository.MatchRepository
 import com.example.moveup.domain.repository.PlaygroundRepository
 import com.example.moveup.domain.repository.UserRepository
+import com.example.moveup.domain.repository.CategoryRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -33,4 +35,10 @@ abstract class RepositoryModule {
     abstract fun bindPlaygroundRepository(
         playgroundRepositoryImpl: PlaygroundRepositoryImpl
     ): PlaygroundRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCategoryRepository(
+        categoryRepositoryImpl: CategoryRepositoryImpl
+    ): CategoryRepository
 }

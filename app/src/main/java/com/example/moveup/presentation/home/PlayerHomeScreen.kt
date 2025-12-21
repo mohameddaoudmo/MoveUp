@@ -125,7 +125,8 @@ fun PlayerHomeScreen(
     onNavigateToLogin: () -> Unit = {},
     onNavigateToSignUp: () -> Unit = {},
     onNavigateToAllMatches: () -> Unit = {},
-    onNavigateToAllPlaygrounds: () -> Unit = {}
+    onNavigateToAllPlaygrounds: () -> Unit = {},
+    onNavigateToSearch: () -> Unit = {}
 ) {
     var showLoginDialog by remember { mutableStateOf(false) }
     val nearbyMatchesState by viewModel.nearbyMatchesState.collectAsState()
@@ -176,7 +177,8 @@ fun PlayerHomeScreen(
                         onNavigateToProfile()
                     }
                 },
-                onSportsClick = onNavigateToPickSport
+                onSportsClick = onNavigateToPickSport,
+                onSearchClick = onNavigateToSearch
             ) 
         }
     ) { paddingValues ->
@@ -246,6 +248,7 @@ fun PlayerHomeScreen(
                     val matches = (nearbyMatchesState as UiState.Success).data
                     matches.forEachIndexed { index, match ->
                         GameCardItem(
+                            modifier = Modifier.padding(horizontal = 20.dp),
                             gameId = match.id.toString(),
                             title = match.playground.name,
                             hostName = "${match.organizer.firstName} ${match.organizer.lastName}",
@@ -586,6 +589,7 @@ fun UpcomingMatchSection() {
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun GameCardItem(
+    modifier: Modifier=Modifier,
     gameId: String,
     title: String,
     hostName: String,
@@ -597,9 +601,9 @@ fun GameCardItem(
     onClaimSpot: (String) -> Unit = {}
 ) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 0.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)

@@ -4,6 +4,7 @@ import com.example.moveup.data.remote.dto.MatchDetailsResponseDto
 import com.example.moveup.data.remote.dto.MatchListResponseDto
 import com.example.moveup.data.remote.dto.PaginatedMatchResponseDto
 import com.example.moveup.data.remote.dto.PlaygroundListResponseDto
+import com.example.moveup.data.remote.dto.CategoryResponseDto
 import com.example.moveup.data.remote.dto.PaginatedPlaygroundResponseDto
 import com.example.moveup.data.remote.dto.UserDto
 import retrofit2.http.GET
@@ -50,8 +51,20 @@ interface ApiService {
     @GET("playground")
     suspend fun getAllPlaygrounds(
         @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20
+        @Query("limit") limit: Int = 20,
+        @Query("name") name: String? = null,
+        @Query("address") address: String? = null,
+        @Query("city") city: String? = null,
+        @Query("category_id") categoryId: Int? = null,
+        @Query("owner_id") ownerId: Int? = null,
+        @Query("accessibility") accessibility: String? = null,
+        @Query("sort_order") sortOrder: String? = null
     ): PaginatedPlaygroundResponseDto
+
+    @GET("categories")
+    suspend fun getCategories(
+        @Query("sort_order") sortOrder: String = "desc"
+    ): CategoryResponseDto
     
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"

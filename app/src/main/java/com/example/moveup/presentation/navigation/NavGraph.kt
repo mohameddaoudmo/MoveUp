@@ -205,6 +205,9 @@ fun NavGraph(
                     },
                     onNavigateToAllPlaygrounds = {
                         navController.navigate(Screen.AllPlaygrounds.route)
+                    },
+                    onNavigateToSearch = {
+                        navController.navigate(Screen.Search.route)
                     }
                 )
             }
@@ -319,6 +322,25 @@ fun NavGraph(
 
 
 
+        composable(route = Screen.Search.route) {
+            com.example.moveup.presentation.search.SportsAppSearchScreen(
+                onHomeClick = {
+                    navController.navigate(Screen.PlayerHome.route) {
+                        popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                    }
+                },
+                onSportsClick = {
+                    navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
+                },
+                onWalletClick = {
+                    // Navigate to wallet
+                },
+                onProfileClick = {
+                    navController.navigate(Screen.Settings.route)
+                }
+            )
+        }
+
         composable(route = Screen.Settings.route) {
             CompositionLocalProvider(
                 LocalNavAnimatedVisibilityScope provides this,
@@ -337,7 +359,7 @@ fun NavGraph(
                         }
                     },
                     onSearchClick = {
-                        // Navigate to search screen when implemented
+                        navController.navigate(Screen.Search.route)
                     },
                     onSportsClick = {
                         navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))

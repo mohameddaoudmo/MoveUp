@@ -7,6 +7,7 @@ import com.example.moveup.domain.model.Playground
 import com.example.moveup.domain.repository.MatchRepository
 import com.example.moveup.domain.repository.PlaygroundRepository
 import com.example.moveup.domain.repository.Result
+import com.example.moveup.util.GlobalErrorManager
 import com.example.moveup.util.LocationHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +15,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
 sealed class UiState<out T> {
     object Idle : UiState<Nothing>()
     object Loading : UiState<Nothing>()
@@ -26,7 +26,8 @@ sealed class UiState<out T> {
 class PlayerHomeViewModel @Inject constructor(
     private val matchRepository: MatchRepository,
     private val playgroundRepository: PlaygroundRepository,
-    private val locationHelper: LocationHelper
+    private val locationHelper: LocationHelper,
+    private val globalErrorManager: GlobalErrorManager
 ) : ViewModel() {
 
     private val _nearbyMatchesState = MutableStateFlow<UiState<List<Match>>>(UiState.Idle)
@@ -54,9 +55,9 @@ class PlayerHomeViewModel @Inject constructor(
                             _nearbyMatchesState.value = UiState.Success(result.data)
                         }
                         is Result.Error -> {
-                            _nearbyMatchesState.value = UiState.Error(
-                                result.exception.message ?: "Unknown error occurred"
-                            )
+                            val msg = result.exception.message ?: "Unknown error occurred"
+                            _nearbyMatchesState.value = UiState.Error(msg)
+                            globalErrorManager.showApiError { loadNearbyMatches() }
                         }
                     }
                 }
@@ -82,9 +83,9 @@ class PlayerHomeViewModel @Inject constructor(
                             _nearbyPlaygroundsState.value = UiState.Success(result.data)
                         }
                         is Result.Error -> {
-                            _nearbyPlaygroundsState.value = UiState.Error(
-                                result.exception.message ?: "Unknown error occurred"
-                            )
+                            val msg = result.exception.message ?: "Unknown error occurred"
+                            _nearbyPlaygroundsState.value = UiState.Error(msg)
+                            globalErrorManager.showApiError { loadNearbyPlaygrounds() }
                         }
                     }
                 }
