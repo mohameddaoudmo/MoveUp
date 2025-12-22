@@ -208,10 +208,12 @@ fun PlayerHomeScreen(
             )
 
             // 2. Filter Chips
-            FilterSection()
+//            FilterSection()
 
             // 3. Upcoming Match Banner
-            UpcomingMatchSection()
+            if (!isGuest) {
+                UpcomingMatchSection()
+            }
 
             // 4. Games Nearby Header & List
             Row(
@@ -406,7 +408,7 @@ fun TopHeaderSection(
 
                 ) {
                 Image(
-                    painter = painterResource(id = R.drawable.profileofplayer),
+                    painter = painterResource(id = if (isGuest) R.drawable.profileguest else R.drawable.profileofplayer),
                     contentDescription = "Profile",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -416,7 +418,7 @@ fun TopHeaderSection(
             }}
         } else {
             Image(
-                painter = painterResource(id = R.drawable.profileofplayer),
+                painter = painterResource(id = if (isGuest) R.drawable.profileguest else R.drawable.profileofplayer),
                 contentDescription = "Profile",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -443,21 +445,24 @@ fun TopHeaderSection(
         }
 
         // Actions
-        IconButton(onClick = onAddClick) {
+        // Actions
+        if (!isGuest) {
+            IconButton(onClick = onAddClick) {
+                Icon(
+                    imageVector = Icons.Default.AddCircleOutline,
+                    contentDescription = "Add",
+                    tint = TextBlack,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
             Icon(
-                imageVector = Icons.Default.AddCircleOutline,
-                contentDescription = "Add",
+                imageVector = Icons.Outlined.Notifications,
+                contentDescription = "Notifications",
                 tint = TextBlack,
                 modifier = Modifier.size(28.dp)
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
-        Icon(
-            imageVector = Icons.Outlined.Notifications,
-            contentDescription = "Notifications",
-            tint = TextBlack,
-            modifier = Modifier.size(28.dp)
-        )
     }
 }
 

@@ -8,6 +8,7 @@ import com.example.moveup.data.remote.api.ApiService
 import com.example.moveup.data.remote.dto.toDomain
 import com.example.moveup.domain.model.User
 import com.example.moveup.domain.repository.UserRepository
+import com.google.gson.Gson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import retrofit2.HttpException
@@ -88,5 +89,67 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun deleteUser(user: User) {
         dao.deleteUser(user.toEntity())
+    }
+
+    override suspend fun signupPlayer(fields: Map<String, String>): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.signupPlayer(fields)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            emit(Resource.Error(
+                message = e.response()?.errorBody()?.string() ?: "Validation Error",
+                data = null
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
+    override suspend fun signupPlaygroundMaster(fields: Map<String, String>): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.signupPlaygroundMaster(fields)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            emit(Resource.Error(
+                message = e.response()?.errorBody()?.string() ?: "Validation Error",
+                data = null
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
+    override suspend fun login(email: String, password: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val request = com.example.moveup.data.remote.dto.LoginRequestDto(email, password)
+            val response = api.login(request)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+             val errorBody = e.response()?.errorBody()?.string()
+             val message = try {
+                 val errorResponse = Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+                 errorResponse.message ?: "Invalid Credentials"
+             } catch (ex: Exception) {
+                 "Invalid Credentials"
+             }
+             emit(Resource.Error(
+                message = message,
+                data = null
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
     }
 }

@@ -56,6 +56,11 @@ class UserPreferencesManager(private val context: Context) {
         val COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
+    // Auth Token
+    private object AuthKeys {
+        val TOKEN = stringPreferencesKey("auth_token")
+    }
+
     // --- SAVE METHODS ---
     
     // Save SignUp Data (Step 1)
@@ -128,6 +133,13 @@ class UserPreferencesManager(private val context: Context) {
             preferences[OnboardingKeys.COMPLETED] = completed
         }
     }
+
+    // Save Auth Token
+    suspend fun saveAuthToken(token: String) {
+        context.dataStore.edit { preferences ->
+            preferences[AuthKeys.TOKEN] = token
+        }
+    }
     
     // --- RETRIEVE METHODS (as Flow) ---
     
@@ -149,6 +161,8 @@ class UserPreferencesManager(private val context: Context) {
     
     val isOnboardingCompleted: Flow<Boolean> = context.dataStore.data.map { it[OnboardingKeys.COMPLETED] ?: false }
     
+    val authToken: Flow<String?> = context.dataStore.data.map { it[AuthKeys.TOKEN] }
+    
     // --- CLEAR METHODS ---
     
     suspend fun clearAllData() {
@@ -166,6 +180,12 @@ class UserPreferencesManager(private val context: Context) {
             preferences.remove(SignUpKeys.DATE_OF_BIRTH)
             preferences.remove(SignUpKeys.POSITION)
             preferences.remove(SignUpKeys.LOCATION)
+        }
+    }
+
+    suspend fun clearAuthToken() {
+        context.dataStore.edit { preferences ->
+            preferences.remove(AuthKeys.TOKEN)
         }
     }
 }

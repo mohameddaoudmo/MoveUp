@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -863,6 +864,129 @@ fun FifaUltimateCard(
 }
 
 @Composable
+fun RareGoldCardFixed(
+    playerName: String = "MOHAMED ALAA",
+    overall: String = "88",
+    position: String = "ST",
+    ranking: String = "7 SELF RANKING",
+    matches: String = "MATCHES : 100",
+    city: String = "BERLIN",
+    country: String = "GERMANY",
+) {
+    val oliveColor = Color(0xFF3D3B10)
+
+    Box(
+        modifier = Modifier
+            .width(200.dp)
+            .height(220.dp)
+            .background(Color.Transparent)
+    ) {
+
+        Image(
+            painter = painterResource(id = R.drawable.cardfifa),
+            contentDescription = null,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = 1.3f
+                    scaleY = 1.3f
+                },
+            contentScale = ContentScale.Crop
+        )
+Column {
+    // 3. TOP LEFT INFO (Rating, Pos, Flag)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceAround
+    ) {
+        Column(
+            modifier = Modifier.padding(start = 5.dp),
+            horizontalAlignment = Alignment.Start
+        )
+        {
+
+            Text(
+                text = overall,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Black,
+                color = oliveColor
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = position,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = oliveColor
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Image(
+                painter = painterResource(id = R.drawable.moveup),
+                contentDescription = null,
+                modifier = Modifier.width(40.dp).height(25.dp),
+                contentScale = ContentScale.FillBounds
+            )
+
+        }
+        // 2. PLAYER IMAGE (Moved slightly left to not go off the right edge)
+        Image(
+            painter = painterResource(id = R.drawable.profileofplayer),
+            contentDescription = null,
+            modifier = Modifier.size(100.dp).clip(CircleShape)
+                .padding(top = 5.dp, end = 5.dp),
+            contentScale = ContentScale.Fit
+        )
+    }
+    // 4. THE PLAYER NAME (Locked to the horizontal bar)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(
+            text = playerName.uppercase(),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = oliveColor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+        )
+    }
+}
+
+        // 5. FOOTER SECTION (Ranking, Matches, City, Country)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Row 1: Ranking & Matches
+            Row(
+                modifier = Modifier.fillMaxWidth(0.8f),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                Text(text = ranking, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = oliveColor)
+                Text(text = matches, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = oliveColor)
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Row 2: City & Country
+            Row(
+                modifier = Modifier.fillMaxWidth(0.7f),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                Text(text = city, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = oliveColor)
+                Text(text = country, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = oliveColor)
+            }
+        }
+    }
+}
+
+@Composable
 fun FifaCardWithDownload() {
     val context = LocalContext.current
     val graphicsLayer = rememberGraphicsLayer()
@@ -885,10 +1009,10 @@ fun FifaCardWithDownload() {
         ) {
             // Add horizontal padding inside the screenshot area
             Box(
-                modifier = Modifier.padding(horizontal = 40.dp),
+                modifier = Modifier.padding(horizontal = 40.dp, vertical = 40.dp),
                 contentAlignment = Alignment.Center
             ) {
-                FifaUltimateCard()
+                RareGoldCardFixed()
             }
         }
         

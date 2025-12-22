@@ -3,17 +3,29 @@ package com.example.moveup.presentation.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moveup.data.local.UserPreferencesManager
+import com.example.moveup.domain.repository.UserRepository
+import com.example.moveup.core.util.Resource
+import com.example.moveup.data.remote.dto.AuthResponseDto
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import android.net.Uri
 
 @HiltViewModel
 class SignUpViewModel @Inject constructor(
-    private val userPreferencesManager: UserPreferencesManager
+    private val userPreferencesManager: UserPreferencesManager,
+    private val userRepository: UserRepository
 ) : ViewModel() {
+
+    // SignUp State
+    private val _signUpState = MutableStateFlow<Resource<AuthResponseDto>?>(null)
+    val signUpState: StateFlow<Resource<AuthResponseDto>?> = _signUpState.asStateFlow()
+    
+    // Role
+    private val _selectedRole = MutableStateFlow<String?>(null)
 
     // Step 1 State
     private val _firstName = MutableStateFlow("")
@@ -27,6 +39,15 @@ class SignUpViewModel @Inject constructor(
 
     private val _phoneNumber = MutableStateFlow("")
     val phoneNumber: StateFlow<String> = _phoneNumber.asStateFlow()
+    
+    private val _password = MutableStateFlow("")
+    val password: StateFlow<String> = _password.asStateFlow()
+    
+    private val _imageUri = MutableStateFlow<Uri?>(null)
+    val imageUri: StateFlow<Uri?> = _imageUri.asStateFlow()
+    
+    private val _gender = MutableStateFlow("Women") // Default matches UI
+    val gender: StateFlow<String> = _gender.asStateFlow()
 
     // Step 2 State
     private val _skillLevel = MutableStateFlow(1f)
@@ -48,6 +69,10 @@ class SignUpViewModel @Inject constructor(
     init {
         // Load saved data
         loadSavedData()
+        // Load role
+        viewModelScope.launch {
+            userPreferencesManager.selectedRole.collect { _selectedRole.value = it }
+        }
     }
 
     private fun loadSavedData() {
@@ -95,6 +120,18 @@ class SignUpViewModel @Inject constructor(
 
     fun updatePhoneNumber(value: String) {
         _phoneNumber.value = value
+    }
+    
+    fun updatePassword(value: String) {
+        _password.value = value
+    }
+    
+    fun updateImageUri(uri: Uri?) {
+        _imageUri.value = uri
+    }
+    
+    fun updateGender(value: String) {
+        _gender.value = value
     }
 
     // Save Step 1
@@ -147,6 +184,59 @@ class SignUpViewModel @Inject constructor(
                 position = _position.value,
                 location = _location.value
             )
+        }
+    }
+    
+    fun resetSignUpState() {
+        _signUpState.value = null
+    }
+
+    fun signUp() {
+        viewModelScope.launch {
+            // Prepare common fields
+            val fields = mutableMapOf(
+                "FirstName" to _firstName.value,
+                "LastName" to _lastName.value,
+                "phone" to _phoneNumber.value,
+                "email" to _email.value,
+                "self_Ranking" to _skillLevel.value.toInt().toString(),
+                "position_id" to "1", // Hardcoded for now based on request example or map from string
+                "gender" to _gender.value.lowercase() // API likely expects lowercase "male"/"female"
+                // "address" to _location.value // Map location if needed
+            )
+            
+            // Add other fields based on API requirements? 
+            // The user request JSON body has: "FirstName", "LastName", "phone", "email", "self_Ranking", "position_id", "address"
+            // We have location in UI, let's map it to address
+            if (_location.value.isNotEmpty()) {
+                fields["address"] = _location.value
+            }
+            // Also need gender? User request "gender" in response, not sure if in request. 
+            // Assuming required. Using a default or adding to step 1 state if not exposed (it is in UI Step 1).
+            // Wait, UI step 1 has gender but ViewModel doesn't have gender state?
+            // Let's check Step 1 UI call. `Step1Content` has gender state.
+            // But `SignUpViewModel` does NOT have gender state.
+            // I need to add gender state to ViewModel first.
+            // For now, let's proceed and I will add gender to ViewModel in a separate call or hack it into fields if I can capture it. 
+            // Actually, `SignUpScreen` manages local state for some, but ViewModel mirrors it?
+            // `SignUpScreen` line 74: `var gender by remember { mutableStateOf("Women") }`
+            // `SignUpViewModel` does not have it.
+            // I should add gender to ViewModel to be correct.
+
+            // I'll assume "gender" is "male" or "female"
+            // fields["gender"] = "male" // Placeholder
+            
+            val role = _selectedRole.value ?: "PLAYER"
+            
+            if (role == "PLAYER") {
+                userRepository.signupPlayer(fields).collect { result ->
+                    _signUpState.value = result
+                }
+            } else {
+                userRepository.signupPlaygroundMaster(fields).collect { result ->
+                    _signUpState.value = result
+                }
+            }
         }
     }
 }

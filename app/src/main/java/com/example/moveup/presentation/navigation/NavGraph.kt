@@ -106,7 +106,11 @@ fun NavGraph(
                 },
                 onNavigateToNext = { email ->
                     navController.navigate(Screen.OtpVerification.createRoute(email))
-                }
+                },
+                onNavigateToMap = {
+                    navController.navigate(Screen.Map.route)
+                },
+                navController = navController
             )
         }
 
@@ -427,6 +431,18 @@ fun NavGraph(
                     navController.navigate(Screen.Login.route) {
                         popUpTo(Screen.PasswordResetSuccess.route) { inclusive = true }
                     }
+                }
+            )
+        }
+
+        composable(route = Screen.Map.route) {
+            com.example.moveup.presentation.map.MapScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onLocationSelected = { location ->
+                    navController.previousBackStackEntry?.savedStateHandle?.set("location_result", location)
+                    navController.popBackStack()
                 }
             )
         }

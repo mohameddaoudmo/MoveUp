@@ -30,10 +30,10 @@ class PlayerHomeViewModel @Inject constructor(
     private val globalErrorManager: GlobalErrorManager
 ) : ViewModel() {
 
-    private val _nearbyMatchesState = MutableStateFlow<UiState<List<Match>>>(UiState.Idle)
+    private val _nearbyMatchesState = MutableStateFlow<UiState<List<Match>>>(UiState.Loading)
     val nearbyMatchesState: StateFlow<UiState<List<Match>>> = _nearbyMatchesState.asStateFlow()
 
-    private val _nearbyPlaygroundsState = MutableStateFlow<UiState<List<Playground>>>(UiState.Idle)
+    private val _nearbyPlaygroundsState = MutableStateFlow<UiState<List<Playground>>>(UiState.Loading)
     val nearbyPlaygroundsState: StateFlow<UiState<List<Playground>>> = _nearbyPlaygroundsState.asStateFlow()
 
     fun loadNearbyMatches() {

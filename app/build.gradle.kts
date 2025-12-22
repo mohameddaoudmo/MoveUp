@@ -111,8 +111,10 @@ dependencies {
     // Accompanist Permissions
     implementation("com.google.accompanist:accompanist-permissions:0.34.0")
     
-    // Google Play Services Location
+    // Google Play Services Location & Maps
     implementation("com.google.android.gms:play-services-location:21.0.1")
+    implementation(libs.maps.compose)
+    implementation(libs.play.services.maps)
     
     // Testing
     testImplementation(libs.junit)

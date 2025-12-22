@@ -23,6 +23,13 @@ import androidx.compose.ui.unit.sp
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.moveup.core.util.Resource
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 
 @Composable
 fun LoginScreen(
@@ -34,13 +41,40 @@ fun LoginScreen(
 ) {
     // 1. State Variables for Inputs
     var email by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     
     // Observe selected role
     val selectedRole by viewModel.selectedRole.collectAsState()
+    
+    val loginState by viewModel.loginState.collectAsState()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    
+    LaunchedEffect(loginState) {
+        when(val state = loginState) {
+            is Resource.Success -> {
+                // Determine message to show
+                val message = state.data?.message ?: "Login Successful"
+                // Only show snackbar if we also navigate or just show validation success?
+                // User requirement: "show in Login any error message in snackBar". 
+                // Toast for success is fine, or update to snackbar too? 
+                // "save token and show in Login any error message in snackBar" -> specific for error.
+                // Keeping Success as Toast for now as user specifically mentioned error message in snackBar.
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                viewModel.resetLoginState()
+                onSignIn(selectedRole)
+            }
+            is Resource.Error -> {
+                val message = state.message ?: "Login Failed"
+                snackbarHostState.showSnackbar(message)
+                viewModel.resetLoginState()
+            }
+            else -> {}
+        }
+    }
 
     // 2. Logic: Button is enabled only if both fields have text
-    val isFormValid = email.isNotEmpty() && phone.isNotEmpty()
+    val isFormValid = email.isNotEmpty() && password.isNotEmpty()
 
     // Colors
     val backgroundColor = Color(0xFFF9F9F9) // Light Grey Background
@@ -59,7 +93,8 @@ fun LoginScreen(
     }
 
     Scaffold(
-        containerColor = backgroundColor
+        containerColor = backgroundColor,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -107,14 +142,56 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Phone Input
-            CustomInputField(
-                label = "Phone Number",
-                placeholder = "Enter phone number",
-                value = phone,
-                onValueChange = { phone = it },
-                keyboardType = KeyboardType.Phone
-            )
+            // Password Input
+            var passwordVisible by remember { mutableStateOf(false) }
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Password",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.Black,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    placeholder = { 
+                        Text(
+                            text = "Enter Password", 
+                            color = Color.Gray.copy(alpha = 0.6f)
+                        ) 
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done
+                    ),
+                    visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    trailingIcon = {
+                        val image = if (passwordVisible)
+                            Icons.Filled.Visibility
+                        else Icons.Filled.VisibilityOff
+
+                        // Please make sure you have these icons imported or use vector resources
+                        // If not available, we can skip the icon or use standard logic
+                        IconButton(onClick = { passwordVisible = !passwordVisible }){
+                           Icon(imageVector  = image, contentDescription = null)
+                        }
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        focusedBorderColor = Color(0xFF007AFF),
+                        unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                        cursorColor = Color.Black,
+                        focusedTextColor = Color.Black,
+                        unfocusedTextColor = Color.Black
+                    )
+                )
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -133,8 +210,10 @@ fun LoginScreen(
 
             // --- Sign In Button ---
             Button(
-                onClick = { onSignIn(selectedRole) }, // Pass the role
-                enabled = isFormValid, // Disables button if fields are empty
+                onClick = { 
+                    viewModel.login(email, password)
+                }, // Call API login
+                enabled = isFormValid && loginState !is Resource.Loading, // Disable while loading
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = primaryBlue,
@@ -146,10 +225,18 @@ fun LoginScreen(
                     .fillMaxWidth()
                     .height(56.dp)
             ) {
-                Text(
-                    text = "Sign In",
-                    style = MaterialTheme.typography.titleMedium
-                )
+                if (loginState is Resource.Loading) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = "Sign In",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -230,6 +317,18 @@ fun LoginScreen(
                     textContentColor = Color.Gray
                 )
             }
+            
+            
+            // Loading Indicator - Removed as it is now in the button
+            /*
+            if (loginState is Resource.Loading) {
+                Box(modifier = Modifier.fillMaxSize()){
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = primaryBlue
+                )}
+            }
+            */
         }
     }
 }

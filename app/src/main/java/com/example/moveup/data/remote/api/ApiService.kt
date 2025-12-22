@@ -66,6 +66,23 @@ interface ApiService {
         @Query("sort_order") sortOrder: String = "desc"
     ): CategoryResponseDto
     
+    @retrofit2.http.FormUrlEncoded
+    @retrofit2.http.POST("auth/signupplayer")
+    suspend fun signupPlayer(
+        @retrofit2.http.FieldMap fields: Map<String, String>
+    ): com.example.moveup.data.remote.dto.AuthResponseDto
+
+    @retrofit2.http.FormUrlEncoded
+    @retrofit2.http.POST("auth/signupplaygroundmaster")
+    suspend fun signupPlaygroundMaster(
+        @retrofit2.http.FieldMap fields: Map<String, String>
+    ): com.example.moveup.data.remote.dto.AuthResponseDto
+
+    @retrofit2.http.POST("auth/login")
+    suspend fun login(
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.LoginRequestDto
+    ): com.example.moveup.data.remote.dto.AuthResponseDto
+
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"
     }

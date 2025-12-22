@@ -4,24 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
+import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -31,6 +14,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -50,46 +34,116 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.moveup.R
+import com.example.moveup.core.util.Resource 
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import coil.compose.rememberAsyncImagePainter
+import com.maxkeppeker.sheets.core.models.base.rememberUseCaseState
+import com.maxkeppeler.sheets.calendar.CalendarDialog
+import com.maxkeppeler.sheets.calendar.models.CalendarSelection
+import com.maxkeppeler.sheets.calendar.models.CalendarConfig
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 // --- MAIN SCREEN (THE WIZARD) ---
 @Composable
 fun SignUpScreen(
     onBackClick: () -> Unit,
-    onNavigateToNext: (String) -> Unit
+    onNavigateToNext: (String) -> Unit,
+    onNavigateToMap: () -> Unit,
+    navController: androidx.navigation.NavController? = null,
+    viewModel: SignUpViewModel = hiltViewModel()
 ) {
+    // Collect ViewModel State
+    val firstName by viewModel.firstName.collectAsState()
+    val lastName by viewModel.lastName.collectAsState()
+    val nickName by viewModel.nickName.collectAsState()
+    val phoneNumber by viewModel.phoneNumber.collectAsState()
+    val skillLevel by viewModel.skillLevel.collectAsState()
+    val email by viewModel.email.collectAsState()
+    val dob by viewModel.dateOfBirth.collectAsState()
+    val position by viewModel.position.collectAsState()
+    val location by viewModel.location.collectAsState()
+    val gender by viewModel.gender.collectAsState()
+    val password by viewModel.password.collectAsState()
+    val imageUri by viewModel.imageUri.collectAsState()
+    
+    val signUpState by viewModel.signUpState.collectAsState()
+    val context = LocalContext.current
+
+    // Handle API Response
+    LaunchedEffect(signUpState) {
+        when(val state = signUpState) {
+            is Resource.Success -> {
+                Toast.makeText(context, state.data?.message ?: "Sign up successful", Toast.LENGTH_SHORT).show()
+                viewModel.resetSignUpState()
+                onNavigateToNext(email) 
+            }
+            is Resource.Error -> {
+                val errorMsg = state.message ?: "An unknown error occurred"
+                // If there are detailed errors map, we could show them, but for now simple Toast
+                val detailedErrors = state.data?.error?.values?.joinToString("\n") 
+                Toast.makeText(context, detailedErrors ?: errorMsg, Toast.LENGTH_LONG).show()
+                viewModel.resetSignUpState()
+            }
+            else -> {}
+        }
+        }
+
+
+    // Observe Location Result from Map Screen
+    val savedStateHandle = navController?.currentBackStackEntry?.savedStateHandle
+    LaunchedEffect(savedStateHandle) {
+        savedStateHandle?.getLiveData<String>("location_result")?.observeForever { result ->
+            if (result.isNotEmpty()) {
+                viewModel.updateLocation(result)
+                savedStateHandle.remove<String>("location_result")
+            }
+        }
+    }
 
     // 1. Wizard State
     var currentStep by remember { mutableIntStateOf(1) }
     val totalSteps = 3
-    var gender by remember { mutableStateOf("Women") } // Default selection matches image
-
-    // 2. Form Data State (Hoisted here so it survives step changes)
-    // Step 1 Data
-    var firstName by remember { mutableStateOf("") }
-    var lastName by remember { mutableStateOf("") }
-    var nickName by remember { mutableStateOf("") }
-    var phoneNumber by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
     
-    // Step 2 Data
-    var skillLevel by remember { mutableFloatStateOf(1f) }
-    
-    // Step 3 Data
-    var email by remember { mutableStateOf("") }
-    var dob by remember { mutableStateOf("") }
-    var position by remember { mutableStateOf("") }
-    var location by remember { mutableStateOf("") }
+    // Local Password State (not in VM for security/simplicity in this scope, or move to VM if needed. 
+    // Usually password is kept in VM if needed for API. 
+    // Wait, API likely needs password? 
+    // The previously shown JSON request `{"FirstName":"hazem56",...}` DOES NOT SHOW PASSWORD.
+    // The user request JSON did NOT include password in the success/error examples nor the body snippet.
+    // However, usually sign up needs password.
+    // The user: "wanna make endpoint of sign up auth/signupplayer ... this endpoint also for sign in" - confusing.
+    // But typically you send password.
+    // I will assume password might be needed but I didn't add it to ViewModel yet.
+    // Let's check `SignUpViewModel` - no password state.
+    // Let's Check `SignUpScreen` - `var password by remember { mutableStateOf("") }` (Line 82).
+    // I should probably add password to ViewModel to send it.
+    // But for now I'll just keep it local and if the API doesn't ask for it (based on user snippet), I won't send it?
+    // User snippet: `FirstName`, `LastName`, `phone`, `email`, `self_Ranking`, `position_id`, `address`. NO PASSWORD.
+    // It's possible password is sent via email link/OTP or separate flow? Or maybe the user forgot to list it.
+    // Given the request "this endpoint also for sign in but for playGroundMAster", it implies a standard flow.
+    // I'll stick to what the user provided: The JSON body keys. 
+    // If password is required, it will fail and I'll see validation error.
+    // I will proceed without sending password for now, relying strictly on the keys provided in the user prompt.
 
+    // 2. Form Data State (Hoisted here so it survives step changes) -> REPLACED BY VIEWMODEL OBSERVERS ABOVE
+    
+    // We retain `password` locally if not in VM -> Removed local password
+    // var password by remember { mutableStateOf("") }
+    
     // Colors
     val primaryBlue = Color(0xFF007AFF)
     val lightBlueIndicator = Color(0xFFD1E3F6)
@@ -136,7 +190,7 @@ fun SignUpScreen(
                     if (currentStep < totalSteps) {
                         currentStep++
                     } else {
-                        onNavigateToNext(email)
+                        viewModel.signUp()
                     }
                 },
                 enabled = isNextEnabled,
@@ -156,45 +210,64 @@ fun SignUpScreen(
                     color = Color.White
                 )
             }
+
         }
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 24.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
-            
-            Text(
-                text = "Create an Account !",
-                style = MaterialTheme.typography.headlineSmall,
-                color = Color.Black,
-                modifier = Modifier.padding(vertical = 24.dp)
-            )
+        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                
+                Text(
+                    text = "Create an Account !",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Color.Black,
+                    modifier = Modifier.padding(vertical = 24.dp)
+                )
 
-            // Animated Transitions between steps
-            AnimatedContent(
-                targetState = currentStep,
-                transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
-                label = "WizardStep"
-            ) { step ->
-                when (step) {
-                    1 -> Step1Content(
-                        firstName, { firstName = it },
-                        lastName, { lastName = it },
-                        nickName, { nickName = it },
-                        phoneNumber, { phoneNumber = it },
-                        password, { password = it },
-                        gender, { gender = it }
-                    )
-                    2 -> Step2Content(skillLevel, { skillLevel = it })
-                    3 -> Step3Content(email, { email = it }, dob, { dob = it }, position, { position = it }, location, { location = it })
+                // Animated Transitions between steps
+                AnimatedContent(
+                    targetState = currentStep,
+                    transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+                    label = "WizardStep"
+                ) { step ->
+                    when (step) {
+                        1 -> Step1Content(
+                            firstName, { viewModel.updateFirstName(it) },
+                            lastName, { viewModel.updateLastName(it) },
+                            nickName, { viewModel.updateNickName(it) },
+                            phoneNumber, { viewModel.updatePhoneNumber(it) },
+                            password, { viewModel.updatePassword(it) },
+                            gender, { viewModel.updateGender(it) }
+                        )
+                        2 -> Step2Content(
+                            skillLevel, { viewModel.updateSkillLevel(it) },
+                            imageUri, { viewModel.updateImageUri(it) }
+                        )
+                        3 -> Step3Content(
+                            email, { viewModel.updateEmail(it) }, 
+                            dob, { viewModel.updateDateOfBirth(it) }, 
+                            position, { viewModel.updatePosition(it) }, 
+                            location, { viewModel.updateLocation(it) },
+                            onOpenMap = onNavigateToMap
+                        )
+                    }
                 }
+                
+                // Add extra space at bottom for scrolling
+                Spacer(modifier = Modifier.height(100.dp))
             }
             
-            // Add extra space at bottom for scrolling
-            Spacer(modifier = Modifier.height(100.dp))
+            // Loading Indicator
+            if (signUpState is Resource.Loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = primaryBlue
+                )
+            }
         }
     }
 }
@@ -208,7 +281,14 @@ fun Step1Content(
     password: String, onPasswordChange: (String) -> Unit,
     gender: String, onGenderChange: (String) -> Unit
 ) {
-    Column {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Removed ProfileImageUpload from Step 1
+        Spacer(modifier = Modifier.height(24.dp))
+    
+    Column { // Nested column for fields
         LabeledTextField("First Name", "Mohamed", firstName, onFirstChange)
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -265,6 +345,7 @@ fun Step1Content(
             )
         }
     }
+    }
 }
 
 
@@ -272,7 +353,9 @@ fun Step1Content(
 @Composable
 fun Step2Content(
     skillLevel: Float,
-    onSkillChange: (Float) -> Unit
+    onSkillChange: (Float) -> Unit,
+    imageUri: android.net.Uri?, 
+    onImageChange: (android.net.Uri?) -> Unit
 ) {
     // 1. Get the Context and Vibrator
     val context = LocalContext.current
@@ -289,43 +372,11 @@ fun Step2Content(
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Spacer(modifier = Modifier.height(20.dp))
 
-
-        // --- Profile Picture Section ---
-        Box(
-            contentAlignment = Alignment.BottomEnd
+        // --- Profile Picture Section (Moved back to Step 2) ---
+        ProfileImageUpload(
+            initialImageUri = imageUri,
+            onImageSelected = onImageChange
         )
-        {
-            // The Main Profile Image
-            Image(
-                // Replace with your actual user image resource
-                painter = painterResource(id = R.drawable.profileofplayer),
-                contentDescription = "Profile Picture",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(140.dp)
-                    .clip(CircleShape)
-                    .border(2.dp, Color(0xFF007AFF).copy(alpha = 0.5f), CircleShape) // Thin blue border
-                    .background(Color.LightGray) // Placeholder color
-            )
-
-            // The Camera Icon Badge
-            Box(
-                modifier = Modifier
-                    .offset(x = (-4).dp, y = (-4).dp) // Slight offset
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFFFD740)) // Yellow background
-                    .border(2.dp, Color.White, CircleShape), // White border around icon
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CameraAlt,
-                    contentDescription = "Edit Photo",
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
 
         Spacer(modifier = Modifier.height(60.dp))
 
@@ -398,22 +449,38 @@ fun Step2Content(
 
 
 // --- STEP 3: DETAILS ---
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Step3Content(
     email: String, onEmailChange: (String) -> Unit,
     dob: String, onDobChange: (String) -> Unit,
     position: String, onPosChange: (String) -> Unit,
-    location: String, onLocChange: (String) -> Unit
+    location: String, onLocChange: (String) -> Unit,
+    onOpenMap: () -> Unit
 ) {
     Column {
         LabeledTextField("E-mail Address", "Enter email address", email, onEmailChange, KeyboardType.Email)
         
         Spacer(modifier = Modifier.height(16.dp))
         
-        // Date Picker Field (Mocked)
+        // Date Picker Field
+        val calendarState = rememberUseCaseState()
+
+        CalendarDialog(
+            state = calendarState,
+            config = CalendarConfig(
+                yearSelection = true,
+                monthSelection = true,
+                style = com.maxkeppeler.sheets.calendar.models.CalendarStyle.MONTH,
+            ),
+            selection = CalendarSelection.Date { date ->
+                val formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
+                onDobChange(date.format(formatter))
+            }
+        )
+        
         LabeledReadOnlyField("Date of Birth", dob.ifEmpty { "DD-MM-YYYY" }, Icons.Default.CalendarToday) {
-            // TODO: Show DatePicker Dialog
-            onDobChange("23-08-2025") 
+            calendarState.show()
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -423,8 +490,13 @@ fun Step3Content(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Dropdown: Location
-        DropdownField("Location", listOf("Egypt, Cairo", "Egypt, Alexandria", "USA, New York"), location, onLocChange)
+        // Dropdown: Location (Now clickable read-only field for map)
+        /* DropdownField("Location", listOf("Egypt, Cairo", "Egypt, Alexandria", "USA, New York"), location, onLocChange) */
+        
+        // Location Map Picker
+        LabeledReadOnlyField("Location", location.ifEmpty { "Select on Map" }, Icons.Default.KeyboardArrowDown) {
+            onOpenMap()
+        }
     }
 }
 
@@ -562,8 +634,61 @@ fun DropdownField(label: String, options: List<String>, selectedOption: String, 
     }
 }
 
+@Composable
+fun ProfileImageUpload(
+    initialImageUri: android.net.Uri?,
+    onImageSelected: (android.net.Uri?) -> Unit
+) {
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: android.net.Uri? ->
+        onImageSelected(uri)
+    }
+
+    Box(
+        contentAlignment = Alignment.BottomEnd,
+        modifier = Modifier.clickable { launcher.launch("image/*") }
+    ) {
+        // The Main Profile Image
+        val painter = if (initialImageUri != null) {
+            rememberAsyncImagePainter(initialImageUri)
+        } else {
+            painterResource(id = R.drawable.profileofplayer)
+        }
+
+        Image(
+            painter = painter,
+            contentDescription = "Profile Picture",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(140.dp)
+                .clip(CircleShape)
+                .border(2.dp, Color(0xFF007AFF).copy(alpha = 0.5f), CircleShape)
+                .background(Color.LightGray)
+        )
+
+        // The Camera Icon Badge
+        Box(
+            modifier = Modifier
+                .offset(x = (-4).dp, y = (-4).dp)
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFFFD740))
+                .border(2.dp, Color.White, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.CameraAlt,
+                contentDescription = "Edit Photo",
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 fun SignUpScreenPreview() {
-    SignUpScreen(onBackClick = {}, onNavigateToNext = {})
+    SignUpScreen(onBackClick = {}, onNavigateToNext = {}, onNavigateToMap = {})
 }

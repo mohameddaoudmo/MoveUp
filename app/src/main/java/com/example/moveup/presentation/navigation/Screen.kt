@@ -43,5 +43,6 @@ sealed class Screen(val route: String) {
     data object NewPassword : Screen("new_password_screen")
     data object PasswordResetSuccess : Screen("password_reset_success_screen")
     
+    data object Map : Screen("map_screen")
     data object Search : Screen("search_screen")
 }

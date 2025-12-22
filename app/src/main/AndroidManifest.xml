@@ -23,6 +23,11 @@
         android:usesCleartextTraffic="true"
         android:networkSecurityConfig="@xml/network_security_config"
         tools:targetApi="33">
+        
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyCbANqlnUIGMWePKS1LK901g_AkpBnh0-A" />
+            
         <activity
             android:name=".MainActivity"
             android:exported="true"
