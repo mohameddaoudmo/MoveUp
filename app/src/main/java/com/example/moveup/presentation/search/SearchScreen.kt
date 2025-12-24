@@ -43,13 +43,14 @@ val BackgroundWhite = Color(0xFFF9F9F9)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SportsAppSearchScreen(
+    initialTab: Int = 0,
     onHomeClick: () -> Unit,
     onSportsClick: () -> Unit,
     onWalletClick: () -> Unit,
     onProfileClick: () -> Unit,
     viewModel: SearchViewModel = hiltViewModel()
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) } // 0: Matches, 1: Playgrounds
+    var selectedTab by remember { mutableIntStateOf(initialTab) } // 0: Matches, 1: Playgrounds
     var showFilterSheet by remember { mutableStateOf(false) }
     
     val matchesState by viewModel.matchesState.collectAsState()

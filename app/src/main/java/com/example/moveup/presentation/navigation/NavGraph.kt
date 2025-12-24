@@ -205,13 +205,13 @@ fun NavGraph(
                         }
                     },
                     onNavigateToAllMatches = {
-                        navController.navigate(Screen.AllMatches.route)
+                        navController.navigate(Screen.Search.createRoute(0))
                     },
                     onNavigateToAllPlaygrounds = {
-                        navController.navigate(Screen.AllPlaygrounds.route)
+                        navController.navigate(Screen.Search.createRoute(1))
                     },
                     onNavigateToSearch = {
-                        navController.navigate(Screen.Search.route)
+                        navController.navigate(Screen.Search.createRoute(0))
                     }
                 )
             }
@@ -326,8 +326,10 @@ fun NavGraph(
 
 
 
-        composable(route = Screen.Search.route) {
+        composable(route = Screen.Search.route) { backStackEntry ->
+            val initialTab = backStackEntry.arguments?.getString("initialTab")?.toIntOrNull() ?: 0
             com.example.moveup.presentation.search.SportsAppSearchScreen(
+                initialTab = initialTab,
                 onHomeClick = {
                     navController.navigate(Screen.PlayerHome.route) {
                         popUpTo(Screen.PlayerHome.route) { inclusive = true }
@@ -363,7 +365,7 @@ fun NavGraph(
                         }
                     },
                     onSearchClick = {
-                        navController.navigate(Screen.Search.route)
+                        navController.navigate(Screen.Search.createRoute(0))
                     },
                     onSportsClick = {
                         navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))

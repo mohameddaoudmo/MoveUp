@@ -199,11 +199,11 @@ fun LoginScreen(
             Text(
                 text = "Forgot Password?",
                 style = MaterialTheme.typography.bodyMedium,
-                color = primaryBlue,
+                color = Color.Gray,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
                     .align(Alignment.End)
-                    .clickable { onNavigateToForgotPassword() }
+                    //.clickable { onNavigateToForgotPassword() } // Disabled
             )
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -211,9 +211,9 @@ fun LoginScreen(
             // --- Sign In Button ---
             Button(
                 onClick = { 
-                    viewModel.login(email, password)
-                }, // Call API login
-                enabled = isFormValid && loginState !is Resource.Loading, // Disable while loading
+                    // viewModel.login(email, password) // Disabled
+                }, 
+                enabled = false, // Permanently disabled
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = primaryBlue,
@@ -246,7 +246,7 @@ fun LoginScreen(
                 withStyle(style = SpanStyle(color = Color.Gray)) {
                     append("Don't have an account? ")
                 }
-                withStyle(style = SpanStyle(color = primaryBlue, fontWeight = FontWeight.Bold)) {
+                withStyle(style = SpanStyle(color = Color.Gray, fontWeight = FontWeight.Bold)) { // Changed to Gray
                     append("Sign up")
                 }
             }
@@ -254,7 +254,7 @@ fun LoginScreen(
             Text(
                 text = signUpText,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.clickable { onNavigateToSignUp() }
+                modifier = Modifier //.clickable { onNavigateToSignUp() } // Disabled
             )
 
             // --- Bottom Footer (Push to bottom) ---

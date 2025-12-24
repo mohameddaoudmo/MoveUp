@@ -140,6 +140,12 @@ fun PlayerHomeScreen(
         )
     )
 
+    // Observe isGuest from ViewModel
+    val isGuestState by viewModel.isGuest.collectAsState()
+
+     // Use the observed state, falling back to the parameter if needed (though the VM state is the source of truth now)
+    val finalIsGuest = isGuestState
+    
     // Load matches and playgrounds only once when screen is first composed
     LaunchedEffect(Unit) {
         // Request permissions first if not granted
@@ -171,7 +177,7 @@ fun PlayerHomeScreen(
             com.example.moveup.presentation.common.HomeBottomNavigation(
                 currentRoute = "home",
                 onProfileClick = {
-                    if (isGuest) {
+                    if (finalIsGuest) {
                         showLoginDialog = true
                     } else {
                         onNavigateToProfile()
@@ -190,16 +196,16 @@ fun PlayerHomeScreen(
         ) {
             // 1. Top Header
             TopHeaderSection(
-                isGuest = isGuest,
+                isGuest = finalIsGuest,
                 onAddClick = {
-                    if (isGuest) {
+                    if (finalIsGuest) {
                         showLoginDialog = true
                     } else {
                         onNavigateToAddMatch()
                     }
                 },
                 onProfileClick = {
-                    if (isGuest) {
+                    if (finalIsGuest) {
                         showLoginDialog = true
                     } else {
                         onNavigateToProfile()
@@ -211,7 +217,7 @@ fun PlayerHomeScreen(
 //            FilterSection()
 
             // 3. Upcoming Match Banner
-            if (!isGuest) {
+            if (!finalIsGuest) {
                 UpcomingMatchSection()
             }
 
@@ -231,8 +237,8 @@ fun PlayerHomeScreen(
                 Text(
                     text = "See More",
                     style = MaterialTheme.typography.labelLarge,
-                    color = PrimaryBlue,
-                    modifier = Modifier.clickable { onNavigateToAllMatches() }
+                    color = TextGray, // Disabled color
+                    modifier = Modifier //.clickable { onNavigateToAllMatches() } // Disabled
                 )
             }
 
@@ -312,8 +318,8 @@ fun PlayerHomeScreen(
                 Text(
                     text = "See More",
                     style = MaterialTheme.typography.labelLarge,
-                    color = PrimaryBlue,
-                    modifier = Modifier.clickable { onNavigateToAllPlaygrounds() }
+                    color = TextGray, // Disabled color
+                    modifier = Modifier //.clickable { onNavigateToAllPlaygrounds() } // Disabled
                 )
 
             }

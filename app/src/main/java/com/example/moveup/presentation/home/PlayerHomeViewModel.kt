@@ -2,6 +2,7 @@ package com.example.moveup.presentation.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.moveup.data.local.UserPreferencesManager
 import com.example.moveup.domain.model.Match
 import com.example.moveup.domain.model.Playground
 import com.example.moveup.domain.repository.MatchRepository
@@ -11,10 +12,14 @@ import com.example.moveup.util.GlobalErrorManager
 import com.example.moveup.util.LocationHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
 sealed class UiState<out T> {
     object Idle : UiState<Nothing>()
     object Loading : UiState<Nothing>()
@@ -27,8 +32,17 @@ class PlayerHomeViewModel @Inject constructor(
     private val matchRepository: MatchRepository,
     private val playgroundRepository: PlaygroundRepository,
     private val locationHelper: LocationHelper,
-    private val globalErrorManager: GlobalErrorManager
+    private val globalErrorManager: GlobalErrorManager,
+    private val userPreferencesManager: UserPreferencesManager
 ) : ViewModel() {
+
+    val isGuest: StateFlow<Boolean> = userPreferencesManager.authToken
+        .map { it.isNullOrBlank() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = true
+        )
 
     private val _nearbyMatchesState = MutableStateFlow<UiState<List<Match>>>(UiState.Loading)
     val nearbyMatchesState: StateFlow<UiState<List<Match>>> = _nearbyMatchesState.asStateFlow()

@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,7 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -36,6 +39,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -95,7 +101,14 @@ fun MatchDetailsScreen(
             )
         },
         bottomBar = {
-            BottomJoinBar(onJoinClick = {
+            val price = if (matchDetailsState is MatchDetailsUiState.Success) {
+                (matchDetailsState as MatchDetailsUiState.Success).match.price
+            } else {
+                "--"
+            }
+            BottomJoinBar(
+                price = price,
+                onJoinClick = {
                 onJoinMatchClick()
             })
         },
@@ -155,6 +168,25 @@ fun MatchDetailsContent(
     gameId: String,
     paddingValues: PaddingValues
 ) {
+    // State for the currently displayed main image
+    var selectedImage by remember { mutableStateOf(match.playground.image) }
+    // State for full screen viewer
+    var showFullScreenImage by remember { mutableStateOf(false) }
+
+    // If main image changes (e.g. data reload), update selectedImage
+    LaunchedEffect(match.playground.image) {
+        if (selectedImage.isEmpty()) {
+            selectedImage = match.playground.image
+        }
+    }
+
+    if (showFullScreenImage) {
+        FullScreenImageViewer(
+            imageUrl = selectedImage,
+            onDismiss = { showFullScreenImage = false }
+        )
+    }
+
     Column(
         modifier = Modifier
             .padding(paddingValues)
@@ -162,7 +194,13 @@ fun MatchDetailsContent(
             .fillMaxSize()
     ) {
         // 1. Image Pager & Thumbnails
-        ImageGallerySection(image = match.playground.image,gameId = gameId, images = match.playground.images)
+        ImageGallerySection(
+            image = selectedImage, // Use state
+            gameId = gameId,
+            images = match.playground.images,
+            onImageClick = { showFullScreenImage = true },
+            onThumbnailClick = { newImage -> selectedImage = newImage }
+        )
 
         // 2. Main Content Body
         Column(modifier = Modifier.padding(16.dp)) {
@@ -275,10 +313,16 @@ fun MatchDetailsContent(
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ImageGallerySection(image: String, gameId: String, images: List<String> = emptyList()) {
+fun ImageGallerySection(
+    image: String, 
+    gameId: String, 
+    images: List<String> = emptyList(),
+    onImageClick: () -> Unit = {},
+    onThumbnailClick: (String) -> Unit = {}
+) {
     
     Column {
-        // Main Image (Static from match.playground.image)
+        // Main Image (Dynamic from selectedImage)
         Box(modifier = Modifier
             .fillMaxWidth()
             .height(220.dp)
@@ -298,6 +342,7 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
                                 rememberSharedContentState(key = "game_image_$gameId"),
                                 animatedVisibilityScope = animatedVisibilityScope
                             )
+                            .clickable { onImageClick() } // Make main image clickable
                     ) {
                              if (image.isNotEmpty() && image != "http://move-up.gostcode.com/public/placeholders/user.png") {
                                 AsyncImage(
@@ -325,7 +370,9 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = Color.Transparent,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable { onImageClick() } // Make main image clickable
                 ) {
                     if (image.isNotEmpty() && image != "http://move-up.gostcode.com/public/placeholders/user.png") {
                         AsyncImage(
@@ -367,6 +414,7 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
                             .size(80.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color.LightGray)
+                            .clickable { onThumbnailClick(imageUrl) } // Handle thumbnail click
                     ) {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
@@ -634,7 +682,7 @@ fun RefundPolicyCard() {
 }
 
 @Composable
-fun BottomJoinBar(onJoinClick: () -> Unit) {
+fun BottomJoinBar(price: String, onJoinClick: () -> Unit) {
     Surface(
         shadowElevation = 16.dp,
         color = Color.White
@@ -649,7 +697,7 @@ fun BottomJoinBar(onJoinClick: () -> Unit) {
         ) {
             Column {
                 Text("Total Price", color = TextGray, fontSize = 14.sp)
-                Text("$12", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text("$$price", fontWeight = FontWeight.Bold, fontSize = 20.sp)
             }
             
             Button(
@@ -670,4 +718,69 @@ fun BottomJoinBar(onJoinClick: () -> Unit) {
 @Composable
 fun PreviewMatchDetails() {
     MatchDetailsScreen(gameId = "1")
+}
+@Composable
+fun FullScreenImageViewer(imageUrl: String, onDismiss: () -> Unit) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true
+        )
+    ) {
+        var scale by remember { mutableFloatStateOf(1f) }
+        var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        scale = maxOf(1f, minOf(scale * zoom, 5f))
+                        val maxX = (size.width * (scale - 1)) / 2
+                        val maxY = (size.height * (scale - 1)) / 2
+                        val newOffset = offset + pan
+                        offset = androidx.compose.ui.geometry.Offset(
+                            x = newOffset.x.coerceIn(-maxX, maxX),
+                            y = newOffset.y.coerceIn(-maxY, maxY)
+                        )
+                    }
+                }
+        ) {
+            // Close Button
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+                    .statusBarsPadding()
+                    .zIndex(1f)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Close",
+                    tint = Color.White
+                )
+            }
+
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(imageUrl)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .graphicsLayer(
+                        scaleX = scale,
+                        scaleY = scale,
+                        translationX = offset.x,
+                        translationY = offset.y
+                    )
+                    .fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
+        }
+    }
 }

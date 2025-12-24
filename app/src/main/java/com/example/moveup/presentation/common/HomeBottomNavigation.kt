@@ -48,26 +48,32 @@ fun HomeBottomNavigation(
             icon = { Icon(Icons.Default.Search, contentDescription = null) },
             label = { Text("Search", style = MaterialTheme.typography.labelSmall) },
             selected = currentRoute == "search",
-            onClick = onSearchClick,
+            onClick = { /* Disabled */ },
+            enabled = false, // Disabled
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = PrimaryBlue,
                 selectedTextColor = PrimaryBlue,
                 indicatorColor = Color.Transparent,
                 unselectedIconColor = TextGray,
-                unselectedTextColor = TextGray
+                unselectedTextColor = TextGray,
+                disabledIconColor = TextGray.copy(alpha = 0.5f),
+                disabledTextColor = TextGray.copy(alpha = 0.5f)
             )
         )
         NavigationBarItem(
             icon = { Icon(Icons.Default.SportsSoccer, contentDescription = null) },
             label = { Text("Sports", style = MaterialTheme.typography.labelSmall) },
             selected = currentRoute == "sports",
-            onClick = onSportsClick,
+            onClick = { /* Disabled */ },
+            enabled = false, // Disabled
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = PrimaryBlue,
                 selectedTextColor = PrimaryBlue,
                 indicatorColor = Color.Transparent,
                 unselectedIconColor = TextGray,
-                unselectedTextColor = TextGray
+                unselectedTextColor = TextGray,
+                disabledIconColor = TextGray.copy(alpha = 0.5f),
+                disabledTextColor = TextGray.copy(alpha = 0.5f)
             )
         )
         NavigationBarItem(
@@ -87,13 +93,16 @@ fun HomeBottomNavigation(
             icon = { Icon(Icons.Default.PersonOutline, contentDescription = null) },
             label = { Text("Profile", style = MaterialTheme.typography.labelSmall) },
             selected = currentRoute == "profile",
-            onClick = onProfileClick,
+            onClick = { /* Disabled */ },
+            enabled = false, // Disabled
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = PrimaryBlue,
                 selectedTextColor = PrimaryBlue,
                 indicatorColor = Color.Transparent,
                 unselectedIconColor = TextGray,
-                unselectedTextColor = TextGray
+                unselectedTextColor = TextGray,
+                disabledIconColor = TextGray.copy(alpha = 0.5f),
+                disabledTextColor = TextGray.copy(alpha = 0.5f)
             )
         )
     }
