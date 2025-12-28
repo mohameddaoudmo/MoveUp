@@ -49,6 +49,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -105,11 +106,14 @@ data class MatchFormData(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddNewMatchScreen(
+    viewModel: AddNewMatchViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
     onBackClick: () -> Unit = {},
     onMatchCreated: () -> Unit = {}
 ) {
     var currentStep by remember { mutableIntStateOf(0) } // 0=Intro, 1-4=Steps, 5=Success
     var formData by remember { mutableStateOf(MatchFormData()) }
+    val nearbyPlaygroundsState by viewModel.nearbyPlaygroundsState.collectAsState()
+    val searchPlaygroundsState by viewModel.searchPlaygroundsState.collectAsState()
 
     Scaffold(
         modifier = Modifier.background(Color.White),
@@ -179,7 +183,13 @@ fun AddNewMatchScreen(
             Box(modifier = Modifier.weight(1f)) {
                 when (currentStep) {
                     0 -> IntroStep()
-                    1 -> Step1Where(formData) { formData = formData.copy(location = it) }
+                    1 -> Step1Where(
+                        data = formData, 
+                        nearbyUiState = nearbyPlaygroundsState,
+                        searchUiState = searchPlaygroundsState,
+                        onSearch = viewModel::searchPlaygrounds,
+                        onUpdate = { formData = formData.copy(location = it) }
+                    )
                     2 -> Step2When(formData) { formData = it }
                     3 -> Step3Settings(formData) { formData = it }
                     4 -> Step4Payment(formData) { formData = it }
@@ -404,34 +414,53 @@ fun IntroStep() {
 
 // --- Step 1: Where ---
 @Composable
-fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
+fun Step1Where(
+    data: MatchFormData, 
+    nearbyUiState: com.example.moveup.presentation.home.UiState<List<com.example.moveup.domain.model.Playground>>,
+    searchUiState: com.example.moveup.presentation.home.UiState<com.example.moveup.domain.model.PaginatedPlaygrounds>,
+    onSearch: (String) -> Unit,
+    onUpdate: (String) -> Unit
+) {
     var searchQuery by remember { mutableStateOf("") }
     
     // Sample locations data with name and description
     data class LocationItem(val name: String, val description: String)
     
-    val allLocations = listOf(
-        LocationItem("Westminster", "Barnard Park Football Pitch"),
-        LocationItem("Barnard Park", "North London Sports Ground"),
-        LocationItem("Hyde Park", "Central London Field"),
-        LocationItem("Regent's Park", "Premium Football Pitch"),
-        LocationItem("Victoria Park", "East London Sports Complex"),
-        LocationItem("Battersea Park", "South London Sports Field"),
-        LocationItem("Clapham Common", "Southwest London Pitch"),
-        LocationItem("Hampstead Heath", "North London Open Field")
-    )
+    val allLocations: List<LocationItem> = when(nearbyUiState) { // map state to list
+         is com.example.moveup.presentation.home.UiState.Success -> nearbyUiState.data.map { LocationItem(it.name, it.address) }
+         else -> emptyList()
+    }
     
-    // Filter locations based on search query
-    val filteredLocations = remember(searchQuery) {
-        if (searchQuery.isEmpty()) {
-            allLocations
-        } else {
-            allLocations.filter { location ->
-                location.name.contains(searchQuery, ignoreCase = true) ||
-                location.description.contains(searchQuery, ignoreCase = true)
-            }
+    // Trigger search when query changes
+    androidx.compose.runtime.LaunchedEffect(searchQuery) {
+        if (searchQuery.isNotBlank()) {
+            onSearch(searchQuery)
         }
     }
+
+    // Determine what to show
+    val displayedLocations = if (searchQuery.isEmpty()) {
+        allLocations
+    } else {
+        when (searchUiState) {
+            is com.example.moveup.presentation.home.UiState.Success -> {
+                searchUiState.data.playgrounds.map { LocationItem(it.name, it.address) }
+            }
+             is com.example.moveup.presentation.home.UiState.Loading -> {
+                 // You might want to show a loading indicator or keep previous results
+                 // For now, let's return empty list or maybe null to indicate loading
+                 emptyList() 
+             }
+            else -> emptyList()
+        }
+    }
+    
+    // Determine if we should show "No locations found"
+    // If search query is not empty, and state is Success but list is empty -> No results
+    // If search query is not empty, and state is Error -> No results (or error)
+    val showNoResults = searchQuery.isNotEmpty() && 
+        (searchUiState is com.example.moveup.presentation.home.UiState.Success && searchUiState.data.playgrounds.isEmpty() ||
+         searchUiState is com.example.moveup.presentation.home.UiState.Error)
 
     Column(modifier = Modifier.padding(16.dp)) {
         OutlinedTextField(
@@ -463,7 +492,8 @@ fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
 
         // Display filtered results
-        if (filteredLocations.isEmpty()) {
+        // Display filtered results
+        if (showNoResults) {
             // No results found
             Column(
                 modifier = Modifier
@@ -492,8 +522,8 @@ fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
         } else {
             // Display filtered locations
             LazyColumn {
-                items(filteredLocations.size) { index ->
-                    val location = filteredLocations[index]
+                items(displayedLocations.size) { index ->
+                    val location = displayedLocations[index]
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -526,7 +556,7 @@ fun Step1Where(data: MatchFormData, onUpdate: (String) -> Unit) {
                             tint = Color.LightGray
                         )
                     }
-                    if (index < filteredLocations.size - 1) {
+                    if (index < displayedLocations.size - 1) {
                         HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
                     }
                 }
