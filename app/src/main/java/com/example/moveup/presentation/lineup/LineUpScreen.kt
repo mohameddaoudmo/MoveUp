@@ -182,7 +182,7 @@ fun LineUpScreen(
                                     this[index] = Player(
                                         id = domainPlayer.id,
                                         name = domainPlayer.firstName, 
-                                        role = "PLY",
+                                        role = domainPlayer.position ?: "PLY",
                                         imageUrl = domainPlayer.image
                                     )
                                 }
@@ -203,7 +203,7 @@ fun LineUpScreen(
                                     this[index] = Player(
                                         id = domainPlayer.id,
                                         name = domainPlayer.firstName, 
-                                        role = "PLY",
+                                        role = domainPlayer.position ?: "PLY",
                                         imageUrl = domainPlayer.image
                                     )
                                 }
