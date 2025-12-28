@@ -7,6 +7,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navDeepLink
+import android.content.Intent
 import com.example.moveup.presentation.auth.LoginScreen
 import com.example.moveup.presentation.auth.OtpVerificationScreen
 import com.example.moveup.presentation.auth.SignUpScreen
@@ -229,7 +231,15 @@ fun NavGraph(
             UsersScreen()
         }
 
-        composable(route = Screen.MatchDetails.route) { backStackEntry ->
+        composable(
+            route = Screen.MatchDetails.route,
+            deepLinks = listOf(
+                navDeepLink {
+                    uriPattern = "moveup://match/{gameId}"
+                    action = Intent.ACTION_VIEW
+                }
+            )
+        ) { backStackEntry ->
             val gameId = backStackEntry.arguments?.getString("gameId") ?: ""
             val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
             CompositionLocalProvider(

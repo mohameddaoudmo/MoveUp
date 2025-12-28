@@ -1,5 +1,6 @@
 package com.example.moveup.presentation.home
 
+import android.util.Log
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -9,7 +10,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,8 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,13 +43,11 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsSoccer
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +57,6 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -74,7 +69,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -84,21 +78,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.util.lerp
-import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.moveup.R
-import com.example.moveup.presentation.playgrounds.PlaygroundCardItem
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import kotlin.math.absoluteValue
 
 // CompositionLocal for AnimatedVisibilityScope and SharedTransitionScope
 val LocalNavAnimatedVisibilityScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
@@ -146,9 +134,6 @@ fun PlayerHomeScreen(
         if (!locationPermissionState.allPermissionsGranted) {
             locationPermissionState.launchMultiplePermissionRequest()
         }
-        // Load matches and playgrounds after checking permissions
-        viewModel.loadNearbyMatches()
-        viewModel.loadNearbyPlaygrounds()
     }
 
     if (showLoginDialog) {
@@ -250,9 +235,11 @@ fun PlayerHomeScreen(
                     val matches = (nearbyMatchesState as UiState.Success).data
                     matches.forEachIndexed { index, match ->
                         GameCardItem(
+                            date = match.date,
+                            time = match.startTime,
                             modifier = Modifier.padding(horizontal = 20.dp),
                             gameId = match.id.toString(),
-                            title = match.playground.name,
+                            title = match.name,
                             hostName = "${match.organizer.firstName} ${match.organizer.lastName}",
                             distance = match.distance?.let { String.format("%.1f Km", it / 1000) } ?: "N/A",
                             players = "${match.playersCount}/${match.playersPerSide * 2}",
@@ -562,7 +549,7 @@ fun UpcomingMatchSection() {
 
 
             
-            DateRibbon(modifier = Modifier.align(Alignment.TopStart).padding(start = 10.dp))
+            DateRibbon(modifier = Modifier.align(Alignment.TopStart).padding(start = 10.dp), date = "",time="")
         }
             val rotation = rememberInfiniteTransition().animateFloat(
                 initialValue = 0f,
@@ -603,8 +590,11 @@ fun GameCardItem(
     price: String,
     imageRes: Int? = null,
     imageUrl: String? = null,
+    date: String="",
+    time: String="",
     onClaimSpot: (String) -> Unit = {}
 ) {
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -620,23 +610,25 @@ fun GameCardItem(
                 
                 if (sharedTransitionScope != null && animatedVisibilityScope != null) {
                     with(sharedTransitionScope) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color.Transparent,
+                        Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .sharedElement(
                                     rememberSharedContentState(key = "game_image_$gameId"),
-                                    animatedVisibilityScope = animatedVisibilityScope
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    boundsTransform = { _, _ ->
+                                        androidx.compose.animation.core.tween(300)
+                                    }
                                 )
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color.LightGray)
                         ) {
                             if (imageUrl != null && imageUrl != "http://move-up.gostcode.com/public/placeholders/user.png") {
                                 AsyncImage(
                                     model = ImageRequest.Builder(LocalContext.current)
                                         .data(imageUrl)
-                                        .crossfade(true)
-                                    .placeholder(R.drawable.playgroundplaceholder)
-                                    .error(R.drawable.noaviableplayground)
+                                        .placeholder(R.drawable.playgroundplaceholder)
+                                        .error(R.drawable.noaviableplayground)
                                         .build(),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
@@ -653,10 +645,11 @@ fun GameCardItem(
                         }
                     }
                 } else {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color.Transparent,
-                        modifier = Modifier.fillMaxSize()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.LightGray)
                     ) {
                         if (imageUrl != null && imageUrl != "http://move-up.gostcode.com/public/placeholders/user.png") {
                             AsyncImage(
@@ -681,7 +674,7 @@ fun GameCardItem(
                     }
                 }
                 
-                DateRibbon(modifier = Modifier.align(Alignment.TopStart).padding(start = 5.dp))
+                DateRibbon(modifier = Modifier.align(Alignment.TopStart).padding(start = 5.dp), date =date , time = time)
                 
                 Surface(
                     color = Color.White,
@@ -709,7 +702,9 @@ fun GameCardItem(
                 
                 Spacer(modifier = Modifier.height(8.dp))
                 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(             modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Person, null, modifier = Modifier.size(14.dp), tint = TextGray)
                     Text(
                         hostName,
@@ -779,9 +774,35 @@ fun SectionHeader(title: String) {
 }
 
 @Composable
-fun DateRibbon(modifier: Modifier = Modifier) {
-    Box (
+fun DateRibbon(modifier: Modifier = Modifier,date:String,time:String) {
+    Log.d("DateRibbon", "Date: $date, Time: $time")
+    // Parse Date: "2025-12-27 00:00:00" -> "27 Dec"
+    val displayDate = try {
+        val cleanDate = date.split(" ")[0]
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val formatter = java.text.SimpleDateFormat("dd MMM", java.util.Locale.getDefault())
+        parser.parse(cleanDate)?.let { formatter.format(it) } ?: date
+    } catch (e: Exception) {
+         date
+    }
 
+    // Parse Time: "03:00:00" or "2025-12-27 03:00:00" -> "03:00"
+    val displayTime = try {
+        val cleanTime = if (time.contains(" ")) time.split(" ")[1] else time
+        val parser = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
+        val parserShort = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        val formatter = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        
+        var parsed = try { parser.parse(cleanTime) } catch(e: Exception) { null }
+        if (parsed == null) {
+            parsed = try { parserShort.parse(cleanTime) } catch(e: Exception) { null }
+        }
+        parsed?.let { formatter.format(it) } ?: time
+    } catch (e: Exception) {
+        time
+    }
+
+    Box (
         modifier = modifier.size(70.dp).padding(start = 10.dp)
     ) {
         Box(
@@ -796,9 +817,9 @@ fun DateRibbon(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.Top,
             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
         ) {
-            Text("10 JUN", style = MaterialTheme.typography.labelMedium, color = Color.Black)
+            Text(displayDate, style = MaterialTheme.typography.labelMedium, color = Color.Black)
             Spacer(modifier.height(5.dp))
-            Text("6:30PM", style = MaterialTheme.typography.labelSmall,color = Color.Black)
+            Text(displayTime, style = MaterialTheme.typography.labelSmall,color = Color.Black)
         }
     }
 }

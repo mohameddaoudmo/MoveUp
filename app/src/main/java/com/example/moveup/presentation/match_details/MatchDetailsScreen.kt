@@ -1,11 +1,14 @@
 package com.example.moveup.presentation.match_details
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,11 +26,15 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -36,6 +43,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -85,7 +95,10 @@ fun MatchDetailsScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { /* Share */ }) {
+                    val context = LocalContext.current
+                    IconButton(onClick = {
+                        shareMatch(context, gameId)
+                    }) {
                         Icon(Icons.Default.Share,  tint = Color.Black,contentDescription = "Share")
                     }
                 },
@@ -95,7 +108,14 @@ fun MatchDetailsScreen(
             )
         },
         bottomBar = {
-            BottomJoinBar(onJoinClick = {
+            val price = if (matchDetailsState is MatchDetailsUiState.Success) {
+                (matchDetailsState as MatchDetailsUiState.Success).match.price
+            } else {
+                "--"
+            }
+            BottomJoinBar(
+                price = price,
+                onJoinClick = {
                 onJoinMatchClick()
             })
         },
@@ -155,6 +175,28 @@ fun MatchDetailsContent(
     gameId: String,
     paddingValues: PaddingValues
 ) {
+    // State for the currently displayed main image
+    var selectedImage by remember { mutableStateOf(match.playground.image) }
+    // State for the selected image index
+    var selectedImageIndex by remember { mutableStateOf(0) }
+    // State for full screen viewer
+    var showFullScreenImage by remember { mutableStateOf(false) }
+
+    // If main image changes (e.g. data reload), update selectedImage
+    LaunchedEffect(match.playground.image) {
+        if (selectedImage.isEmpty()) {
+            selectedImage = match.playground.image
+        }
+    }
+
+    if (showFullScreenImage) {
+        FullScreenImageViewer(
+            images = match.playground.images.ifEmpty { listOf(match.playground.image) },
+            initialIndex = selectedImageIndex,
+            onDismiss = { showFullScreenImage = false }
+        )
+    }
+
     Column(
         modifier = Modifier
             .padding(paddingValues)
@@ -162,7 +204,16 @@ fun MatchDetailsContent(
             .fillMaxSize()
     ) {
         // 1. Image Pager & Thumbnails
-        ImageGallerySection(image = match.playground.image,gameId = gameId, images = match.playground.images)
+        ImageGallerySection(
+            image = selectedImage, // Use state
+            gameId = gameId,
+            images = match.playground.images,
+            onImageClick = { showFullScreenImage = true },
+            onThumbnailClick = { index, newImage ->
+                selectedImageIndex = index
+                selectedImage = newImage
+            }
+        )
 
         // 2. Main Content Body
         Column(modifier = Modifier.padding(16.dp)) {
@@ -275,10 +326,16 @@ fun MatchDetailsContent(
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ImageGallerySection(image: String, gameId: String, images: List<String> = emptyList()) {
+fun ImageGallerySection(
+    image: String, 
+    gameId: String, 
+    images: List<String> = emptyList(),
+    onImageClick: () -> Unit = {},
+    onThumbnailClick: (Int, String) -> Unit = { _, _ -> }
+) {
     
     Column {
-        // Main Image (Static from match.playground.image)
+        // Main Image (Dynamic from selectedImage)
         Box(modifier = Modifier
             .fillMaxWidth()
             .height(220.dp)
@@ -289,23 +346,26 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
 
             if (sharedTransitionScope != null && animatedVisibilityScope != null) {
                 with(sharedTransitionScope) {
-                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color.Transparent,
+                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .sharedElement(
                                 rememberSharedContentState(key = "game_image_$gameId"),
-                                animatedVisibilityScope = animatedVisibilityScope
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                boundsTransform = { _, _ ->
+                                    androidx.compose.animation.core.tween(300)
+                                }
                             )
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.LightGray) // Placeholder background to avoid transparency during load
+                            .clickable { onImageClick() }
                     ) {
                              if (image.isNotEmpty() && image != "http://move-up.gostcode.com/public/placeholders/user.png") {
                                 AsyncImage(
                                     model = ImageRequest.Builder(LocalContext.current)
                                         .data(image)
-                                        .crossfade(true)
-                                .placeholder(R.drawable.playgroundplaceholder)
-                                .error(R.drawable.noaviableplayground)
+                                        .placeholder(R.drawable.playgroundplaceholder)
+                                        .error(R.drawable.noaviableplayground)
                                         .build(),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
@@ -325,7 +385,9 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = Color.Transparent,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable { onImageClick() } // Make main image clickable
                 ) {
                     if (image.isNotEmpty() && image != "http://move-up.gostcode.com/public/placeholders/user.png") {
                         AsyncImage(
@@ -360,13 +422,14 @@ fun ImageGallerySection(image: String, gameId: String, images: List<String> = em
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                images.forEach { imageUrl ->
+                images.forEachIndexed { index, imageUrl ->
                      val validUrl = if (imageUrl == "http://move-up.gostcode.com/public/placeholders/user.png") null else imageUrl
                     Box(
                         modifier = Modifier
                             .size(80.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color.LightGray)
+                            .clickable { onThumbnailClick(index, imageUrl) } // Handle thumbnail click
                     ) {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
@@ -428,23 +491,43 @@ fun DateTimeCard(
     endTime: String = "04:00:00"
 ) {
     // Parse date and time
+    // Parse date and time
     val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     val displayDateFormat = SimpleDateFormat("dd MMM", Locale.getDefault())
     val dayFormat = SimpleDateFormat("EEEE", Locale.getDefault())
-    val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-    val displayTimeFormat = SimpleDateFormat("hh:mm a", Locale.getDefault())
     
-    val parsedDate = try { dateFormat.parse(date.split(" ")[0]) } catch (e: Exception) { null }
+    // Support multiple potential formats for robustness
+    val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    val timeFormatShort = SimpleDateFormat("HH:mm", Locale.getDefault()) 
+    val displayTimeFormat = SimpleDateFormat("HH:mm", Locale.getDefault()) // User wants 03:00 (24h or just HH:mm without seconds)
+
+    val cleanDateString = date.split(" ")[0] // Take only the date part "2025-12-27"
+    val parsedDate = try { dateFormat.parse(cleanDateString) } catch (e: Exception) { null }
+    
     val displayDate = parsedDate?.let { displayDateFormat.format(it) } ?: "10 Mar"
     val dayName = parsedDate?.let { dayFormat.format(it) } ?: "Sunday"
     
-    val startTimeDisplay = try {
-        timeFormat.parse(startTime)?.let { displayTimeFormat.format(it) }
-    } catch (e: Exception) { startTime }
+    // Helper to parse time from "03:00:00", "03:00", or full datetime "2025-12-27 00:00:00"
+    fun parseTime(timeStr: String): String {
+        return try {
+             // If it contains date part, split it
+             val cleanTime = if (timeStr.contains(" ")) timeStr.split(" ")[1] else timeStr
+             
+             // Try parsing with seconds first
+             var date = try { timeFormat.parse(cleanTime) } catch(e: Exception) { null }
+             // If failed, try short format
+             if (date == null) {
+                 date = try { timeFormatShort.parse(cleanTime) } catch(e: Exception) { null }
+             }
+             
+             date?.let { displayTimeFormat.format(it) } ?: timeStr
+        } catch (e: Exception) {
+            timeStr
+        }
+    }
     
-    val endTimeDisplay = try {
-        timeFormat.parse(endTime)?.let { displayTimeFormat.format(it) }
-    } catch (e: Exception) { endTime }
+    val startTimeDisplay = parseTime(startTime)
+    val endTimeDisplay = parseTime(endTime)
     
     Card(
         colors = CardDefaults.cardColors(containerColor = SurfaceBg),
@@ -500,8 +583,11 @@ fun AttendeesRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Overlapping Avatars
-        Box(modifier = Modifier.width(100.dp)) {
-            players.take(4).forEachIndexed { i, player ->
+        val visiblePlayers = players.take(4)
+        val avatarsWidth = if (visiblePlayers.isEmpty()) 0.dp else (32 + (visiblePlayers.size - 1) * 20).dp
+        
+        Box(modifier = Modifier.width(avatarsWidth)) {
+            visiblePlayers.forEachIndexed { i, player ->
                 Box(
                     modifier = Modifier
                         .padding(start = (i * 20).dp)
@@ -545,7 +631,7 @@ fun AttendeesRow(
 @Composable
 fun ExpandableAboutSection(about: String? = null) {
     var expanded by remember { mutableStateOf(false) }
-    val text = about ?: "Join us for an exciting match! This is a competitive yet friendly environment where players can showcase their abilities and enjoy the beautiful game."
+    val text = about ?: ""
 
     Column {
         Text("About Match", fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -634,7 +720,7 @@ fun RefundPolicyCard() {
 }
 
 @Composable
-fun BottomJoinBar(onJoinClick: () -> Unit) {
+fun BottomJoinBar(price: String, onJoinClick: () -> Unit) {
     Surface(
         shadowElevation = 16.dp,
         color = Color.White
@@ -649,7 +735,7 @@ fun BottomJoinBar(onJoinClick: () -> Unit) {
         ) {
             Column {
                 Text("Total Price", color = TextGray, fontSize = 14.sp)
-                Text("$12", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text("$$price", fontWeight = FontWeight.Bold, fontSize = 20.sp)
             }
             
             Button(
@@ -670,4 +756,179 @@ fun BottomJoinBar(onJoinClick: () -> Unit) {
 @Composable
 fun PreviewMatchDetails() {
     MatchDetailsScreen(gameId = "1")
+}
+@Composable
+fun FullScreenImageViewer(
+    images: List<String>,
+    initialIndex: Int = 0,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true
+        )
+    ) {
+        // Pager state for swipeable images
+        val pagerState = rememberPagerState(
+            initialPage = initialIndex,
+            pageCount = { images.size }
+        )
+        
+        // Coroutine scope for animations
+        val scope = rememberCoroutineScope()
+        
+        // Track zoom/pan per page
+        val scaleStates = remember { mutableStateMapOf<Int, Float>() }
+        val offsetStates = remember { mutableStateMapOf<Int, androidx.compose.ui.geometry.Offset>() }
+        
+        // Get current page states
+        val currentPage = pagerState.currentPage
+        val scale = scaleStates[currentPage] ?: 1f
+        val offset = offsetStates[currentPage] ?: androidx.compose.ui.geometry.Offset.Zero
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+        ) {
+            // HorizontalPager for swipeable images
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .align(Alignment.Center),
+                userScrollEnabled = scale <= 1f // Disable swipe when zoomed
+            ) { page ->
+                val pageScale = scaleStates[page] ?: 1f
+                val pageOffset = offsetStates[page] ?: androidx.compose.ui.geometry.Offset.Zero
+                
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(images.getOrNull(page) ?: "")
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(page) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                val newScale = maxOf(1f, minOf(pageScale * zoom, 5f))
+                                scaleStates[page] = newScale
+                                
+                                val maxX = (size.width * (newScale - 1)) / 2
+                                val maxY = (size.height * (newScale - 1)) / 2
+                                val newOffset = pageOffset + pan
+                                offsetStates[page] = androidx.compose.ui.geometry.Offset(
+                                    x = newOffset.x.coerceIn(-maxX, maxX),
+                                    y = newOffset.y.coerceIn(-maxY, maxY)
+                                )
+                            }
+                        }
+                        .graphicsLayer(
+                            scaleX = pageScale,
+                            scaleY = pageScale,
+                            translationX = pageOffset.x,
+                            translationY = pageOffset.y
+                        ),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            
+            // Close Button
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+                    .statusBarsPadding()
+                    .zIndex(1f)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Close",
+                    tint = Color.White
+                )
+            }
+            
+            // Thumbnail Slider at Bottom
+            if (images.size > 1) {
+                val thumbnailScrollState = rememberScrollState()
+                
+                // Get screen width for centering
+                val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                
+                // Auto-scroll thumbnail to center on current page
+                LaunchedEffect(currentPage) {
+                    val screenWidth = with(density) { configuration.screenWidthDp.dp.toPx() }
+                    val thumbnailWidth = with(density) { (60.dp + 12.dp).toPx() } // thumbnail size + spacing
+                    val targetScroll = (currentPage * thumbnailWidth - screenWidth / 2 + thumbnailWidth / 2).toInt()
+                    thumbnailScrollState.animateScrollTo(targetScroll.coerceAtLeast(0))
+                }
+                
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .horizontalScroll(thumbnailScrollState)
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 24.dp)
+                        .navigationBarsPadding(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    images.forEachIndexed { index, imageUrl ->
+                        val isSelected = index == currentPage
+                        val validUrl = if (imageUrl == "http://move-up.gostcode.com/public/placeholders/user.png") null else imageUrl
+                        
+                        Box(
+                            modifier = Modifier
+                                .size(60.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(
+                                    width = if (isSelected) 3.dp else 0.dp,
+                                    color = if (isSelected) PrimaryBlue else Color.Transparent,
+                                    shape = RoundedCornerShape(8.dp)
+                                )
+                                .background(Color.DarkGray)
+                                .clickable {
+                                    // Reset zoom when clicking thumbnail
+                                    scaleStates[index] = 1f
+                                    offsetStates[index] = androidx.compose.ui.geometry.Offset.Zero
+                                    scope.launch {
+                                        pagerState.animateScrollToPage(index)
+                                    }
+                                }
+                        ) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(validUrl)
+                                    .crossfade(true)
+                                    .placeholder(R.drawable.playgroundplaceholder)
+                                    .error(R.drawable.noaviableplayground)
+                                    .build(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fun shareMatch(context: Context, matchId: String) {
+    // Android Intent URI with Fallback to Play Store
+    val deepLink = "intent://match/$matchId#Intent;scheme=moveup;package=com.example.moveup;S.browser_fallback_url=https://play.google.com/store/apps/details?id=com.example.moveup;end"
+
+    val sendIntent: Intent = Intent().apply {
+        action = Intent.ACTION_SEND
+        putExtra(Intent.EXTRA_TEXT, "Join this match on MoveUp! Tap here: $deepLink")
+        type = "text/plain"
+    }
+    val shareIntent = Intent.createChooser(sendIntent, "Share Match via")
+    context.startActivity(shareIntent)
 }

@@ -1,5 +1,6 @@
 package com.example.moveup.presentation.lineup
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -168,9 +169,14 @@ fun LineUpScreen(
                     val apiTeamSize = match.playersPerSide
                     
                     // Populate players
+                    // Update filters to check for "White"/"Red" and "Black"/"Blue"/"Dark" since API sends "White"
+                    // and response suggests "dark" team counts.
                     val redTeamState = remember(match) {
                         mutableStateMapOf<Int, Player>().apply {
-                            val redPlayers = match.players.filter { it.teamSide?.equals("red", ignoreCase = true) == true }
+                            val redPlayers = match.players.filter { 
+                                val side = it.teamSide ?: ""
+                                side.equals("white", ignoreCase = true) || side.equals("red", ignoreCase = true)
+                            }
                              redPlayers.forEachIndexed { index, domainPlayer ->
                                 if (index < apiTeamSize) {
                                     this[index] = Player(
@@ -186,7 +192,12 @@ fun LineUpScreen(
 
                     val blueTeamState = remember(match) {
                          mutableStateMapOf<Int, Player>().apply {
-                            val bluePlayers = match.players.filter { it.teamSide?.equals("blue", ignoreCase = true) == true }
+                            val bluePlayers = match.players.filter { 
+                                val side = it.teamSide ?: ""
+                                side.equals("black", ignoreCase = true) || 
+                                side.equals("blue", ignoreCase = true) ||
+                                side.equals("dark", ignoreCase = true)
+                            }
                             bluePlayers.forEachIndexed { index, domainPlayer ->
                                 if (index < apiTeamSize) {
                                     this[index] = Player(
@@ -270,16 +281,16 @@ fun SportsFieldCard(
         Row(modifier = Modifier.fillMaxSize()) {
             TeamColumn(
                 modifier = Modifier.weight(1f),
-                teamName = "Red Team",
-                teamColor = TeamColor.RED,
+                teamName = "White Team",
+                teamColor = TeamColor.RED, // Logical Red -> Visual White
                 teamSize = teamSize,
                 playersMap = redTeamPlayers,
                 onSlotClick = onSlotClick
             )
             TeamColumn(
                 modifier = Modifier.weight(1f),
-                teamName = "Blue Team",
-                teamColor = TeamColor.BLUE,
+                teamName = "Black Team",
+                teamColor = TeamColor.BLUE, // Logical Blue -> Visual Black
                 teamSize = teamSize,
                 playersMap = blueTeamPlayers,
                 onSlotClick = onSlotClick
@@ -543,6 +554,10 @@ fun TeamColumn(
 ) {
     val isBlue = teamColor == TeamColor.BLUE
 
+    // --- COLORS ---
+    val teamBgColor = if (isBlue) TextDark else Color.White
+    val teamTextColor = if (isBlue) Color.White else Color.Black
+    val teamBorderColor = if (isBlue) Color.Transparent else Color(0xFFE0E0E0)
 
     Column(
         modifier = modifier
@@ -551,13 +566,14 @@ fun TeamColumn(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Surface(
-            color = if (isBlue) PrimaryBlue else PrimaryRed,
+            color = teamBgColor,
             shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, teamBorderColor),
             modifier = Modifier.padding(bottom = 8.dp)
         ) {
             Text(
                 text = teamName,
-                color = Color.White,
+                color = teamTextColor,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
@@ -615,16 +631,24 @@ fun EmptyPlayerSlot() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
-                .size(56.dp)
-                .background(Color.Transparent, CircleShape)
-                .border(
-                    width = 2.dp,
-                    color = Color.White.copy(alpha = 0.5f),
-                    shape = CircleShape
-                ),
+                .size(56.dp),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.White)
+            // Background Shape
+            Image(
+                painter = painterResource(id = R.drawable.ovalshape),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
+            
+            // Add Icon Key
+            Image(
+                painter = painterResource(id = R.drawable.addplayer),
+                contentDescription = "Add",
+                modifier = Modifier.size(24.dp), // Adjust size relative to background
+                contentScale = ContentScale.Fit
+            )
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(

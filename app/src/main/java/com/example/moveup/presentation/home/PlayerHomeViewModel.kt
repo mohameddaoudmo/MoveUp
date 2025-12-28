@@ -36,6 +36,11 @@ class PlayerHomeViewModel @Inject constructor(
     private val _nearbyPlaygroundsState = MutableStateFlow<UiState<List<Playground>>>(UiState.Loading)
     val nearbyPlaygroundsState: StateFlow<UiState<List<Playground>>> = _nearbyPlaygroundsState.asStateFlow()
 
+    init {
+        loadNearbyMatches()
+        loadNearbyPlaygrounds()
+    }
+
     fun loadNearbyMatches() {
         viewModelScope.launch {
             // Get real location or fallback to default
