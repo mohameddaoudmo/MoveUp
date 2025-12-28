@@ -111,6 +111,8 @@ fun SignUpScreen(
     val password by viewModel.password.collectAsState()
     val imageUri by viewModel.imageUri.collectAsState()
     
+    val locations by viewModel.locations.collectAsState()
+    
     val signUpState by viewModel.signUpState.collectAsState()
     val context = LocalContext.current
 
@@ -280,8 +282,9 @@ fun SignUpScreen(
                         3 -> Step3Content(
                             email, { viewModel.updateEmail(it) }, 
                             dob, { viewModel.updateDateOfBirth(it) }, 
-                            position, { viewModel.updatePosition(it) }, 
+                            position, { name, id -> viewModel.updatePosition(name, id) }, 
                             location, { viewModel.updateLocation(it) },
+                            locations = locations,
                             onOpenMap = onNavigateToMap
                         )
                     }
@@ -484,8 +487,9 @@ fun Step2Content(
 fun Step3Content(
     email: String, onEmailChange: (String) -> Unit,
     dob: String, onDobChange: (String) -> Unit,
-    position: String, onPosChange: (String) -> Unit,
+    position: String, onPosChange: (String, Int?) -> Unit,
     location: String, onLocChange: (String) -> Unit,
+    locations: List<com.example.moveup.data.remote.dto.LocationItemDto>,
     onOpenMap: () -> Unit
 ) {
     Column {
@@ -515,13 +519,49 @@ fun Step3Content(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Dropdown: Position
-        DropdownField("Preferred Position", listOf("GK - Goalkeeper", "CB - Center Back", "ST - Striker"), position, onPosChange)
+        // Dropdown: Position (Dynamic)
+        var expanded by remember { mutableStateOf(false) }
+        
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text("Preferred Position", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
+            
+            ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
+                OutlinedTextField(
+                    value = position.ifEmpty { "Select Position..." },
+                    onValueChange = {},
+                    readOnly = true,
+                    trailingIcon = { 
+                        Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null) 
+                    },
+                    modifier = Modifier.fillMaxWidth().menuAnchor(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                        focusedBorderColor = Color(0xFF007AFF), unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f)
+                    )
+                )
+                ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    if (locations.isEmpty()) {
+                         DropdownMenuItem(
+                            text = { Text("Loading...") },
+                            onClick = { }
+                        )
+                    } else {
+                        locations.forEach { loc ->
+                            DropdownMenuItem(
+                                text = { Text(loc.name) },
+                                onClick = {
+                                    onPosChange(loc.name, loc.id)
+                                    expanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
-
-        // Dropdown: Location (Now clickable read-only field for map)
-        /* DropdownField("Location", listOf("Egypt, Cairo", "Egypt, Alexandria", "USA, New York"), location, onLocChange) */
         
         // Location Map Picker
         LabeledReadOnlyField("Location", location.ifEmpty { "Select on Map" }, Icons.Default.KeyboardArrowDown) {
@@ -629,6 +669,9 @@ fun LabeledReadOnlyField(label: String, value: String, icon: androidx.compose.ui
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DropdownField(label: String, options: List<String>, selectedOption: String, onOptionSelected: (String) -> Unit) {
+    // Kept for backward compatibility if used elsewhere, or delete if unused. 
+    // Currently only Position was using it, but maybe safer to keep or just redefine inside Step3Content logic above.
+    // I replaced the usage in Step3Content with inline logic for locations.
     var expanded by remember { mutableStateOf(false) }
     
     Column(modifier = Modifier.fillMaxWidth()) {

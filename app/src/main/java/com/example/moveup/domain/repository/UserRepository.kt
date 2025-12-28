@@ -10,8 +10,10 @@ interface UserRepository {
     suspend fun insertUser(user: User)
     suspend fun deleteUser(user: User)
     
-    suspend fun signupPlayer(fields: Map<String, String>): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>
+    suspend fun signupPlayer(fields: Map<String, okhttp3.RequestBody>, image: okhttp3.MultipartBody.Part?): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>
     suspend fun signupPlaygroundMaster(fields: Map<String, String>): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>
     
+    suspend fun getLocations(): Flow<Resource<com.example.moveup.data.remote.dto.LocationsResponseDto>>
+    suspend fun getProfile(token: String): Flow<Resource<com.example.moveup.data.remote.dto.ProfileResponseDto>>
     suspend fun login(email: String, password: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>
 }

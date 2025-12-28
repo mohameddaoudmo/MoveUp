@@ -119,6 +119,7 @@ fun PlayerHomeScreen(
     var showLoginDialog by remember { mutableStateOf(false) }
     val nearbyMatchesState by viewModel.nearbyMatchesState.collectAsState()
     val nearbyPlaygroundsState by viewModel.nearbyPlaygroundsState.collectAsState()
+    val userProfileImage by viewModel.userProfileImage.collectAsState()
 
     // Request location permission
     val locationPermissionState = rememberMultiplePermissionsState(
@@ -176,6 +177,7 @@ fun PlayerHomeScreen(
             // 1. Top Header
             TopHeaderSection(
                 isGuest = isGuest,
+                profileImage = userProfileImage,
                 onAddClick = {
                     if (isGuest) {
                         showLoginDialog = true
@@ -368,6 +370,7 @@ fun PlayerHomeScreen(
 @Composable
 fun TopHeaderSection(
     isGuest: Boolean = false,
+    profileImage: String? = null,
     onAddClick: () -> Unit = {},
     onProfileClick: () -> Unit = {}
 ) {
@@ -394,25 +397,54 @@ fun TopHeaderSection(
                         .clip(CircleShape)
 
                 ) {
+                    if (!isGuest && !profileImage.isNullOrEmpty()) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(profileImage)
+                                .crossfade(true)
+                                .placeholder(R.drawable.profileofplayer)
+                                .error(R.drawable.profileofplayer)
+                                .build(),
+                            contentDescription = "Profile",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.clickable { onProfileClick() }
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(id = if (isGuest) R.drawable.profileguest else R.drawable.profileofplayer),
+                            contentDescription = "Profile",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.clickable { onProfileClick() }
+                        )
+                    }
+            }}
+        } else {
+            if (!isGuest && !profileImage.isNullOrEmpty()) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(profileImage)
+                        .crossfade(true)
+                        .placeholder(R.drawable.profileofplayer)
+                        .error(R.drawable.profileofplayer)
+                        .build(),
+                    contentDescription = "Profile",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(50.dp)
+                        .clip(CircleShape)
+                        .clickable { onProfileClick() }
+                )
+            } else {
                 Image(
                     painter = painterResource(id = if (isGuest) R.drawable.profileguest else R.drawable.profileofplayer),
                     contentDescription = "Profile",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-
+                        .size(50.dp)
+                        .clip(CircleShape)
                         .clickable { onProfileClick() }
                 )
-            }}
-        } else {
-            Image(
-                painter = painterResource(id = if (isGuest) R.drawable.profileguest else R.drawable.profileofplayer),
-                contentDescription = "Profile",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(50.dp)
-                    .clip(CircleShape)
-                    .clickable { onProfileClick() }
-            )
+            }
         }
         
         Spacer(modifier = Modifier.width(12.dp))

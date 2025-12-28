@@ -26,6 +26,8 @@ sealed class UiState<out T> {
 class PlayerHomeViewModel @Inject constructor(
     private val matchRepository: MatchRepository,
     private val playgroundRepository: PlaygroundRepository,
+    private val userRepository: com.example.moveup.domain.repository.UserRepository,
+    private val userPreferencesManager: com.example.moveup.data.local.UserPreferencesManager,
     private val locationHelper: LocationHelper,
     private val globalErrorManager: GlobalErrorManager
 ) : ViewModel() {
@@ -36,9 +38,27 @@ class PlayerHomeViewModel @Inject constructor(
     private val _nearbyPlaygroundsState = MutableStateFlow<UiState<List<Playground>>>(UiState.Loading)
     val nearbyPlaygroundsState: StateFlow<UiState<List<Playground>>> = _nearbyPlaygroundsState.asStateFlow()
 
+    private val _userProfileImage = MutableStateFlow<String?>(null)
+    val userProfileImage: StateFlow<String?> = _userProfileImage.asStateFlow()
+
     init {
         loadNearbyMatches()
         loadNearbyPlaygrounds()
+        loadUserProfile()
+    }
+
+    private fun loadUserProfile() {
+        viewModelScope.launch {
+            userPreferencesManager.authToken.collect { token ->
+                if (!token.isNullOrEmpty()) {
+                    userRepository.getProfile("Bearer $token").collect { result ->
+                        if (result is com.example.moveup.core.util.Resource.Success) {
+                            _userProfileImage.value = result.data?.data?.user?.image
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fun loadNearbyMatches() {

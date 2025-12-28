@@ -66,10 +66,19 @@ interface ApiService {
         @Query("sort_order") sortOrder: String = "desc"
     ): CategoryResponseDto
     
-    @retrofit2.http.FormUrlEncoded
+    @retrofit2.http.GET("auth/profile")
+    suspend fun getProfile(
+        @retrofit2.http.Header("Authorization") token: String
+    ): com.example.moveup.data.remote.dto.ProfileResponseDto
+
+    @retrofit2.http.GET("locations")
+    suspend fun getLocations(): com.example.moveup.data.remote.dto.LocationsResponseDto
+    
+    @retrofit2.http.Multipart
     @retrofit2.http.POST("auth/signupplayer")
     suspend fun signupPlayer(
-        @retrofit2.http.FieldMap fields: Map<String, String>
+        @retrofit2.http.PartMap fields: Map<String, @JvmSuppressWildcards okhttp3.RequestBody>,
+        @retrofit2.http.Part image: okhttp3.MultipartBody.Part?
     ): com.example.moveup.data.remote.dto.AuthResponseDto
 
     @retrofit2.http.FormUrlEncoded

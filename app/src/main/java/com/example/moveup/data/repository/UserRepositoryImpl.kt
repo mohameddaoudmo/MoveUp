@@ -91,10 +91,10 @@ class UserRepositoryImpl @Inject constructor(
         dao.deleteUser(user.toEntity())
     }
 
-    override suspend fun signupPlayer(fields: Map<String, String>): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>> = flow {
+    override suspend fun signupPlayer(fields: Map<String, okhttp3.RequestBody>, image: okhttp3.MultipartBody.Part?): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>> = flow {
         emit(Resource.Loading())
         try {
-            val response = api.signupPlayer(fields)
+            val response = api.signupPlayer(fields, image)
             emit(Resource.Success(response))
         } catch (e: HttpException) {
             emit(Resource.Error(
@@ -117,6 +117,43 @@ class UserRepositoryImpl @Inject constructor(
         } catch (e: HttpException) {
             emit(Resource.Error(
                 message = e.response()?.errorBody()?.string() ?: "Validation Error",
+                data = null
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
+
+
+    override suspend fun getLocations(): Flow<Resource<com.example.moveup.data.remote.dto.LocationsResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.getLocations()
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            emit(Resource.Error(
+                message = "Oops, something went wrong!"
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection."
+            ))
+        }
+    }
+
+    override suspend fun getProfile(token: String): Flow<Resource<com.example.moveup.data.remote.dto.ProfileResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.getProfile(token)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+             val errorBody = e.response()?.errorBody()?.string()
+             emit(Resource.Error(
+                message = errorBody ?: "Validation Error",
                 data = null
             ))
         } catch (e: IOException) {
