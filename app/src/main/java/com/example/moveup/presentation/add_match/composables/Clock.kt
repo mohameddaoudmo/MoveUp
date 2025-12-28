@@ -39,9 +39,19 @@ fun CompactTimeInputScreen() {
 
         CompactTimeInputComponent(
             hour = hour,
-            onHourChange = { if (it.length <= 2) hour = it },
+            onHourChange = { input ->
+                // Validate hour: max length 2, max value 12
+                if (input.isEmpty() || (input.length <= 2 && (input.toIntOrNull() ?: 0) <= 12)) {
+                    hour = input
+                }
+            },
             minute = minute,
-            onMinuteChange = { if (it.length <= 2) minute = it },
+            onMinuteChange = { input ->
+                // Validate minute: max length 2, max value 59
+                if (input.isEmpty() || (input.length <= 2 && (input.toIntOrNull() ?: 0) <= 59)) {
+                    minute = input
+                }
+            },
             isAm = isAm,
             onAmPmChange = { isAm = it }
         )

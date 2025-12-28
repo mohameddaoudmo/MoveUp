@@ -522,46 +522,72 @@ fun Step1Where(
         } else {
             // Display filtered locations
             LazyColumn {
-                items(displayedLocations.size) { index ->
-                    val location = displayedLocations[index]
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onUpdate(location.name) }
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.LocationOn,
-                            contentDescription = null,
-                            tint = BrandBlue
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = location.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Color.Black
+                if (searchUiState is com.example.moveup.presentation.home.UiState.Loading && searchQuery.isNotEmpty()) {
+                    items(3) { 
+                        SearchItemShimmer()
+                        HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
+                    }
+                } else {
+                    items(displayedLocations.size) { index ->
+                        val location = displayedLocations[index]
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onUpdate(location.name) }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.LocationOn,
+                                contentDescription = null,
+                                tint = BrandBlue
                             )
-                            Text(
-                                text = location.description,
-                                color = Color.Gray,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Normal
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = location.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Color.Black
+                                )
+                                Text(
+                                    text = location.description,
+                                    color = Color.Gray,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Normal
+                                )
+                            }
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = Color.LightGray
                             )
                         }
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = Color.LightGray
-                        )
-                    }
-                    if (index < displayedLocations.size - 1) {
-                        HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
+                        if (index < displayedLocations.size - 1) {
+                            HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+fun SearchItemShimmer() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        com.example.moveup.presentation.common.ShimmerBox(modifier = Modifier.size(24.dp).clip(CircleShape))
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            com.example.moveup.presentation.common.ShimmerBox(modifier = Modifier.width(150.dp).height(20.dp).clip(RoundedCornerShape(4.dp)))
+            Spacer(modifier = Modifier.height(4.dp))
+            com.example.moveup.presentation.common.ShimmerBox(modifier = Modifier.width(100.dp).height(12.dp).clip(RoundedCornerShape(4.dp)))
+        }
+        com.example.moveup.presentation.common.ShimmerBox(modifier = Modifier.size(24.dp).clip(CircleShape))
     }
 }
 
