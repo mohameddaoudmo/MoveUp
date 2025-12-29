@@ -409,12 +409,60 @@ fun TopHeaderSection(
                         .clip(CircleShape)
 
                 ) {
-                    if (isProfileLoading) {
+                    when {
+                        isProfileLoading -> {
+                            com.example.moveup.presentation.common.ShimmerBox(
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        !isGuest && !userProfileImage.isNullOrEmpty() -> {
+                            coil.compose.SubcomposeAsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(userProfileImage)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = "Profile",
+                                contentScale = ContentScale.Crop,
+                                loading = {
+                                    com.example.moveup.presentation.common.ShimmerBox(
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                },
+                                error = {
+                                    Image(
+                                        painter = painterResource(R.drawable.profileguest),
+                                        contentDescription = "Profile",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                },
+                                modifier = Modifier.clickable { onProfileClick() }
+                            )
+                        }
+                        else -> {
+                            Image(
+                                painter = painterResource(id = if (isGuest) R.drawable.profileguest else R.drawable.profileguest),
+                                contentDescription = "Profile",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.clickable { onProfileClick() }
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(CircleShape)
+            ) {
+                when {
+                    isProfileLoading -> {
                         com.example.moveup.presentation.common.ShimmerBox(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
-                    else if (!isGuest && !userProfileImage.isNullOrEmpty()) {
+                    !isGuest && !userProfileImage.isNullOrEmpty() -> {
                         coil.compose.SubcomposeAsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
                                 .data(userProfileImage)
@@ -422,80 +470,35 @@ fun TopHeaderSection(
                                 .build(),
                             contentDescription = "Profile",
                             contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clickable { onProfileClick() },
                             loading = {
-                                // Show shimmer while loading
                                 com.example.moveup.presentation.common.ShimmerBox(
                                     modifier = Modifier.fillMaxSize()
                                 )
                             },
                             error = {
                                 Image(
-                                    painter = painterResource(R.drawable.profileguest),
+                                    painter = painterResource(R.drawable.profileofplayer),
                                     contentDescription = "Profile",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
                                 )
-                            },
-                            modifier = Modifier.clickable { onProfileClick() }
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(id = if (isGuest) R.drawable.profileguest else R.drawable.profileguest),
-                            contentDescription = "Profile",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.clickable { onProfileClick() }
+                            }
                         )
                     }
-            }}
-        } else {
-            if (isProfileLoading) {
-                Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                ) {
-                    com.example.moveup.presentation.common.ShimmerBox(
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            } else if (!isGuest && !userProfileImage.isNullOrEmpty()) {
-                coil.compose.SubcomposeAsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(userProfileImage)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = "Profile",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                        .clickable { onProfileClick() },
-                    loading = {
-                        // Show shimmer while loading
-                        com.example.moveup.presentation.common.ShimmerBox(
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    },
-                    error = {
+                    else -> {
                         Image(
-                            painter = painterResource(R.drawable.profileofplayer),
+                            painter = painterResource(id = if (isGuest) R.drawable.profileguest else R.drawable.profileofplayer),
                             contentDescription = "Profile",
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clickable { onProfileClick() }
                         )
-                    },
-
-                )
-            } else {
-                Image(
-                    painter = painterResource(id = if (isGuest) R.drawable.profileguest else R.drawable.profileofplayer),
-                    contentDescription = "Profile",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                        .clickable { onProfileClick() }
-                )
+                    }
+                }
             }
         }
         
@@ -503,11 +506,25 @@ fun TopHeaderSection(
 
         // Greeting
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = if (isGuest) "Hello, Guest!" else "Hello, ${userName?.substringBefore(" ") ?: "Mob"}!",
-                style = MaterialTheme.typography.titleMedium,
-                color = TextBlack
-            )
+            if (isProfileLoading && !isGuest) {
+                com.example.moveup.presentation.common.ShimmerBox(
+                    modifier = Modifier
+                        .width(120.dp)
+                        .height(20.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                )
+            } else {
+                Text(
+                    text = if (isGuest) {
+                        "Hello, Guest!"
+                    } else {
+                        "Hello, ${userName?.substringBefore(" ") ?: "Player"}!"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextBlack
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Ready to join a match today?",
                 style = MaterialTheme.typography.bodySmall,

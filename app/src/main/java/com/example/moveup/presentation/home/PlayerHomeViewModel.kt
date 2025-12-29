@@ -44,7 +44,7 @@ class PlayerHomeViewModel @Inject constructor(
     private val _userName = MutableStateFlow<String?>(null)
     val userName: StateFlow<String?> = _userName.asStateFlow()
 
-    private val _isProfileLoading = MutableStateFlow(false)
+    private val _isProfileLoading = MutableStateFlow(true)
     val isProfileLoading: StateFlow<Boolean> = _isProfileLoading.asStateFlow()
 
     init {
