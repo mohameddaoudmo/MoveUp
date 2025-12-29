@@ -137,6 +137,7 @@ fun SignUpScreen(
     val selectedSport by viewModel.selectedSport.collectAsState()
     
     val signUpState by viewModel.signUpState.collectAsState()
+    val validationState by viewModel.validationState.collectAsState()
     val context = LocalContext.current
     
     // 1. Wizard State
@@ -163,16 +164,7 @@ fun SignUpScreen(
                 val topLevelMessage = state.data?.message ?: state.message ?: "An unexpected error occurred"
                 
                 if (!errors.isNullOrEmpty()) {
-                    // 1. Set ALL errors in ViewModel for inline display
-                    errors.forEach { (field, messages) ->
-                        val cleanMsg = when (messages) {
-                            is List<*> -> messages.firstOrNull()?.toString() ?: "Unknown error"
-                            else -> messages.toString()
-                        }
-                        viewModel.setApiError(field, cleanMsg)
-                    }
-
-                    // 2. Get first error for the main Dialog and Step Navigation
+                    // Get first error for the main Dialog and Step Navigation
                     val firstError = errors.entries.first()
                     val fieldName = firstError.key
                     val rawValue = firstError.value
@@ -201,6 +193,44 @@ fun SignUpScreen(
                     showErrorDialog = true
                 }
                 viewModel.resetSignUpState()
+            }
+            else -> {}
+        }
+    }
+
+    // Handle Validation Response
+    LaunchedEffect(validationState) {
+        when(val state = validationState) {
+            is Resource.Success -> {
+                if (currentStep < totalSteps) {
+                    currentStep++
+                }
+                viewModel.resetValidationState()
+            }
+            is Resource.Error -> {
+                val errors = state.data?.error
+                val topLevelMessage = state.data?.message ?: state.message ?: "Validation Error"
+
+                if (!errors.isNullOrEmpty()) {
+                    val firstError = errors.entries.first()
+                    val fieldName = firstError.key
+                    val rawValue = firstError.value
+                    val errorMsg = when (rawValue) {
+                        is List<*> -> rawValue.firstOrNull()?.toString() ?: "Unknown error"
+                        else -> rawValue.toString()
+                    }
+                    
+                    errorFieldName = fieldName
+                    errorMessage = errorMsg
+                    errorStep = currentStep
+                    showErrorDialog = true
+                } else {
+                    errorFieldName = "General"
+                    errorMessage = topLevelMessage
+                    errorStep = currentStep
+                    showErrorDialog = true
+                }
+                viewModel.resetValidationState()
             }
             else -> {}
         }
@@ -286,6 +316,16 @@ fun SignUpScreen(
                 // Alternatively, if the API is faster, this block disappears immediately.
             }
         )
+    } else if (validationState is Resource.Loading) {
+         Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.3f))
+                .clickable(enabled = false) {},
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = primaryBlue)
+        }
     } else {
         Scaffold(
             modifier = Modifier.background(backgroundColor).systemBarsPadding(),
@@ -305,16 +345,17 @@ fun SignUpScreen(
                 Button(
                     onClick = {
                         if (currentStep < totalSteps) {
-                             // Validation before moving next
+                             // Combined Local + Remote Validation before moving next
                             if (currentStep == 1) {
                                 if (viewModel.validateStep1()) {
-                                    currentStep++
+                                    viewModel.validateStep(1)
                                 }
                             } else if (currentStep == 3) {
                                 if (viewModel.validateStep3()) {
-                                    currentStep++
+                                    viewModel.validateStep(3)
                                 }
                             } else {
+                                // Steps with only local or no validation
                                 currentStep++
                             }
                         } else {
@@ -1036,16 +1077,13 @@ fun ErrorDialog(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF007AFF)
                     ),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
-                    Text("Go to Field", color = Color.White)
+                    Text("OK", color = Color.White)
                 }
             },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = onDismiss) {
-                    Text("Cancel", color = Color.Gray)
-                }
-            },
+            dismissButton = {}, // Hide dismiss button by passing empty lambda
             containerColor = Color.White,
             shape = RoundedCornerShape(16.dp)
         )

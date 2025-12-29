@@ -36,6 +36,9 @@ class SignUpViewModel @Inject constructor(
     // SignUp State
     private val _signUpState = MutableStateFlow<Resource<AuthResponseDto>?>(null)
     val signUpState: StateFlow<Resource<AuthResponseDto>?> = _signUpState.asStateFlow()
+
+    private val _validationState = MutableStateFlow<Resource<AuthResponseDto>?>(null)
+    val validationState: StateFlow<Resource<AuthResponseDto>?> = _validationState.asStateFlow()
     
     // Role
     private val _selectedRole = MutableStateFlow<String?>(null)
@@ -411,6 +414,44 @@ class SignUpViewModel @Inject constructor(
     
     fun resetSignUpState() {
         _signUpState.value = null
+    }
+
+    fun resetValidationState() {
+        _validationState.value = null
+    }
+
+    fun validateStep(step: Int) {
+        viewModelScope.launch {
+            clearAllErrors()
+            val request = when (step) {
+                1 -> com.example.moveup.data.remote.dto.ValidateRequestDto(
+                    phone = _phoneNumber.value,
+                    nickName = _nickName.value
+                )
+                3 -> com.example.moveup.data.remote.dto.ValidateRequestDto(
+                    email = _email.value
+                )
+                else -> null
+            }
+
+            if (request != null) {
+                userRepository.validateRequest(request).collect { result ->
+                    _validationState.value = result
+                    if (result is Resource.Error) {
+                        result.data?.error?.forEach { (field, messages) ->
+                            val cleanMsg = when (messages) {
+                                is List<*> -> messages.firstOrNull()?.toString() ?: "Unknown error"
+                                else -> messages.toString()
+                            }
+                            setApiError(field, cleanMsg)
+                        }
+                    }
+                }
+            } else {
+                // If no validation required for this step, just emit success to allow continuation
+                _validationState.value = Resource.Success(AuthResponseDto(200, "Local Validation Success"))
+            }
+        }
     }
 
     fun signUp() {

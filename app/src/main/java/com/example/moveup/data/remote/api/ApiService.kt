@@ -111,6 +111,11 @@ interface ApiService {
         @retrofit2.http.Body request: com.example.moveup.data.remote.dto.LoginRequestDto
     ): com.example.moveup.data.remote.dto.AuthResponseDto
 
+    @retrofit2.http.POST("auth/validate-request")
+    suspend fun validateRequest(
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.ValidateRequestDto
+    ): com.example.moveup.data.remote.dto.AuthResponseDto
+
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"
     }

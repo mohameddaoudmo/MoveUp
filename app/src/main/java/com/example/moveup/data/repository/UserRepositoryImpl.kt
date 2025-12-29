@@ -205,4 +205,28 @@ class UserRepositoryImpl @Inject constructor(
             ))
         }
     }
+
+    override suspend fun validateRequest(request: com.example.moveup.data.remote.dto.ValidateRequestDto): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.validateRequest(request)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Validation Error",
+                data = errorData
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
 }
