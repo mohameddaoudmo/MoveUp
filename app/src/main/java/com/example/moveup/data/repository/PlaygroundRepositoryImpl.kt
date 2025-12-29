@@ -96,4 +96,18 @@ class PlaygroundRepositoryImpl @Inject constructor(
             emit(Result.Error(e))
         }
     }
+
+    override fun getPlaygroundDetails(id: String): Flow<Result<com.example.moveup.domain.model.Playground>> = flow {
+        emit(Result.Loading)
+        try {
+            val response = apiService.getPlaygroundDetails(id)
+            if (response.status == 200) {
+                emit(Result.Success(response.data.toDomain()))
+            } else {
+                emit(Result.Error(Exception("Failed to fetch playground details: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
 }

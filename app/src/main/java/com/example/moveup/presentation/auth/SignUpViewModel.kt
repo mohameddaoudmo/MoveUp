@@ -75,10 +75,19 @@ class SignUpViewModel @Inject constructor(
     private val _phoneError = MutableStateFlow<String?>(null)
     val phoneError: StateFlow<String?> = _phoneError.asStateFlow()
 
+    private val _genderError = MutableStateFlow<String?>(null)
+    val genderError: StateFlow<String?> = _genderError.asStateFlow()
+
 
     // Step 2 State (Sport Selection)
     private val _selectedSport = MutableStateFlow("")
     val selectedSport: StateFlow<String> = _selectedSport.asStateFlow()
+
+    private val _skillLevelError = MutableStateFlow<String?>(null)
+    val skillLevelError: StateFlow<String?> = _skillLevelError.asStateFlow()
+
+    private val _imageError = MutableStateFlow<String?>(null)
+    val imageError: StateFlow<String?> = _imageError.asStateFlow()
 
     private val _categories = MutableStateFlow<List<com.example.moveup.domain.model.Category>>(emptyList())
     val categories: StateFlow<List<com.example.moveup.domain.model.Category>> = _categories.asStateFlow()
@@ -367,12 +376,46 @@ class SignUpViewModel @Inject constructor(
         }
     }
     
+    
+    fun setApiError(fieldName: String, errorMessage: String) {
+        when (fieldName.lowercase().trim()) {
+            "email", "e-mail" -> _emailError.value = errorMessage
+            "phone", "phone_number", "phone_no" -> _phoneError.value = errorMessage
+            "firstname", "first_name" -> _firstNameError.value = errorMessage
+            "lastname", "last_name" -> _lastNameError.value = errorMessage
+            "password", "pass" -> _passwordError.value = errorMessage
+            "date_of_birth", "dob", "birth_date" -> _dobError.value = errorMessage
+            "position_id", "position", "preferred_position" -> _positionError.value = errorMessage
+            "address", "location" -> _locationError.value = errorMessage
+            "nickname", "nick_name" -> _nickNameError.value = errorMessage
+            "gender" -> _genderError.value = errorMessage
+            "self_ranking", "selfranking", "skill_level" -> _skillLevelError.value = errorMessage
+            "image", "profile_image" -> _imageError.value = errorMessage
+        }
+    }
+
+    fun clearAllErrors() {
+        _firstNameError.value = null
+        _lastNameError.value = null
+        _nickNameError.value = null
+        _phoneError.value = null
+        _genderError.value = null
+        _skillLevelError.value = null
+        _imageError.value = null
+        _emailError.value = null
+        _passwordError.value = null
+        _dobError.value = null
+        _positionError.value = null
+        _locationError.value = null
+    }
+    
     fun resetSignUpState() {
         _signUpState.value = null
     }
 
     fun signUp() {
         viewModelScope.launch {
+            clearAllErrors()
             // Prepare common fields as RequestBody
             val fields = mutableMapOf<String, RequestBody>()
             

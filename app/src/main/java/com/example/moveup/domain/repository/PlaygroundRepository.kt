@@ -26,4 +26,8 @@ interface PlaygroundRepository {
         limit: Int = 20,
         filters: PlaygroundFilters = PlaygroundFilters()
     ): Flow<Result<PaginatedPlaygrounds>>
+
+    fun getPlaygroundDetails(
+        id: String
+    ): Flow<Result<Playground>>
 }

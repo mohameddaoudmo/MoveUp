@@ -14,6 +14,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -64,12 +68,7 @@ class AddNewMatchViewModel @Inject constructor(
     val searchPlaygroundsState: StateFlow<UiState<com.example.moveup.domain.model.PaginatedPlaygrounds>> = _searchPlaygroundsState.asStateFlow()
 
     fun searchPlaygrounds(query: String) {
-        if (query.isBlank()) {
-           // Optionally clear results or show default
-           // _searchPlaygroundsState.value = UiState.Success(emptyList()) // Or keep previous state
-           return
-        }
-
+        if (query.isBlank()) return
         viewModelScope.launch {
             _searchPlaygroundsState.value = UiState.Loading
             playgroundRepository.getAllPlaygrounds(
@@ -82,16 +81,25 @@ class AddNewMatchViewModel @Inject constructor(
                 )
             ).collect { result ->
                 when (result) {
-                    is Result.Loading -> {
-                        _searchPlaygroundsState.value = UiState.Loading
-                    }
-                    is Result.Success -> {
-                        _searchPlaygroundsState.value = UiState.Success(result.data)
-                    }
-                    is Result.Error -> {
-                         val msg = result.exception.message ?: "Unknown error occurred"
-                        _searchPlaygroundsState.value = UiState.Error(msg)
-                    }
+                    is Result.Loading -> _searchPlaygroundsState.value = UiState.Loading
+                    is Result.Success -> _searchPlaygroundsState.value = UiState.Success(result.data)
+                    is Result.Error -> _searchPlaygroundsState.value = UiState.Error(result.exception.message ?: "Unknown error")
+                }
+            }
+        }
+    }
+
+    private val _selectedPlaygroundDetails = MutableStateFlow<UiState<com.example.moveup.domain.model.Playground>?>(null)
+    val selectedPlaygroundDetails: StateFlow<UiState<com.example.moveup.domain.model.Playground>?> = _selectedPlaygroundDetails.asStateFlow()
+
+    fun fetchPlaygroundDetails(id: String) {
+        viewModelScope.launch {
+            _selectedPlaygroundDetails.value = UiState.Loading
+            playgroundRepository.getPlaygroundDetails(id).collect { result ->
+                when (result) {
+                    is Result.Loading -> _selectedPlaygroundDetails.value = UiState.Loading
+                    is Result.Success -> _selectedPlaygroundDetails.value = UiState.Success(result.data)
+                    is Result.Error -> _selectedPlaygroundDetails.value = UiState.Error(result.exception.message ?: "Failed to fetch details")
                 }
             }
         }
@@ -122,14 +130,19 @@ class AddNewMatchViewModel @Inject constructor(
                 _createMatchState.value = UiState.Error("Authentication required")
                 return@launch
             }
+
+            // Format date and time for API
+            val apiDate = formatDateForApi(date)
+            val apiStartTime = formatTimeForApi(startTime)
+            val apiEndTime = formatTimeForApi(endTime)
             
             matchRepository.createMatch(
                 token = token,
                 playgroundId = playgroundId,
-                date = date,
+                date = apiDate,
                 playersPerSide = playersPerSide,
-                startTime = startTime,
-                endTime = endTime,
+                startTime = apiStartTime,
+                endTime = apiEndTime,
                 price = price,
                 currency = currency,
                 gender = gender,
@@ -153,5 +166,28 @@ class AddNewMatchViewModel @Inject constructor(
 
     fun resetCreateMatchState() {
         _createMatchState.value = null
+    }
+
+    private fun formatTimeForApi(timeStr: String): String {
+        return try {
+            val inputFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
+            val time = LocalTime.parse(timeStr, inputFormatter)
+            // Use H.mm to match user's example "3.00" and "21.00"
+            val outputFormatter = DateTimeFormatter.ofPattern("H.mm")
+            time.format(outputFormatter)
+        } catch (e: Exception) {
+            timeStr
+        }
+    }
+
+    private fun formatDateForApi(dateStr: String): String {
+        return try {
+            val inputFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH)
+            val date = LocalDate.parse(dateStr, inputFormatter)
+            val outputFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+            date.format(outputFormatter)
+        } catch (e: Exception) {
+            dateStr
+        }
     }
 }

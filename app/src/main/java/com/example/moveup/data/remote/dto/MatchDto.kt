@@ -10,27 +10,27 @@ data class MatchDto(
     @SerializedName("id")
     val id: Int,
     @SerializedName("date")
-    val date: String,
+    val date: String?,
     @SerializedName("gender")
     val gender: String?,
     @SerializedName("price")
-    val price: String,
+    val price: String?,
     @SerializedName("status")
-    val status: String,
+    val status: String?,
     @SerializedName("name")
-    val name: String,
+    val name: String?,
     @SerializedName("players_per_side")
-    val playersPerSide: Int,
+    val playersPerSide: Any?, // Can be String or Int
     @SerializedName("start_time")
-    val startTime: String,
+    val startTime: String?,
     @SerializedName("end_time")
-    val endTime: String,
+    val endTime: String?,
     @SerializedName("About")
     val About: String?,
     @SerializedName("playground")
-    val playground: PlaygroundDto,
+    val playground: PlaygroundDto?,
     @SerializedName("organizer")
-    val organizer: OrganizerDto,
+    val organizer: OrganizerDto?,
     @SerializedName("players")
     val players: List<PlayerDto>?,
     @SerializedName("players_count")
@@ -40,9 +40,9 @@ data class MatchDto(
     @SerializedName("dark_team_players_count")
     val darkTeamPlayersCount: Int?,
     @SerializedName("created_at")
-    val createdAt: String,
+    val createdAt: String?,
     @SerializedName("updated_at")
-    val updatedAt: String,
+    val updatedAt: String?,
     @SerializedName("distance")
     val distance: Double?
 )
@@ -51,55 +51,55 @@ data class PlaygroundDto(
     @SerializedName("id")
     val id: Int,
     @SerializedName("site_id")
-    val siteId: Int?,
+    val siteId: Any?, // Can be Int or String
     @SerializedName("name")
-    val name: String,
+    val name: String?,
     @SerializedName("owner")
-    val owner: String,
+    val owner: String?,
     @SerializedName("owner_id")
     val ownerId: Int?,
     @SerializedName("address")
-    val address: String,
+    val address: String?,
     @SerializedName("city")
-    val city: String,
+    val city: String?,
     @SerializedName("telephone")
-    val telephone: String,
+    val telephone: String?,
     @SerializedName("email")
-    val email: String,
+    val email: String?,
     @SerializedName("grass_type")
-    val grassType: String,
+    val grassType: String?,
     @SerializedName("accessibility")
-    val accessibility: Int,
+    val accessibility: Int?,
     @SerializedName("status")
-    val status: String,
+    val status: String?,
     @SerializedName("disability_parking")
-    val disabilityParking: Boolean,
+    val disabilityParking: Boolean?,
     @SerializedName("disability_activity_areas")
-    val disabilityActivityAreas: Boolean,
+    val disabilityActivityAreas: Boolean?,
     @SerializedName("disability_social_areas")
-    val disabilitySocialAreas: Boolean,
+    val disabilitySocialAreas: Boolean?,
     @SerializedName("disability_spectator_areas")
-    val disabilitySpectatorAreas: Boolean,
+    val disabilitySpectatorAreas: Boolean?,
     @SerializedName("disability_changing_facilities")
-    val disabilityChangingFacilities: Boolean,
+    val disabilityChangingFacilities: Boolean?,
     @SerializedName("disability_toilets")
-    val disabilityToilets: Boolean,
+    val disabilityToilets: Boolean?,
     @SerializedName("disability_finding_and_reaching_the_entrance")
-    val disabilityFindingAndReachingTheEntrance: Boolean,
+    val disabilityFindingAndReachingTheEntrance: Boolean?,
     @SerializedName("disability_reception_area")
-    val disabilityReceptionArea: Boolean,
+    val disabilityReceptionArea: Boolean?,
     @SerializedName("disability_doorways")
-    val disabilityDoorways: Boolean,
+    val disabilityDoorways: Boolean?,
     @SerializedName("disability_emergency_exits")
-    val disabilityEmergencyExits: Boolean,
+    val disabilityEmergencyExits: Boolean?,
     @SerializedName("latitude")
-    val latitude: Double,
+    val latitude: Any?, // Can be Double or String
     @SerializedName("longitude")
-    val longitude: Double,
+    val longitude: Any?, // Can be Double or String
     @SerializedName("distance")
     val distance: Double?,
     @SerializedName("category_id")
-    val categoryId: Int,
+    val categoryId: Int?,
     @SerializedName("category")
     val category: CategoryDto?,
     @SerializedName("user")
@@ -125,66 +125,66 @@ data class OrganizerDto(
     @SerializedName("id")
     val id: Int,
     @SerializedName("FirstName")
-    val firstName: String,
+    val firstName: String?,
     @SerializedName("LastName")
-    val lastName: String,
+    val lastName: String?,
     @SerializedName("NickName")
     val nickName: String?,
     @SerializedName("email")
-    val email: String,
+    val email: String?,
     @SerializedName("phone")
-    val phone: String,
+    val phone: String?,
     @SerializedName("Date_Of_Birth")
     val dateOfBirth: String?,
     @SerializedName("image")
-    val image: String,
+    val image: String?,
     @SerializedName("status")
-    val status: Boolean,
+    val status: Boolean?,
     @SerializedName("gender")
     val gender: String?,
     @SerializedName("balance")
-    val balance: String,
+    val balance: String?,
     @SerializedName("currency")
-    val currency: String,
+    val currency: String?,
     @SerializedName("self_Ranking")
-    val selfRanking: String,
+    val selfRanking: String?,
     @SerializedName("longitude")
-    val longitude: String,
+    val longitude: String?,
     @SerializedName("latitude")
-    val latitude: String
+    val latitude: String?
 )
 
 data class PlayerDto(
     @SerializedName("id")
     val id: Int,
     @SerializedName("FirstName")
-    val firstName: String,
+    val firstName: String?,
     @SerializedName("LastName")
-    val lastName: String,
+    val lastName: String?,
     @SerializedName("NickName")
     val nickName: String?,
     @SerializedName("email")
-    val email: String,
+    val email: String?,
     @SerializedName("phone")
-    val phone: String,
+    val phone: String?,
     @SerializedName("Date_Of_Birth")
     val dateOfBirth: String?,
     @SerializedName("image")
-    val image: String,
+    val image: String?,
     @SerializedName("status")
-    val status: Boolean,
+    val status: Boolean?,
     @SerializedName("gender")
     val gender: String?,
     @SerializedName("balance")
-    val balance: String,
+    val balance: String?,
     @SerializedName("currency")
-    val currency: String,
+    val currency: String?,
     @SerializedName("self_Ranking")
-    val selfRanking: String,
+    val selfRanking: String?,
     @SerializedName("longitude")
-    val longitude: String,
+    val longitude: String?,
     @SerializedName("latitude")
-    val latitude: String,
+    val latitude: String?,
     @SerializedName("team_side")
     val teamSide: String?,
     @SerializedName("location")
@@ -254,23 +254,37 @@ data class PaginationDto(
 fun MatchDto.toDomain(): Match {
     return Match(
         id = id,
-        date = date,
+        date = date ?: "",
         gender = gender,
-        price = price,
-        status = status,
-        name = name,
-        playersPerSide = playersPerSide,
-        startTime = startTime,
-        endTime = endTime,
+        price = price ?: "0",
+        status = status ?: "active",
+        name = name ?: "Match #$id",
+        playersPerSide = try {
+            when (val v = playersPerSide) {
+                is Number -> v.toInt()
+                is String -> v.toIntOrNull() ?: 0
+                else -> 0
+            }
+        } catch (e: Exception) { 0 },
+        startTime = startTime ?: "",
+        endTime = endTime ?: "",
         about = About,
-        playground = playground.toDomain(),
-        organizer = organizer.toDomain(),
+        playground = playground?.toDomain() ?: Playground(
+            id = 0, name = "Unknown", owner = "", address = "", city = "",
+            telephone = "", email = "", accessibility = 0, grassType = "",
+            latitude = "0", longitude = "0", distance = null, categoryId = 0,
+            image = "", images = emptyList(), media = emptyList(), slots = emptyList()
+        ),
+        organizer = organizer?.toDomain() ?: Organizer(
+            id = 0, firstName = "Deleted", lastName = "User", nickName = null,
+            email = "", phone = "", image = "", gender = null
+        ),
         players = players?.map { it.toDomain() } ?: emptyList(),
         playersCount = playersCount ?: 0,
         blueTeamPlayersCount = whiteTeamPlayersCount ?: 0,
         redTeamPlayersCount = darkTeamPlayersCount ?: 0,
-        createdAt = createdAt,
-        updatedAt = updatedAt,
+        createdAt = createdAt ?: "",
+        updatedAt = updatedAt ?: "",
         distance = distance
     )
 }
@@ -280,18 +294,18 @@ fun PlaygroundDto.toDomain(): Playground {
     val mediaList = media?.map { it.toDomain() } ?: emptyList()
     return Playground(
         id = id,
-        accessibility =accessibility,
-        name = name,
-        owner = owner,
-        address = address,
-        city = city,
-        telephone = telephone,
-        email = email,
-        grassType = grassType,
-        latitude = latitude.toString(),
-        longitude = longitude.toString(),
+        accessibility = accessibility ?: 0,
+        name = name ?: "Unknown Playground",
+        owner = owner ?: "",
+        address = address ?: "",
+        city = city ?: "",
+        telephone = telephone ?: "",
+        email = email ?: "",
+        grassType = grassType ?: "",
+        latitude = latitude?.toString() ?: "0.0",
+        longitude = longitude?.toString() ?: "0.0",
         distance = distance,
-        categoryId = categoryId,
+        categoryId = categoryId ?: 0,
         image = imageUrls.firstOrNull() ?: "",
         images = imageUrls,
         media = mediaList,
@@ -311,12 +325,12 @@ fun MediaDto.toDomain(): com.example.moveup.domain.model.Media {
 fun OrganizerDto.toDomain(): Organizer {
     return Organizer(
         id = id,
-        firstName = firstName,
-        lastName = lastName,
+        firstName = firstName ?: "User",
+        lastName = lastName ?: "#$id",
         nickName = nickName,
-        email = email,
-        phone = phone,
-        image = image,
+        email = email ?: "",
+        phone = phone ?: "",
+        image = image ?: "",
         gender = gender
     )
 }
@@ -324,12 +338,12 @@ fun OrganizerDto.toDomain(): Organizer {
 fun PlayerDto.toDomain(): Player {
     return Player(
         id = id,
-        firstName = firstName,
-        lastName = lastName,
+        firstName = firstName ?: "Player",
+        lastName = lastName ?: "#$id",
         nickName = nickName,
-        email = email,
-        phone = phone,
-        image = image,
+        email = email ?: "",
+        phone = phone ?: "",
+        image = image ?: "",
         gender = gender,
         teamSide = teamSide,
         position = location?.name

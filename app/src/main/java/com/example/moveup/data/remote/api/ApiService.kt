@@ -61,6 +61,11 @@ interface ApiService {
         @Query("sort_order") sortOrder: String? = null
     ): PaginatedPlaygroundResponseDto
 
+    @GET("playground/show/{id}")
+    suspend fun getPlaygroundDetails(
+        @Path("id") id: String
+    ): com.example.moveup.data.remote.dto.PlaygroundDetailsResponseDto
+
     @GET("categories")
     suspend fun getCategories(
         @Query("sort_order") sortOrder: String = "desc"

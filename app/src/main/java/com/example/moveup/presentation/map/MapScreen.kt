@@ -17,10 +17,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun MapScreen(
@@ -50,8 +53,13 @@ fun MapScreen(
                         if (addresses.isNotEmpty()) {
                             val address = addresses[0]
                             val location = LatLng(address.latitude, address.longitude)
-                            selectedLocation = location
-                            cameraPositionState.position = CameraPosition.fromLatLngZoom(location, 15f)
+                            scope.launch(Dispatchers.Main) {
+                                selectedLocation = location
+                                cameraPositionState.animate(
+                                    CameraUpdateFactory.newLatLngZoom(location, 15f),
+                                    1000
+                                )
+                            }
                         }
                     }
                 } else {
@@ -60,8 +68,13 @@ fun MapScreen(
                     if (!addresses.isNullOrEmpty()) {
                         val address = addresses[0]
                         val location = LatLng(address.latitude, address.longitude)
-                        selectedLocation = location
-                        cameraPositionState.position = CameraPosition.fromLatLngZoom(location, 15f)
+                        withContext(Dispatchers.Main) {
+                            selectedLocation = location
+                            cameraPositionState.animate(
+                                CameraUpdateFactory.newLatLngZoom(location, 15f),
+                                1000
+                            )
+                        }
                     }
                 }
             } catch (e: Exception) {

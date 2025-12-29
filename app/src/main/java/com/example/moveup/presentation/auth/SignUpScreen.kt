@@ -65,6 +65,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,13 +117,18 @@ fun SignUpScreen(
     // Validation Errors
     val firstNameError by viewModel.firstNameError.collectAsState()
     val lastNameError by viewModel.lastNameError.collectAsState()
+    val nickNameError by viewModel.nickNameError.collectAsState()
     val phoneError by viewModel.phoneError.collectAsState()
+    val genderError by viewModel.genderError.collectAsState()
     
     val emailError by viewModel.emailError.collectAsState()
     val passwordError by viewModel.passwordError.collectAsState()
     val dobError by viewModel.dobError.collectAsState()
     val positionError by viewModel.positionError.collectAsState()
     val locationError by viewModel.locationError.collectAsState()
+    
+    val skillLevelError by viewModel.skillLevelError.collectAsState()
+    val imageError by viewModel.imageError.collectAsState()
 
     // Sport Selection State
     
@@ -132,6 +138,16 @@ fun SignUpScreen(
     
     val signUpState by viewModel.signUpState.collectAsState()
     val context = LocalContext.current
+    
+    // 1. Wizard State
+    var currentStep by rememberSaveable { mutableIntStateOf(1) }
+    val totalSteps = 4
+    
+    // Dialog State
+    var showErrorDialog by remember { mutableStateOf(false) }
+    var errorFieldName by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf("") }
+    var errorStep by remember { mutableIntStateOf(1) }
 
     // Handle API Response
     LaunchedEffect(signUpState) {
@@ -142,15 +158,53 @@ fun SignUpScreen(
                 onNavigateToNext(email) 
             }
             is Resource.Error -> {
-                val errorMsg = state.message ?: "An unknown error occurred"
-                // If there are detailed errors map, we could show them, but for now simple Toast
-                val detailedErrors = state.data?.error?.values?.joinToString("\n") 
-                Toast.makeText(context, detailedErrors ?: errorMsg, Toast.LENGTH_LONG).show()
+                // Parse errors and show dialog
+                val errors = state.data?.error
+                val topLevelMessage = state.data?.message ?: state.message ?: "An unexpected error occurred"
+                
+                if (!errors.isNullOrEmpty()) {
+                    // 1. Set ALL errors in ViewModel for inline display
+                    errors.forEach { (field, messages) ->
+                        val cleanMsg = when (messages) {
+                            is List<*> -> messages.firstOrNull()?.toString() ?: "Unknown error"
+                            else -> messages.toString()
+                        }
+                        viewModel.setApiError(field, cleanMsg)
+                    }
+
+                    // 2. Get first error for the main Dialog and Step Navigation
+                    val firstError = errors.entries.first()
+                    val fieldName = firstError.key
+                    val rawValue = firstError.value
+                    val errorMsg = when (rawValue) {
+                        is List<*> -> rawValue.firstOrNull()?.toString() ?: "Unknown error"
+                        else -> rawValue.toString()
+                    }
+                    
+                    // Determine which step the field is in
+                    val step = when (fieldName.lowercase().trim()) {
+                        "firstname", "first_name", "lastname", "last_name", "phone", "phone_number", "phone_no", "nickname", "nick_name", "gender" -> 1
+                        "self_ranking", "selfranking", "skill_level", "image", "profile_image" -> 2
+                        "email", "e-mail", "password", "pass", "date_of_birth", "dob", "birth_date", "position_id", "position", "preferred_position", "address", "location" -> 3
+                        else -> currentStep // Stay on current step if unknown
+                    }
+                    
+                    errorFieldName = fieldName
+                    errorMessage = errorMsg
+                    errorStep = step
+                    showErrorDialog = true
+                } else {
+                    // Fallback to top-level message if no field-specific errors are found
+                    errorFieldName = "General"
+                    errorMessage = topLevelMessage
+                    errorStep = currentStep
+                    showErrorDialog = true
+                }
                 viewModel.resetSignUpState()
             }
             else -> {}
         }
-        }
+    }
 
 
     // Observe Location Result from Map Screen
@@ -164,9 +218,6 @@ fun SignUpScreen(
         }
     }
 
-    // 1. Wizard State
-    var currentStep by remember { mutableIntStateOf(1) }
-    val totalSteps = 4
     
     // Local Password State (not in VM for security/simplicity in this scope, or move to VM if needed. 
     // Usually password is kept in VM if needed for API. 
@@ -319,13 +370,13 @@ fun SignUpScreen(
                             1 -> Step1Content(
                                 firstName, { viewModel.updateFirstName(it) }, firstNameError,
                                 lastName, { viewModel.updateLastName(it) }, lastNameError,
-                                nickName, { viewModel.updateNickName(it) },
+                                nickName, { viewModel.updateNickName(it) }, nickNameError,
                                 phoneNumber, { viewModel.updatePhoneNumber(it) }, phoneError,
-                                gender, { viewModel.updateGender(it) }
+                                gender, { viewModel.updateGender(it) }, genderError
                             )
                             2 -> Step2Content(
-                                skillLevel, { viewModel.updateSkillLevel(it) },
-                                imageUri, { viewModel.updateImageUri(it) }
+                                skillLevel, { viewModel.updateSkillLevel(it) }, skillLevelError,
+                                imageUri, { viewModel.updateImageUri(it) }, imageError
                             )
                             3 -> Step3Content(
                                 email, { viewModel.updateEmail(it) }, emailError,
@@ -371,6 +422,18 @@ fun SignUpScreen(
                 }
             }
         }
+        
+        // Error Dialog
+        ErrorDialog(
+            showDialog = showErrorDialog,
+            fieldName = errorFieldName,
+            errorMessage = errorMessage,
+            targetStep = errorStep,
+            onDismiss = { showErrorDialog = false },
+            onGoToField = { step ->
+                currentStep = step
+            }
+        )
     }
 }
 
@@ -378,9 +441,9 @@ fun SignUpScreen(
 fun Step1Content(
     firstName: String, onFirstChange: (String) -> Unit, firstNameError: String? = null,
     lastName: String, onLastChange: (String) -> Unit, lastNameError: String? = null,
-    nickName: String, onNickChange: (String) -> Unit,
+    nickName: String, onNickChange: (String) -> Unit, nickNameError: String? = null,
     phone: String, onPhoneChange: (String) -> Unit, phoneError: String? = null,
-    gender: String, onGenderChange: (String) -> Unit
+    gender: String, onGenderChange: (String) -> Unit, genderError: String? = null
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -396,7 +459,7 @@ fun Step1Content(
         LabeledTextField("Last Name", "Enter Your Last Name", lastName, onLastChange, error = lastNameError)
         Spacer(modifier = Modifier.height(16.dp))
 
-        LabeledTextField("Nick Name", "Enter Your Nick Name", nickName, onNickChange)
+        LabeledTextField("Nick Name", "Enter Your Nick Name", nickName, onNickChange, error = nickNameError)
         Spacer(modifier = Modifier.height(16.dp))
 
         LabeledTextField("Phone Number", "Enter Your Phone Number", phone, onPhoneChange, KeyboardType.Phone, error = phoneError)
@@ -442,6 +505,15 @@ fun Step1Content(
                 modifier = Modifier.clickable { onGenderChange("Men") }
             )
         }
+        
+        if (genderError != null) {
+            Text(
+                text = genderError,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
     }
     }
 }
@@ -452,8 +524,10 @@ fun Step1Content(
 fun Step2Content(
     skillLevel: Float,
     onSkillChange: (Float) -> Unit,
+    skillLevelError: String? = null,
     imageUri: android.net.Uri?, 
-    onImageChange: (android.net.Uri?) -> Unit
+    onImageChange: (android.net.Uri?) -> Unit,
+    imageError: String? = null
 ) {
     // 1. Get the Context and Vibrator
     val context = LocalContext.current
@@ -475,6 +549,15 @@ fun Step2Content(
             initialImageUri = imageUri,
             onImageSelected = onImageChange
         )
+        
+        if (imageError != null) {
+            Text(
+                text = imageError,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
 
         Spacer(modifier = Modifier.height(60.dp))
 
@@ -541,9 +624,18 @@ fun Step2Content(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
-        }
+            
+            if (skillLevelError != null) {
+                Text(
+                    text = skillLevelError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
         }
     }
+}
 
 
 // --- STEP 3: DETAILS ---
@@ -844,7 +936,7 @@ fun ProfileImageUpload(
         Image(
             painter = painter,
             contentDescription = "Profile Picture",
-            contentScale = ContentScale.Crop,
+            contentScale = ContentScale.FillHeight,
             modifier = Modifier
                 .size(140.dp)
                 .clip(CircleShape)
@@ -876,4 +968,86 @@ fun ProfileImageUpload(
 @Composable
 fun SignUpScreenPreview() {
     SignUpScreen(onBackClick = {}, onNavigateToNext = {}, onNavigateToMap = {})
+}
+
+@Composable
+fun ErrorDialog(
+    showDialog: Boolean,
+    fieldName: String,
+    errorMessage: String,
+    targetStep: Int,
+    onDismiss: () -> Unit,
+    onGoToField: (Int) -> Unit
+) {
+    if (showDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = onDismiss,
+            icon = {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFFEBEE)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "⚠️",
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                }
+            },
+            title = {
+                Text(
+                    text = "Validation Error",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFD32F2F)
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    if (fieldName != "General" && fieldName != "Generic") {
+                        Text(
+                            text = fieldName.replace("_", " ")
+                                .replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() },
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.Black
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    Text(
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.Gray,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDismiss()
+                        onGoToField(targetStep)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF007AFF)
+                    ),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Go to Field", color = Color.White)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = onDismiss) {
+                    Text("Cancel", color = Color.Gray)
+                }
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(16.dp)
+        )
+    }
 }

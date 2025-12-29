@@ -10,7 +10,7 @@ data class AuthResponseDto(
     @SerializedName("data")
     val data: AuthDataDto? = null,
     @SerializedName("error")
-    val error: Map<String, String>? = null
+    val error: Map<String, Any>? = null
 )
 
 data class AuthDataDto(

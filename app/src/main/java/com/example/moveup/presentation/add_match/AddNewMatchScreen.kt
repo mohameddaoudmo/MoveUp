@@ -43,6 +43,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -52,6 +53,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -125,6 +127,7 @@ fun AddNewMatchScreen(
     var formData by remember { mutableStateOf(MatchFormData()) }
     val nearbyPlaygroundsState by viewModel.nearbyPlaygroundsState.collectAsState()
     val searchPlaygroundsState by viewModel.searchPlaygroundsState.collectAsState()
+    val selectedPlaygroundDetails by viewModel.selectedPlaygroundDetails.collectAsState()
     val createMatchState by viewModel.createMatchState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     
@@ -261,10 +264,17 @@ fun AddNewMatchScreen(
                         nearbyUiState = nearbyPlaygroundsState,
                         searchUiState = searchPlaygroundsState,
                         onSearch = viewModel::searchPlaygrounds,
-                        onUpdate = { id, name -> formData = formData.copy(location = id, locationName = name) }
+                        onUpdate = { id, name -> 
+                            formData = formData.copy(location = id, locationName = name) 
+                            viewModel.fetchPlaygroundDetails(id)
+                        }
                     )
                     2 -> Step2When(formData) { formData = it }
-                    3 -> Step3Settings(formData) { formData = it }
+                    3 -> Step3Settings(
+                        data = formData,
+                        playgroundDetails = selectedPlaygroundDetails,
+                        onUpdate = { formData = it }
+                    )
                     4 -> Step4Payment(formData) { formData = it }
                     5 -> SuccessStep(
                         onBackToHome = {
@@ -535,91 +545,65 @@ fun Step1Where(
          searchUiState is com.example.moveup.presentation.home.UiState.Error)
 
     Column(modifier = Modifier.padding(16.dp)) {
-        // Show selection confirmation if playground is selected
-        if (isPlaygroundSelected) {
-           Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = null,
-                                tint = Color(0xFF2E7D32),
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "This is my choice",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color(0xFF2E7D32),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = selectedPlaygroundName,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1B5E20)
-                        )
-                    }
-                    
-                    TextButton(
-                        onClick = {
-                            isPlaygroundSelected = false
-                            searchQuery = ""
-                            onUpdate("", "")
+        // Unified Search and Selection Field
+        OutlinedTextField(
+            value = if (isPlaygroundSelected) selectedPlaygroundName else searchQuery,
+            onValueChange = { 
+                if (!isPlaygroundSelected) {
+                    searchQuery = it 
+                }
+            },
+            readOnly = isPlaygroundSelected,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { 
+                Text(
+                    style = MaterialTheme.typography.bodySmall,
+                    text = "Search for a playground...",
+                    color = Color.Gray
+                ) 
+            },
+            leadingIcon = { 
+                Icon(
+                    if (isPlaygroundSelected) Icons.Default.Check else Icons.Default.Search, 
+                    contentDescription = null, 
+                    tint = if (isPlaygroundSelected) Color(0xFF2E7D32) else BrandBlue
+                ) 
+            },
+            trailingIcon = { 
+                if (isPlaygroundSelected || searchQuery.isNotEmpty()) {
+                    IconButton(
+                        onClick = { 
+                            if (isPlaygroundSelected) {
+                                isPlaygroundSelected = false
+                                selectedPlaygroundName = ""
+                                onUpdate("", "")
+                            } else {
+                                searchQuery = "" 
+                            }
                         }
                     ) {
-                        Text("Change", color = Color(0xFF2E7D32))
+                        Icon(
+                            Icons.Default.Close, 
+                            contentDescription = "Clear", 
+                            tint = if (isPlaygroundSelected) Color.Red else Color.Gray
+                        )
                     }
                 }
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-        } else {
-            // Search field
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { 
-                    Text(
-                        style = MaterialTheme.typography.bodySmall,
-                        text = "Search ...",
-                        color = Color.Gray
-                    ) 
-                },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = BrandBlue) },
-                trailingIcon = { 
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear search", tint = Color.Gray)
-                        }
-                    }
-                },
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
-                    focusedBorderColor = BrandBlue
-                )
+            },
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = if (isPlaygroundSelected) Color(0xFFC8E6C9) else Color.LightGray.copy(alpha = 0.5f),
+                focusedBorderColor = if (isPlaygroundSelected) Color(0xFF2E7D32) else BrandBlue,
+                disabledContainerColor = if (isPlaygroundSelected) Color(0xFFE8F5E9) else Color.White,
+                focusedContainerColor = if (isPlaygroundSelected) Color(0xFFE8F5E9) else Color.White,
+                unfocusedContainerColor = if (isPlaygroundSelected) Color(0xFFE8F5E9) else Color.White
             )
+        )
 
-            Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-            // Display results
+        // Display results only if nothing is selected
+        if (!isPlaygroundSelected) {
             when {
                 searchUiState is com.example.moveup.presentation.home.UiState.Loading && searchQuery.isNotBlank() -> {
                     repeat(3) {
@@ -664,6 +648,7 @@ fun Step1Where(
                                         onUpdate(location.id, location.name)
                                         isPlaygroundSelected = true
                                         selectedPlaygroundName = location.name
+                                        searchQuery = "" // Clear search after selection
                                     }
                                     .padding(vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -839,7 +824,11 @@ fun TimePickerRow(time: String) {
 // --- Step 3: Settings ---
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Step3Settings(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
+fun Step3Settings(
+    data: MatchFormData, 
+    playgroundDetails: com.example.moveup.presentation.home.UiState<com.example.moveup.domain.model.Playground>?,
+    onUpdate: (MatchFormData) -> Unit
+) {
     Column(modifier = Modifier
         .padding(16.dp)
         .verticalScroll(rememberScrollState())) {
@@ -874,52 +863,50 @@ fun Step3Settings(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
             }
         )
 
-        Text(color = Color.Black, text="Game Type", fontWeight = FontWeight.Normal, modifier = Modifier.padding(bottom = 8.dp))
+        var showSlotsSheet by remember { mutableStateOf(false) }
+        val sheetState = rememberModalBottomSheetState()
         
-        var expandedGameType by remember { mutableStateOf(false) }
-        val gameTypeOptions = listOf("5 a side", "6 a side", "7 a side", "8 a side", "9 a side", "10 a side", "11 a side")
-        
-        androidx.compose.material3.ExposedDropdownMenuBox(
-            expanded = expandedGameType,
-            onExpandedChange = { expandedGameType = it }
-        ) {
+        // Extract slots from playground details
+        val slots = (playgroundDetails as? com.example.moveup.presentation.home.UiState.Success)?.data?.slots ?: emptyList()
+
+        Box(modifier = Modifier.fillMaxWidth()) {
             OutlinedTextField(
                 value = data.gameType,
                 onValueChange = {},
                 readOnly = true,
-                trailingIcon = { 
-                    androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedGameType) 
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .menuAnchor(),
+                modifier = Modifier.fillMaxWidth(),
+                enabled = false,
+                trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) },
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White
+                    disabledTextColor = Color.Black,
+                    disabledBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                    disabledTrailingIconColor = Color.Gray,
+                    disabledContainerColor = Color.White
                 )
             )
-            
-            MaterialTheme(
-                colorScheme = MaterialTheme.colorScheme.copy(surface = Color.White)
+            // Clickable overlay
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clickable { showSlotsSheet = true }
+            )
+        }
+
+        if (showSlotsSheet) {
+            ModalBottomSheet(
+                onDismissRequest = { showSlotsSheet = false },
+                sheetState = sheetState,
+                containerColor = Color.White
             ) {
-                ExposedDropdownMenu(
-                    expanded = expandedGameType,
-                    onDismissRequest = { expandedGameType = false }
-                ) {
-                    gameTypeOptions.forEach { option ->
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text(option, color = Color.Black) },
-                            onClick = {
-                                onUpdate(data.copy(gameType = option))
-                                expandedGameType = false
-                            },
-                             colors = androidx.compose.material3.MenuDefaults.itemColors(
-                                textColor = Color.Black,
-                            )
-                        )
+                SlotsBottomSheet(
+                    slots = slots,
+                    selectedSlot = data.gameType,
+                    onSlotSelected = { slot ->
+                        onUpdate(data.copy(gameType = slot))
+                        showSlotsSheet = false
                     }
-                }
+                )
             }
         }
 
@@ -1072,6 +1059,82 @@ fun SuccessStep(onBackToHome: () -> Unit, onAddAnother: () -> Unit) {
             shape = RoundedCornerShape(8.dp)
         ) {
             Text("Add Another Match", color = BrandBlue, fontWeight = FontWeight.Normal)
+        }
+    }
+}
+
+@Composable
+fun SlotsBottomSheet(
+    slots: List<String>,
+    selectedSlot: String,
+    onSlotSelected: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+            .padding(bottom = 32.dp)
+    ) {
+        Text(
+            text = "Select Game Type",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = Color.Black,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+        
+        if (slots.isEmpty()) {
+            Text(
+                text = "No specific game types available for this playground. Please use default.",
+                color = Color.Gray,
+                modifier = Modifier.padding(vertical = 16.dp)
+            )
+            val defaults = listOf("5 a side", "7 a side", "11 a side")
+            defaults.forEach { slot ->
+                SlotItem(
+                    label = slot,
+                    isSelected = selectedSlot == slot,
+                    onClick = { onSlotSelected(slot) }
+                )
+            }
+        } else {
+            androidx.compose.foundation.lazy.LazyColumn {
+                items(slots.size) { index ->
+                    val slot = slots[index]
+                    val label = if (slot.contains("side", ignoreCase = true)) slot else "$slot a side"
+                    SlotItem(
+                        label = label,
+                        isSelected = selectedSlot == label,
+                        onClick = { onSlotSelected(label) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SlotItem(
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (isSelected) BrandBlue else Color.Black,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+             modifier = Modifier.weight(1f)
+        )
+        if (isSelected) {
+            Icon(Icons.Default.Check, contentDescription = null, tint = BrandBlue)
         }
     }
 }

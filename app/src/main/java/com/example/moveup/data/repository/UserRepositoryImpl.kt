@@ -97,9 +97,15 @@ class UserRepositoryImpl @Inject constructor(
             val response = api.signupPlayer(fields, image)
             emit(Resource.Success(response))
         } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
             emit(Resource.Error(
-                message = e.response()?.errorBody()?.string() ?: "Validation Error",
-                data = null
+                message = errorData?.message ?: "Validation Error",
+                data = errorData
             ))
         } catch (e: IOException) {
             emit(Resource.Error(
@@ -115,9 +121,15 @@ class UserRepositoryImpl @Inject constructor(
             val response = api.signupPlaygroundMaster(fields)
             emit(Resource.Success(response))
         } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
             emit(Resource.Error(
-                message = e.response()?.errorBody()?.string() ?: "Validation Error",
-                data = null
+                message = errorData?.message ?: "Validation Error",
+                data = errorData
             ))
         } catch (e: IOException) {
             emit(Resource.Error(
@@ -151,9 +163,14 @@ class UserRepositoryImpl @Inject constructor(
             val response = api.getProfile(token)
             emit(Resource.Success(response))
         } catch (e: HttpException) {
-             val errorBody = e.response()?.errorBody()?.string()
-             emit(Resource.Error(
-                message = errorBody ?: "Validation Error",
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Validation Error",
                 data = null
             ))
         } catch (e: IOException) {
@@ -171,16 +188,15 @@ class UserRepositoryImpl @Inject constructor(
             val response = api.login(request)
             emit(Resource.Success(response))
         } catch (e: HttpException) {
-             val errorBody = e.response()?.errorBody()?.string()
-             val message = try {
-                 val errorResponse = Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
-                 errorResponse.message ?: "Invalid Credentials"
-             } catch (ex: Exception) {
-                 "Invalid Credentials"
-             }
-             emit(Resource.Error(
-                message = message,
-                data = null
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Invalid Credentials",
+                data = errorData
             ))
         } catch (e: IOException) {
             emit(Resource.Error(
