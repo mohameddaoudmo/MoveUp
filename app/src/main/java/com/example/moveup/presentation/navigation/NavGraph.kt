@@ -40,8 +40,24 @@ fun NavGraph(
         ) {
         composable(route = Screen.Splash.route) {
             SplashScreen(
-                onNavigateToHome = {
+                onNavigateToHome = { /* Legacy or unused */ },
+                onNavigateToLogin = {
+                    navController.navigate(Screen.Login.route) {
+                         popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                },
+                onNavigateToOnboarding = {
                     navController.navigate(Screen.Onboarding.route) {
+                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                },
+                onNavigateToPlayerHome = {
+                    navController.navigate(Screen.PlayerHome.route) {
+                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                },
+                onNavigateToManagerHome = {
+                    navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.Splash.route) { inclusive = true }
                     }
                 }
@@ -75,12 +91,9 @@ fun NavGraph(
                     navController.navigate(Screen.SignUp.route)
                 },
                 onNavigateAsGuest = { role ->
-                    val destination = when (role) {
-                        "PLAYER" -> Screen.PlayerHome.createRoute(isGuest = true)
-                        "MANAGER" -> Screen.Home.createRoute(isGuest = true)
-                        else -> Screen.Home.createRoute(isGuest = true)
-                    }
-                    navController.navigate(destination) {
+                    // Navigate to PickSportScreen for Guest (no bottom bar)
+                    // PickSportScreen will handle next navigation based on saved role/selection
+                    navController.navigate(Screen.PickSport.createRoute(showBottomBar = false, isGuest = true)) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 },
@@ -149,16 +162,19 @@ fun NavGraph(
 
         composable(route = Screen.PickSport.route) { backStackEntry ->
             val showBottomBar = backStackEntry.arguments?.getString("showBottomBar")?.toBoolean() ?: false
+            val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
+            
             PickSportScreen(
                 onBackClick = {
                     navController.popBackStack()
                 },
                 onNavigateNext = { sportId, role ->
                     // Navigate based on role after sport selection
+                    // Propagate isGuest flag to Home Screen
                     val destination = when (role) {
-                        "PLAYER" -> Screen.PlayerHome.route
-                        "MANAGER" -> Screen.Home.route
-                        else -> Screen.Home.route
+                        "PLAYER" -> Screen.PlayerHome.createRoute(isGuest = isGuest)
+                        "MANAGER" -> Screen.Home.createRoute(isGuest = isGuest)
+                        else -> Screen.Home.createRoute(isGuest = isGuest)
                     }
                     navController.navigate(destination) {
                         popUpTo(Screen.PickSport.route) { inclusive = true }
@@ -190,8 +206,8 @@ fun NavGraph(
                     onNavigateToAddMatch = {
                         navController.navigate(Screen.AddMatch.route)
                     },
-                    onNavigateToProfile = {
-                        navController.navigate(Screen.Settings.route)
+                    onNavigateToProfile = { name, image ->
+                        navController.navigate(Screen.Settings.createRoute(name, image))
                     },
                     onNavigateToPickSport = {
                         navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
@@ -299,12 +315,17 @@ fun NavGraph(
             )
         }
 
-        composable(route = Screen.PlayerProfile.route) {
+        composable(route = Screen.PlayerProfile.route) { backStackEntry ->
+            val name = backStackEntry.arguments?.getString("name") ?: "Player"
+            val image = backStackEntry.arguments?.getString("image")
+
             CompositionLocalProvider(
                 LocalNavAnimatedVisibilityScope provides this,
                 LocalSharedTransitionScope provides this@SharedTransitionLayout
             ) {
                 com.example.moveup.presentation.profile.PlayerProfileScreen(
+                    name = name,
+                    profileImage = image,
                     onBackClick = {
                         navController.popBackStack()
                     }
@@ -355,17 +376,22 @@ fun NavGraph(
             )
         }
 
-        composable(route = Screen.Settings.route) {
+        composable(route = Screen.Settings.route) { backStackEntry ->
+            val name = backStackEntry.arguments?.getString("name") ?: "Player"
+            val image = backStackEntry.arguments?.getString("image")
+
             CompositionLocalProvider(
                 LocalNavAnimatedVisibilityScope provides this,
                 LocalSharedTransitionScope provides this@SharedTransitionLayout
             ) {
                 com.example.moveup.presentation.settings.SettingsScreen(
+                    name = name,
+                    profileImage = image,
                     onBackClick = {
                         navController.popBackStack()
                     },
                     onNavigateToProfile = {
-                        navController.navigate(Screen.PlayerProfile.route)
+                        navController.navigate(Screen.PlayerProfile.createRoute(name, image))
                     },
                     onHomeClick = {
                         navController.navigate(Screen.PlayerHome.route) {
@@ -380,6 +406,11 @@ fun NavGraph(
                     },
                     onWalletClick = {
                         // Navigate to wallet screen when implemented
+                    },
+                    onNavigateToLogin = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
                     }
                 )
             }

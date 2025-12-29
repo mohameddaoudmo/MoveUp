@@ -3,21 +3,51 @@ package com.example.moveup.presentation.lineup
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SportsSoccer
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,14 +59,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil.compose.AsyncImage // Ensure you have coil-compose dependency
+import coil.compose.AsyncImage
 import com.example.moveup.R
-import com.example.moveup.presentation.sport_selection.SportOption
-import com.example.moveup.domain.model.Match
-import kotlin.random.Random
+
 fun String.toSportType(): SportType {
     return when (this) {
         "football" -> SportType.FOOTBALL
@@ -589,13 +616,13 @@ fun TeamColumn(
 
                 Box(
                     modifier = Modifier
-                        .clickable { onSlotClick(teamColor, index) }
                         .padding(4.dp)
+
                 ) {
                     if (player != null) {
-                        PlayerItem(player)
+                        PlayerItem(player, teamColor, index, onSlotClick = onSlotClick)
                     } else {
-                        EmptyPlayerSlot()
+                        EmptyPlayerSlot( teamColor, index, onSlotClick = onSlotClick)
                     }
                 }
             }
@@ -604,7 +631,8 @@ fun TeamColumn(
 }
 
 @Composable
-fun PlayerItem(player: Player) {
+fun PlayerItem(player: Player, teamColor: TeamColor,index:Int   ,onSlotClick: (TeamColor, Int) -> Unit
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         AsyncImage(
             model = player.imageUrl,
@@ -613,7 +641,7 @@ fun PlayerItem(player: Player) {
             modifier = Modifier
                 .size(56.dp)
                 .clip(CircleShape)
-                .border(2.dp, Color.White, CircleShape)
+                .border(2.dp, Color.White, CircleShape)  .clickable { onSlotClick(teamColor, index) }
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -627,11 +655,11 @@ fun PlayerItem(player: Player) {
 }
 
 @Composable
-fun EmptyPlayerSlot() {
+fun EmptyPlayerSlot( teamColor: TeamColor,index:Int   ,onSlotClick: (TeamColor, Int) -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
-                .size(56.dp),
+                .size(56.dp).clickable { onSlotClick(teamColor, index) },
             contentAlignment = Alignment.Center
         ) {
             // Background Shape

@@ -175,18 +175,23 @@ fun PlaygroundCardItem(
                 .fillMaxSize()
                 .background(Color.DarkGray)
         ) {
-             val imageUrl = if (playground.image == "http://move-up.gostcode.com/public/placeholders/user.png") null else playground.image
-             AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(imageUrl)
-                    .crossfade(true)
-                    .placeholder(R.drawable.playgroundplaceholder)
-                    .error(R.drawable.playgroundplaceholder)
-                    .build(),
-                contentDescription = playground.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            // Use media array if available, fallback to image field
+            val firstMedia = playground.media.firstOrNull()
+            if (firstMedia != null) {
+                com.example.moveup.presentation.common.MediaDisplay(
+                    media = firstMedia,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                // Fallback to old image field for backward compatibility
+                val imageUrl = if (playground.image == "http://move-up.gostcode.com/public/placeholders/user.png") null else playground.image
+                com.example.moveup.presentation.common.MediaDisplayFromUrl(
+                    url = imageUrl,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
             
             Box(
                 modifier = Modifier

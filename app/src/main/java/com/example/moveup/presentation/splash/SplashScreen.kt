@@ -34,7 +34,12 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreen(
-    onNavigateToHome: () -> Unit
+    onNavigateToHome: (String) -> Unit, // Changed to accept role/route logic or just generic callback
+    onNavigateToLogin: () -> Unit,
+    onNavigateToOnboarding: () -> Unit,
+    onNavigateToPlayerHome: () -> Unit,
+    onNavigateToManagerHome: () -> Unit,
+    viewModel: SplashViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     // State to control the animation trigger
     var startAnimation by remember { mutableStateOf(false) }
@@ -44,9 +49,22 @@ fun SplashScreen(
         delay(300) // Optional small delay before animation starts
         startAnimation = true
         
-        // Navigate to home after splash animation completes
-        delay(1500) // Total splash duration (300ms initial + 800ms animation + 400ms display)
-        onNavigateToHome()
+        // Wait for animation AND check auth state
+        delay(1500) // Ensure animation finishes
+        viewModel.checkAuthState()
+    }
+    
+    // Observer navigation events
+    LaunchedEffect(Unit) {
+        viewModel.uiEvent.collect { event ->
+             when(event) {
+                 is SplashViewModel.SplashEvent.NavigateToOnboarding -> onNavigateToOnboarding()
+                 is SplashViewModel.SplashEvent.NavigateToLogin -> onNavigateToLogin()
+                 is SplashViewModel.SplashEvent.NavigateToPlayerHome -> onNavigateToPlayerHome()
+                 is SplashViewModel.SplashEvent.NavigateToManagerHome -> onNavigateToManagerHome()
+                 else -> onNavigateToLogin()
+             }
+        }
     }
 
     Box(
@@ -143,5 +161,6 @@ fun MoveLogo() {
 @Preview(showBackground = true)
 @Composable
 fun SplashScreenPreview() {
-    SplashScreen(onNavigateToHome = {})
+    // Mocking checks if possible or just ignoring for preview
+    // SplashScreen( ... ) - difficult to preview with Hilt ViewModel
 }

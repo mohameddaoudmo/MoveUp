@@ -35,4 +35,17 @@ interface MatchRepository {
     fun getMatchDetails(
         matchId: String
     ): Flow<Result<Match>>
+    
+    fun createMatch(
+        token: String,
+        playgroundId: String,
+        date: String,
+        playersPerSide: Int,
+        startTime: String,
+        endTime: String,
+        price: String,
+        currency: String,
+        gender: String,
+        name: String
+    ): Flow<Result<Match>>
 }

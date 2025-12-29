@@ -108,6 +108,11 @@ dependencies {
     //ConstraintLayout
     implementation("androidx.constraintlayout:constraintlayout-compose:1.1.0") // Or latest version
     
+    // ExoPlayer (Media3) for video playback
+    implementation("androidx.media3:media3-exoplayer:1.5.0")
+    implementation("androidx.media3:media3-ui:1.5.0")
+    implementation("androidx.media3:media3-common:1.5.0")
+    
     // Accompanist Permissions
     implementation("com.google.accompanist:accompanist-permissions:0.34.0")
     

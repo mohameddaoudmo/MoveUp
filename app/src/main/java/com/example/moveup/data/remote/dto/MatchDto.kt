@@ -26,7 +26,7 @@ data class MatchDto(
     @SerializedName("end_time")
     val endTime: String,
     @SerializedName("About")
-    val about: String?,
+    val About: String?,
     @SerializedName("playground")
     val playground: PlaygroundDto,
     @SerializedName("organizer")
@@ -35,10 +35,10 @@ data class MatchDto(
     val players: List<PlayerDto>?,
     @SerializedName("players_count")
     val playersCount: Int?,
-    @SerializedName("blue_team_players_count")
-    val blueTeamPlayersCount: Int?,
-    @SerializedName("red_team_players_count")
-    val redTeamPlayersCount: Int?,
+    @SerializedName("white_team_players_count")
+    val whiteTeamPlayersCount: Int?,
+    @SerializedName("dark_team_players_count")
+    val darkTeamPlayersCount: Int?,
     @SerializedName("created_at")
     val createdAt: String,
     @SerializedName("updated_at")
@@ -71,7 +71,7 @@ data class PlaygroundDto(
     @SerializedName("accessibility")
     val accessibility: Int,
     @SerializedName("status")
-    val status: Boolean,
+    val status: String,
     @SerializedName("disability_parking")
     val disabilityParking: Boolean,
     @SerializedName("disability_activity_areas")
@@ -93,21 +93,32 @@ data class PlaygroundDto(
     @SerializedName("disability_emergency_exits")
     val disabilityEmergencyExits: Boolean,
     @SerializedName("latitude")
-    val latitude: String,
+    val latitude: Double,
     @SerializedName("longitude")
-    val longitude: String,
+    val longitude: Double,
     @SerializedName("distance")
     val distance: Double?,
     @SerializedName("category_id")
     val categoryId: Int,
+    @SerializedName("category")
+    val category: CategoryDto?,
     @SerializedName("user")
     val user: OrganizerDto?,
-    @SerializedName("image")
-    val image: String,
-    @SerializedName("images")
-    val images: List<String>,
+    @SerializedName("media")
+    val media: List<MediaDto>?,
     @SerializedName("slots")
     val slots: List<String>?
+)
+
+data class MediaDto(
+    @SerializedName("id")
+    val id: Int,
+    @SerializedName("url")
+    val url: String,
+    @SerializedName("type")
+    val type: String,
+    @SerializedName("collection")
+    val collection: String
 )
 
 data class OrganizerDto(
@@ -130,7 +141,7 @@ data class OrganizerDto(
     @SerializedName("status")
     val status: Boolean,
     @SerializedName("gender")
-    val gender: String,
+    val gender: String?,
     @SerializedName("balance")
     val balance: String,
     @SerializedName("currency")
@@ -251,13 +262,13 @@ fun MatchDto.toDomain(): Match {
         playersPerSide = playersPerSide,
         startTime = startTime,
         endTime = endTime,
-        about = about,
+        about = About,
         playground = playground.toDomain(),
         organizer = organizer.toDomain(),
         players = players?.map { it.toDomain() } ?: emptyList(),
         playersCount = playersCount ?: 0,
-        blueTeamPlayersCount = blueTeamPlayersCount ?: 0,
-        redTeamPlayersCount = redTeamPlayersCount ?: 0,
+        blueTeamPlayersCount = whiteTeamPlayersCount ?: 0,
+        redTeamPlayersCount = darkTeamPlayersCount ?: 0,
         createdAt = createdAt,
         updatedAt = updatedAt,
         distance = distance
@@ -265,6 +276,8 @@ fun MatchDto.toDomain(): Match {
 }
 
 fun PlaygroundDto.toDomain(): Playground {
+    val imageUrls = media?.filter { it.type == "image" }?.map { it.url } ?: emptyList()
+    val mediaList = media?.map { it.toDomain() } ?: emptyList()
     return Playground(
         id = id,
         accessibility =accessibility,
@@ -275,13 +288,23 @@ fun PlaygroundDto.toDomain(): Playground {
         telephone = telephone,
         email = email,
         grassType = grassType,
-        latitude = latitude,
-        longitude = longitude,
+        latitude = latitude.toString(),
+        longitude = longitude.toString(),
         distance = distance,
         categoryId = categoryId,
-        image = image,
-        images = images,
+        image = imageUrls.firstOrNull() ?: "",
+        images = imageUrls,
+        media = mediaList,
         slots = slots ?: listOf()
+    )
+}
+
+fun MediaDto.toDomain(): com.example.moveup.domain.model.Media {
+    return com.example.moveup.domain.model.Media(
+        id = id,
+        url = url,
+        type = type,
+        collection = collection
     )
 }
 

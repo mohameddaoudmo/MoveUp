@@ -30,32 +30,42 @@ val BorderGray = Color(0xFFCCCCCC)
 val InputShape = RoundedCornerShape(8.dp) // Smaller radius
 
 @Composable
-fun CompactTimeInputScreen() {
-    // State holders
-    var hour by remember { mutableStateOf("") }
-    var minute by remember { mutableStateOf("00") }
-    var isAm by remember { mutableStateOf(true) }
+fun CompactTimeInputScreen(
+    time: String,
+    onTimeChange: (String) -> Unit
+) {
+    // Parse the time string "HH:mm aa" (e.g., "08:00 PM")
+    // If parsing fails, default to sensible values
+    val parts = time.split(" ")
+    val timeParts = parts.getOrNull(0)?.split(":")
+    
+    val currentHour = timeParts?.getOrNull(0) ?: ""
+    val currentMinute = timeParts?.getOrNull(1) ?: "00"
+    val isAm = parts.getOrNull(1) == "AM"
 
-
-        CompactTimeInputComponent(
-            hour = hour,
-            onHourChange = { input ->
-                // Validate hour: max length 2, max value 12
-                if (input.isEmpty() || (input.length <= 2 && (input.toIntOrNull() ?: 0) <= 12)) {
-                    hour = input
-                }
-            },
-            minute = minute,
-            onMinuteChange = { input ->
-                // Validate minute: max length 2, max value 59
-                if (input.isEmpty() || (input.length <= 2 && (input.toIntOrNull() ?: 0) <= 59)) {
-                    minute = input
-                }
-            },
-            isAm = isAm,
-            onAmPmChange = { isAm = it }
-        )
-
+    CompactTimeInputComponent(
+        hour = currentHour,
+        onHourChange = { newHour ->
+            // Validate: 1-12
+            if (newHour.isEmpty() || (newHour.length <= 2 && (newHour.toIntOrNull() ?: 0) <= 12)) {
+                 val formattedTime = "$newHour:$currentMinute ${if (isAm) "AM" else "PM"}"
+                 onTimeChange(formattedTime)
+            }
+        },
+        minute = currentMinute,
+        onMinuteChange = { newMinute ->
+             // Validate: 0-59
+             if (newMinute.isEmpty() || (newMinute.length <= 2 && (newMinute.toIntOrNull() ?: 0) <= 59)) {
+                 val formattedTime = "$currentHour:$newMinute ${if (isAm) "AM" else "PM"}"
+                 onTimeChange(formattedTime)
+             }
+        },
+        isAm = isAm,
+        onAmPmChange = { newIsAm ->
+             val formattedTime = "$currentHour:$currentMinute ${if (newIsAm) "AM" else "PM"}"
+             onTimeChange(formattedTime)
+        }
+    )
 }
 
 @Composable
@@ -186,6 +196,6 @@ fun CompactAmPmSwitch(
 @Composable
 fun PreviewCompactTimeInput() {
     MaterialTheme {
-        CompactTimeInputScreen()
+        CompactTimeInputScreen(""){}
     }
 }

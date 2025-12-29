@@ -29,7 +29,8 @@ import kotlinx.coroutines.withContext
 class SignUpViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val userPreferencesManager: UserPreferencesManager,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val categoryRepository: com.example.moveup.domain.repository.CategoryRepository
 ) : ViewModel() {
 
     // SignUp State
@@ -61,7 +62,28 @@ class SignUpViewModel @Inject constructor(
     private val _gender = MutableStateFlow("Women") // Default matches UI
     val gender: StateFlow<String> = _gender.asStateFlow()
 
-    // Step 2 State
+    // Validation Errors - Step 1
+    private val _firstNameError = MutableStateFlow<String?>(null)
+    val firstNameError: StateFlow<String?> = _firstNameError.asStateFlow()
+
+    private val _lastNameError = MutableStateFlow<String?>(null)
+    val lastNameError: StateFlow<String?> = _lastNameError.asStateFlow()
+
+    private val _nickNameError = MutableStateFlow<String?>(null)
+    val nickNameError: StateFlow<String?> = _nickNameError.asStateFlow()
+
+    private val _phoneError = MutableStateFlow<String?>(null)
+    val phoneError: StateFlow<String?> = _phoneError.asStateFlow()
+
+
+    // Step 2 State (Sport Selection)
+    private val _selectedSport = MutableStateFlow("")
+    val selectedSport: StateFlow<String> = _selectedSport.asStateFlow()
+
+    private val _categories = MutableStateFlow<List<com.example.moveup.domain.model.Category>>(emptyList())
+    val categories: StateFlow<List<com.example.moveup.domain.model.Category>> = _categories.asStateFlow()
+
+    // Step 3 State (Was Step 2)
     private val _skillLevel = MutableStateFlow(1f)
     val skillLevel: StateFlow<Float> = _skillLevel.asStateFlow()
 
@@ -84,6 +106,23 @@ class SignUpViewModel @Inject constructor(
     private val _location = MutableStateFlow("")
     val location: StateFlow<String> = _location.asStateFlow()
 
+    // Validation Errors - Step 3 (Details)
+    private val _emailError = MutableStateFlow<String?>(null)
+    val emailError: StateFlow<String?> = _emailError.asStateFlow()
+
+    private val _passwordError = MutableStateFlow<String?>(null)
+    val passwordError: StateFlow<String?> = _passwordError.asStateFlow()
+
+    private val _dobError = MutableStateFlow<String?>(null)
+    val dobError: StateFlow<String?> = _dobError.asStateFlow()
+
+    private val _positionError = MutableStateFlow<String?>(null)
+    val positionError: StateFlow<String?> = _positionError.asStateFlow()
+    
+    private val _locationError = MutableStateFlow<String?>(null)
+    val locationError: StateFlow<String?> = _locationError.asStateFlow()
+
+
     init {
         // Load saved data
         loadSavedData()
@@ -93,26 +132,41 @@ class SignUpViewModel @Inject constructor(
         }
         // Fetch locations
         fetchLocations()
+        // Fetch Categories
+        fetchCategories()
     }
     
+    private fun fetchCategories() {
+        viewModelScope.launch {
+            val result = categoryRepository.getCategories()
+            if (result is Resource.Success) {
+                _categories.value = result.data ?: emptyList()
+                // Set default sport if needed
+                if (_categories.value.isNotEmpty() && _selectedSport.value.isEmpty()) {
+                    _selectedSport.value = _categories.value.first().id.toString()
+                }
+            }
+        }
+    }
+
     private fun fetchLocations() {
         viewModelScope.launch {
-             userRepository.getLocations().collect { result ->
-                 if (result is Resource.Success) {
-                     val list = result.data?.data?.data ?: emptyList()
-                     _locations.value = list
-                     
-                     // Restore ID from saved name if possible
-                     val currentName = _position.value
-                     if (currentName.isNotEmpty() && _selectedPositionId.value == null) {
-                         val match = list.find { it.name == currentName }
-                         if (match != null) {
-                             _selectedPositionId.value = match.id
-                         }
-                     }
-                 }
-                 // Handle error/loading if needed, but for now just populating list
-             }
+            userRepository.getLocations().collect { result ->
+                if (result is Resource.Success) {
+                    val list = result.data?.data?.data ?: emptyList()
+                    _locations.value = list
+                    
+                    // Restore ID from saved name if possible
+                    val currentName = _position.value
+                    if (currentName.isNotEmpty() && _selectedPositionId.value == null) {
+                        val match = list.find { it.name == currentName }
+                        if (match != null) {
+                            _selectedPositionId.value = match.id
+                        }
+                    }
+                }
+                // Handle error/loading if needed, but for now just populating list
+            }
         }
     }
 
@@ -154,22 +208,27 @@ class SignUpViewModel @Inject constructor(
     // Update methods for Step 1
     fun updateFirstName(value: String) {
         _firstName.value = value
+        _firstNameError.value = null
     }
 
     fun updateLastName(value: String) {
         _lastName.value = value
+        _lastNameError.value = null
     }
 
     fun updateNickName(value: String) {
         _nickName.value = value
+        _nickNameError.value = null // Optional but good practice
     }
 
     fun updatePhoneNumber(value: String) {
         _phoneNumber.value = value
+        _phoneError.value = null
     }
     
     fun updatePassword(value: String) {
         _password.value = value
+        _passwordError.value = null
     }
     
     fun updateImageUri(uri: Uri?) {
@@ -178,6 +237,28 @@ class SignUpViewModel @Inject constructor(
     
     fun updateGender(value: String) {
         _gender.value = value
+    }
+
+    // Validate Step 1
+    fun validateStep1(): Boolean {
+        var isValid = true
+        
+        if (_firstName.value.isBlank()) {
+            _firstNameError.value = "First Name is required"
+            isValid = false
+        }
+        
+        if (_lastName.value.isBlank()) {
+            _lastNameError.value = "Last Name is required"
+            isValid = false
+        }
+        
+        if (_phoneNumber.value.isBlank()) {
+            _phoneError.value = "Phone Number is required"
+            isValid = false
+        }
+        
+        return isValid
     }
 
     // Save Step 1
@@ -199,27 +280,79 @@ class SignUpViewModel @Inject constructor(
 
     // Save Step 2
     fun saveStep2() {
-        viewModelScope.launch {
-            userPreferencesManager.saveSignUpStep2(skillLevel = _skillLevel.value)
-        }
+        // Save sport if needed (not persisted in preferences in this simplified flow yet, but can be)
+    }
+
+    // Update methods for Sport Selection
+    fun updateSelectedSport(sportId: String) {
+        _selectedSport.value = sportId
     }
 
     // Update methods for Step 3
     fun updateEmail(value: String) {
         _email.value = value
+        _emailError.value = null
     }
 
     fun updateDateOfBirth(value: String) {
         _dateOfBirth.value = value
+        _dobError.value = null
     }
 
     fun updatePosition(value: String, id: Int?) {
         _position.value = value
         _selectedPositionId.value = id
+        _positionError.value = null
     }
 
     fun updateLocation(value: String) {
         _location.value = value
+        _locationError.value = null
+    }
+
+    // Validate Step 3
+    fun validateStep3(): Boolean {
+        var isValid = true
+        
+        if (_email.value.isBlank()) {
+            _emailError.value = "Email is required"
+            isValid = false
+        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(_email.value).matches()) {
+             _emailError.value = "Invalid email address"
+             isValid = false
+        }
+        
+        if (_password.value.isBlank()) {
+            _passwordError.value = "Password is required"
+            isValid = false
+        } else if (_password.value.length < 6) {
+             _passwordError.value = "Password must be at least 6 characters"
+             isValid = false
+        }
+        
+        if (_dateOfBirth.value.isBlank()) {
+            _dobError.value = "Date of Birth is required"
+            isValid = false
+        } else {
+             // Validate Year Range 1960-2020
+             val year = _dateOfBirth.value.takeLast(4).toIntOrNull()
+             if (year == null || year !in 1960..2020) {
+                 _dobError.value = "Year must be between 1960 and 2020"
+                 isValid = false
+             }
+        }
+        
+        if (_position.value.isBlank()) {
+            _positionError.value = "Position is required"
+            isValid = false
+        }
+        
+        if (_location.value.isBlank()) {
+            _locationError.value = "Location is required"
+            isValid = false
+        }
+        
+        return isValid
     }
 
     // Save Step 3

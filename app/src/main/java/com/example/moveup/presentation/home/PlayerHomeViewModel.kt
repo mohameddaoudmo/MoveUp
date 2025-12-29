@@ -41,6 +41,12 @@ class PlayerHomeViewModel @Inject constructor(
     private val _userProfileImage = MutableStateFlow<String?>(null)
     val userProfileImage: StateFlow<String?> = _userProfileImage.asStateFlow()
 
+    private val _userName = MutableStateFlow<String?>(null)
+    val userName: StateFlow<String?> = _userName.asStateFlow()
+
+    private val _isProfileLoading = MutableStateFlow(false)
+    val isProfileLoading: StateFlow<Boolean> = _isProfileLoading.asStateFlow()
+
     init {
         loadNearbyMatches()
         loadNearbyPlaygrounds()
@@ -51,11 +57,17 @@ class PlayerHomeViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesManager.authToken.collect { token ->
                 if (!token.isNullOrEmpty()) {
+                    _isProfileLoading.value = true
                     userRepository.getProfile("Bearer $token").collect { result ->
                         if (result is com.example.moveup.core.util.Resource.Success) {
-                            _userProfileImage.value = result.data?.data?.user?.image
+                            val user = result.data?.data?.user
+                            _userProfileImage.value = user?.image
+                            _userName.value = "${user?.firstName} ${user?.lastName}"
                         }
+                        _isProfileLoading.value = false
                     }
+                } else {
+                    _isProfileLoading.value = false
                 }
             }
         }
@@ -77,10 +89,13 @@ class PlayerHomeViewModel @Inject constructor(
                             _nearbyMatchesState.value = UiState.Loading
                         }
                         is Result.Success -> {
+                            android.util.Log.d("PlayerHomeVM", "Received matches: ${result.data.size}")
+                            result.data.forEach { android.util.Log.d("PlayerHomeVM", "View Match: ${it.id}") }
                             _nearbyMatchesState.value = UiState.Success(result.data)
                         }
                         is Result.Error -> {
                             val msg = result.exception.message ?: "Unknown error occurred"
+                            android.util.Log.e("PlayerHomeVM", "Error loading matches: $msg")
                             _nearbyMatchesState.value = UiState.Error(msg)
                             globalErrorManager.showApiError { loadNearbyMatches() }
                         }

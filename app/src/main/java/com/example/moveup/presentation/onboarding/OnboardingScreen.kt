@@ -68,13 +68,13 @@ fun OnboardingScreen(
 
     val pages = listOf(
         OnboardingPage(
-            title = "Level Up Your\nFootball Skills",
-            description = "Meet New Players And Rise To The Next Level.",
-            imageRes = R.drawable.fourxfristonborading,
-            backgroundColor = yellowColor,
-            waveColor = whiteColor,
-            titleColor = whiteColor,
-            descColor = whiteColor.copy(alpha = 0.9f)
+            title = "Welcome To\nMove Up",
+            description = "Get Closer To Football, Community, And Fun.",
+            imageRes = R.drawable.onborading311,
+            backgroundColor = whiteColor,
+            waveColor = blueColor,
+            titleColor = Color.Black,
+            descColor = Color.Gray
         ),
         OnboardingPage(
             title = "Improve Your\nSkills",
@@ -85,15 +85,17 @@ fun OnboardingScreen(
             titleColor = whiteColor,
             descColor = whiteColor.copy(alpha = 0.9f)
         ),
+
         OnboardingPage(
-            title = "Welcome To\nMove Up",
-            description = "Get Closer To Football, Community, And Fun.",
-            imageRes = R.drawable.onborading311,
-            backgroundColor = whiteColor,
-            waveColor = blueColor,
-            titleColor = Color.Black,
-            descColor = Color.Gray
-        )
+            title = "Level Up Your\nFootball Skills",
+            description = "Meet New Players And Rise To The Next Level.",
+            imageRes = R.drawable.fourxfristonborading,
+            backgroundColor = yellowColor,
+            waveColor = whiteColor,
+            titleColor = whiteColor,
+            descColor = whiteColor.copy(alpha = 0.9f)
+        ),
+
     )
 
     val pagerState = rememberPagerState(pageCount = { pages.size })
@@ -290,7 +292,7 @@ fun OnboardingScreen(
         ) {
             Text(
                 text = "Skip",
-                color = if (pagerState.currentPage == 2) Color.Black else Color.White,
+                color = if (pagerState.currentPage == 0 || pagerState.currentPage == 2) Color.Black else Color.White,
                 style = MaterialTheme.typography.titleSmall
             )
         }

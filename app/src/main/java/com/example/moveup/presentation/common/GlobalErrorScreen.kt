@@ -24,7 +24,8 @@ import com.example.moveup.presentation.home.PrimaryBlue
 @Composable
 fun GlobalErrorScreen(
     isConnectivityError: Boolean,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onGoHome: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -82,6 +83,23 @@ fun GlobalErrorScreen(
                 Text(
                     text = "Retry",
                     color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(16.dp))
+
+            androidx.compose.material3.OutlinedButton(
+                onClick = onGoHome,
+                modifier = Modifier
+                    .fillMaxWidth(0.6f)
+                    .height(50.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, PrimaryBlue),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryBlue)
+            ) {
+                Text(
+                    text = "Go to Home",
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )

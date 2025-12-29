@@ -108,7 +108,7 @@ fun PlayerHomeScreen(
     isGuest: Boolean = false,
     onNavigateToMatchDetails: (String) -> Unit = {},
     onNavigateToAddMatch: () -> Unit = {},
-    onNavigateToProfile: () -> Unit = {},
+    onNavigateToProfile: (String, String?) -> Unit = { _, _ -> },
     onNavigateToPickSport: () -> Unit = {},
     onNavigateToLogin: () -> Unit = {},
     onNavigateToSignUp: () -> Unit = {},
@@ -117,9 +117,11 @@ fun PlayerHomeScreen(
     onNavigateToSearch: () -> Unit = {}
 ) {
     var showLoginDialog by remember { mutableStateOf(false) }
+
     val nearbyMatchesState by viewModel.nearbyMatchesState.collectAsState()
     val nearbyPlaygroundsState by viewModel.nearbyPlaygroundsState.collectAsState()
     val userProfileImage by viewModel.userProfileImage.collectAsState()
+    val userName by viewModel.userName.collectAsState()
 
     // Request location permission
     val locationPermissionState = rememberMultiplePermissionsState(
@@ -160,7 +162,7 @@ fun PlayerHomeScreen(
                     if (isGuest) {
                         showLoginDialog = true
                     } else {
-                        onNavigateToProfile()
+                        onNavigateToProfile(userName ?: "Player", userProfileImage)
                     }
                 },
                 onSportsClick = onNavigateToPickSport,
@@ -177,7 +179,6 @@ fun PlayerHomeScreen(
             // 1. Top Header
             TopHeaderSection(
                 isGuest = isGuest,
-                profileImage = userProfileImage,
                 onAddClick = {
                     if (isGuest) {
                         showLoginDialog = true
@@ -189,9 +190,10 @@ fun PlayerHomeScreen(
                     if (isGuest) {
                         showLoginDialog = true
                     } else {
-                        onNavigateToProfile()
+                        onNavigateToProfile(userName ?: "Player", userProfileImage)
                     }
-                }
+                },
+                viewModel = viewModel
             )
 
             // 2. Filter Chips
@@ -366,14 +368,24 @@ fun PlayerHomeScreen(
 }
 
 // --- 1. HEADER SECTION ---
-@OptIn(ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalPermissionsApi::class)
 @Composable
 fun TopHeaderSection(
     isGuest: Boolean = false,
-    profileImage: String? = null,
     onAddClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {}
+    onProfileClick: () -> Unit = {},
+    viewModel: PlayerHomeViewModel
 ) {
+    val userProfileImage by viewModel.userProfileImage.collectAsState()
+    val isProfileLoading by viewModel.isProfileLoading.collectAsState()
+    val userName by viewModel.userName.collectAsState()
+    // Request location permission
+    val locationPermissionState = rememberMultiplePermissionsState(
+        permissions = listOf(
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -397,21 +409,38 @@ fun TopHeaderSection(
                         .clip(CircleShape)
 
                 ) {
-                    if (!isGuest && !profileImage.isNullOrEmpty()) {
-                        AsyncImage(
+                    if (isProfileLoading) {
+                        com.example.moveup.presentation.common.ShimmerBox(
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    else if (!isGuest && !userProfileImage.isNullOrEmpty()) {
+                        coil.compose.SubcomposeAsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
-                                .data(profileImage)
+                                .data(userProfileImage)
                                 .crossfade(true)
-                                .placeholder(R.drawable.profileofplayer)
-                                .error(R.drawable.profileofplayer)
                                 .build(),
                             contentDescription = "Profile",
                             contentScale = ContentScale.Crop,
+                            loading = {
+                                // Show shimmer while loading
+                                com.example.moveup.presentation.common.ShimmerBox(
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            },
+                            error = {
+                                Image(
+                                    painter = painterResource(R.drawable.profileguest),
+                                    contentDescription = "Profile",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            },
                             modifier = Modifier.clickable { onProfileClick() }
                         )
                     } else {
                         Image(
-                            painter = painterResource(id = if (isGuest) R.drawable.profileguest else R.drawable.profileofplayer),
+                            painter = painterResource(id = if (isGuest) R.drawable.profileguest else R.drawable.profileguest),
                             contentDescription = "Profile",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.clickable { onProfileClick() }
@@ -419,20 +448,43 @@ fun TopHeaderSection(
                     }
             }}
         } else {
-            if (!isGuest && !profileImage.isNullOrEmpty()) {
-                AsyncImage(
+            if (isProfileLoading) {
+                Box(
+                    modifier = Modifier
+                        .size(50.dp)
+                        .clip(CircleShape)
+                ) {
+                    com.example.moveup.presentation.common.ShimmerBox(
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            } else if (!isGuest && !userProfileImage.isNullOrEmpty()) {
+                coil.compose.SubcomposeAsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
-                        .data(profileImage)
+                        .data(userProfileImage)
                         .crossfade(true)
-                        .placeholder(R.drawable.profileofplayer)
-                        .error(R.drawable.profileofplayer)
                         .build(),
                     contentDescription = "Profile",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(50.dp)
                         .clip(CircleShape)
-                        .clickable { onProfileClick() }
+                        .clickable { onProfileClick() },
+                    loading = {
+                        // Show shimmer while loading
+                        com.example.moveup.presentation.common.ShimmerBox(
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    },
+                    error = {
+                        Image(
+                            painter = painterResource(R.drawable.profileofplayer),
+                            contentDescription = "Profile",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    },
+
                 )
             } else {
                 Image(
@@ -452,7 +504,7 @@ fun TopHeaderSection(
         // Greeting
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = if (isGuest) "Hello, Guest!" else "Hello, Mohamed!",
+                text = if (isGuest) "Hello, Guest!" else "Hello, ${userName?.substringBefore(" ") ?: "Mob"}!",
                 style = MaterialTheme.typography.titleMedium,
                 color = TextBlack
             )

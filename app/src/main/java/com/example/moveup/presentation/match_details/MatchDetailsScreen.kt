@@ -175,25 +175,50 @@ fun MatchDetailsContent(
     gameId: String,
     paddingValues: PaddingValues
 ) {
-    // State for the currently displayed main image
-    var selectedImage by remember { mutableStateOf(match.playground.image) }
-    // State for the selected image index
-    var selectedImageIndex by remember { mutableStateOf(0) }
-    // State for full screen viewer
+    // Use media array if available, fallback to images
+    val playgroundMedia = if (match.playground.media.isNotEmpty()) {
+        match.playground.media
+    } else {
+        // Fallback: create Media objects from old images field
+        match.playground.images.mapIndexed { index, url ->
+            com.example.moveup.domain.model.Media(
+                id = index,
+                url = url,
+                type = "image",
+                collection = "images"
+            )
+        }
+    }
+    
+    // State for the currently selected media
+    var selectedMedia by remember { mutableStateOf(playgroundMedia.firstOrNull()) }
+    // State for the selected media index
+    var selectedMediaIndex by remember { mutableStateOf(0) }
+    // State for full screen viewers
     var showFullScreenImage by remember { mutableStateOf(false) }
+    var showFullScreenVideo by remember { mutableStateOf(false) }
 
-    // If main image changes (e.g. data reload), update selectedImage
-    LaunchedEffect(match.playground.image) {
-        if (selectedImage.isEmpty()) {
-            selectedImage = match.playground.image
+    // If media changes (e.g. data reload), update selectedMedia
+    LaunchedEffect(match.playground.media) {
+        if (selectedMedia == null && playgroundMedia.isNotEmpty()) {
+            selectedMedia = playgroundMedia.first()
         }
     }
 
+    // Show full-screen image viewer
     if (showFullScreenImage) {
         FullScreenImageViewer(
-            images = match.playground.images.ifEmpty { listOf(match.playground.image) },
-            initialIndex = selectedImageIndex,
+            images = playgroundMedia.filter { it.type == "image" }.map { it.url },
+            initialIndex = selectedMediaIndex,
             onDismiss = { showFullScreenImage = false }
+        )
+    }
+    
+    // Show full-screen video viewer
+    if (showFullScreenVideo && selectedMedia != null) {
+        FullScreenVideoViewer(
+            videoUrl = selectedMedia!!.url,
+            onDismiss = { showFullScreenVideo = false }
         )
     }
 
@@ -203,15 +228,22 @@ fun MatchDetailsContent(
             .verticalScroll(rememberScrollState())
             .fillMaxSize()
     ) {
-        // 1. Image Pager & Thumbnails
-        ImageGallerySection(
-            image = selectedImage, // Use state
+        // 1. Image/Media Gallery Section
+        MediaGallerySection(
+            media = selectedMedia,
             gameId = gameId,
-            images = match.playground.images,
-            onImageClick = { showFullScreenImage = true },
-            onThumbnailClick = { index, newImage ->
-                selectedImageIndex = index
-                selectedImage = newImage
+            allMedia = playgroundMedia,
+            onMediaClick = {
+                // Open appropriate viewer based on media type
+                if (selectedMedia?.type == "video") {
+                    showFullScreenVideo = true
+                } else {
+                    showFullScreenImage = true
+                }
+            },
+            onThumbnailClick = { index, newMedia ->
+                selectedMediaIndex = index
+                selectedMedia = newMedia
             }
         )
 
@@ -324,6 +356,98 @@ fun MatchDetailsContent(
 
 // --- Sub-Components ---
 
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun MediaGallerySection(
+    media: com.example.moveup.domain.model.Media?,
+    gameId: String,
+    allMedia: List<com.example.moveup.domain.model.Media> = emptyList(),
+    onMediaClick: () -> Unit = {},
+    onThumbnailClick: (Int, com.example.moveup.domain.model.Media) -> Unit = { _, _ -> }
+) {
+    
+    Column {
+        // Main Media Display
+        Box(modifier = Modifier
+            .fillMaxWidth()
+            .height(280.dp) // Increased height for better video controls visibility
+            .padding(16.dp)) {
+                
+            val sharedTransitionScope = com.example.moveup.presentation.home.LocalSharedTransitionScope.current
+            val animatedVisibilityScope = com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope.current
+
+            if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+                with(sharedTransitionScope) {
+                     Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .sharedElement(
+                                rememberSharedContentState(key = "game_image_$gameId"),
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                boundsTransform = { _, _ ->
+                                    androidx.compose.animation.core.tween(300)
+                                }
+                            )
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.Black) // Changed to Black for better video viewing experience
+                            // Removed .clickable to allow video controls to work
+                    ) {
+                        com.example.moveup.presentation.common.MediaDisplay(
+                            media = media,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            onImageClick = { if (media?.type == "image") onMediaClick() }
+                        )
+                    }
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.Transparent,
+                    modifier = Modifier.fillMaxSize()
+                    // Removed .clickable to allow video controls to work
+                ) {
+                    com.example.moveup.presentation.common.MediaDisplay(
+                        media = media,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        onImageClick = { if (media?.type == "image") onMediaClick() }
+                    )
+                }
+            }
+        }
+
+        // Thumbnails Row for all media
+        if (allMedia.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                allMedia.forEachIndexed { index, mediaItem ->
+                    Box(
+                        modifier = Modifier
+                            .size(80.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.LightGray)
+                            .clickable { onThumbnailClick(index, mediaItem) }
+                    ) {
+                        // Show thumbnail preview, not full video player
+                        com.example.moveup.presentation.common.MediaThumbnail(
+                            media = mediaItem,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Keep old ImageGallerySection for backward compatibility
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun ImageGallerySection(

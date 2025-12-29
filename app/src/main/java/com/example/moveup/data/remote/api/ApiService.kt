@@ -87,6 +87,20 @@ interface ApiService {
         @retrofit2.http.FieldMap fields: Map<String, String>
     ): com.example.moveup.data.remote.dto.AuthResponseDto
 
+    @retrofit2.http.POST("matches/create")
+    suspend fun createMatch(
+        @retrofit2.http.Header("Authorization") token: String,
+        @Query("playground_id") playgroundId: String,
+        @Query("date") date: String,
+        @Query("players_per_side") playersPerSide: Int,
+        @Query("start_time") startTime: String,
+        @Query("end_time") endTime: String,
+        @Query("price") price: String,
+        @Query("currency") currency: String,
+        @Query("gender") gender: String,
+        @Query("name") name: String
+    ): MatchDetailsResponseDto
+
     @retrofit2.http.POST("auth/login")
     suspend fun login(
         @retrofit2.http.Body request: com.example.moveup.data.remote.dto.LoginRequestDto

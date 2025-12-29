@@ -72,6 +72,8 @@ import androidx.compose.ui.unit.sp
 import com.example.moveup.R
 import com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope
 import com.example.moveup.presentation.home.LocalSharedTransitionScope
+import coil.compose.rememberAsyncImagePainter
+import coil.compose.AsyncImage
 
 // --- Custom Colors ---
 val BrandBlue = Color(0xFF007AFF)
@@ -85,6 +87,8 @@ val LightBlueBg = Color(0xFFE3F2FD)
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PlayerProfileScreen(
+    name: String = "",
+    profileImage: String? = null,
     onBackClick: () -> Unit = {}
 ) {
     // Scroll State
@@ -178,7 +182,7 @@ fun PlayerProfileScreen(
             ) {
                 // 1. Header Section (Avatar, Bio, Wave Background)
                 item {
-                    ProfileHeader()
+                    ProfileHeader(name, profileImage)
                 }
 
                 // 2. Tab Row (Sticky Header)
@@ -225,7 +229,7 @@ fun PlayerProfileScreen(
                         selectedOption = activitySelectedOption,
                         onOptionSelected = { activitySelectedOption = it }
                     )
-                    2 -> ReviewsSection()
+                    2 -> ReviewsSection(name, profileImage)
                 }
                 
                 // Bottom padding to ensure content isn't cut off
@@ -241,7 +245,7 @@ fun PlayerProfileScreen(
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ProfileHeader() {
+fun ProfileHeader(name: String, profileImage: String?) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -285,29 +289,40 @@ fun ProfileHeader() {
 
                         ) {
                             Image(
-                                painter = painterResource(id = R.drawable.profileofplayer),
+                                painter = rememberAsyncImagePainter(model = profileImage ?: R.drawable.profileofplayer),
                                 contentDescription = "Profile",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-
                             )
                         }}
                 } else {
-                    Image(
-                        painter = painterResource(id = R.drawable.profileofplayer),
-                        contentDescription = "Profile",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(100.dp)
-                            .clip(CircleShape)
-                            .border(3.dp, Color.White, CircleShape)
-                            .background(Color.LightGray)
-                    )
+                     if (profileImage != null) {
+                        coil.compose.AsyncImage(
+                            model = profileImage,
+                            contentDescription = "Profile",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(100.dp)
+                                .clip(CircleShape)
+                                .border(3.dp, Color.White, CircleShape)
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(id = R.drawable.profileofplayer),
+                            contentDescription = "Profile",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(100.dp)
+                                .clip(CircleShape)
+                                .border(3.dp, Color.White, CircleShape)
+                                .background(Color.LightGray)
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Mohammad Alaa",
+                text = name,
                 style = MaterialTheme.typography.headlineSmall,
                 color = TextDark
             )
@@ -866,6 +881,7 @@ fun FifaUltimateCard(
 @Composable
 fun RareGoldCardFixed(
     playerName: String = "MOHAMED ALAA",
+    profileImage: String? = null,
     overall: String = "88",
     position: String = "ST",
     ranking: String = "7 SELF RANKING",
@@ -929,13 +945,13 @@ Column {
 
         }
         // 2. PLAYER IMAGE (Moved slightly left to not go off the right edge)
-        Image(
-            painter = painterResource(id = R.drawable.profileofplayer),
-            contentDescription = null,
-            modifier = Modifier.size(100.dp).clip(CircleShape)
-                .padding(top = 5.dp, end = 5.dp),
-            contentScale = ContentScale.Fit
-        )
+            Image(
+                painter = rememberAsyncImagePainter(model = profileImage ?: R.drawable.profileofplayer),
+                contentDescription = null,
+                modifier = Modifier.size(100.dp).clip(CircleShape)
+                    .padding(top = 5.dp, end = 5.dp),
+                contentScale = ContentScale.Fit
+            )
     }
     // 4. THE PLAYER NAME (Locked to the horizontal bar)
     Column(
@@ -987,7 +1003,7 @@ Column {
 }
 
 @Composable
-fun FifaCardWithDownload() {
+fun FifaCardWithDownload(name: String, profileImage: String?) {
     val context = LocalContext.current
     val graphicsLayer = rememberGraphicsLayer()
     val coroutineScope = rememberCoroutineScope()
@@ -1012,7 +1028,7 @@ fun FifaCardWithDownload() {
                 modifier = Modifier.padding(horizontal = 40.dp, vertical = 40.dp),
                 contentAlignment = Alignment.Center
             ) {
-                RareGoldCardFixed()
+                RareGoldCardFixed(playerName = name, profileImage = profileImage)
             }
         }
         
@@ -1073,7 +1089,7 @@ private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, fileName: Stri
     }
 }
 
-fun LazyListScope.ReviewsSection() {
+fun LazyListScope.ReviewsSection(name: String, profileImage: String?) {
     // FIFA Ultimate Team Card with Download Button
     item {
         Box(
@@ -1082,7 +1098,7 @@ fun LazyListScope.ReviewsSection() {
                 .padding(vertical = 16.dp),
             contentAlignment = Alignment.Center
         ) {
-            FifaCardWithDownload()
+            FifaCardWithDownload(name, profileImage)
         }
     }
     

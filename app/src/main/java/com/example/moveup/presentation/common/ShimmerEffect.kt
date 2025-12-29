@@ -295,3 +295,47 @@ fun PlaygroundCardShimmer() {
         }
     }
 }
+
+// Shimmer skeleton for Sport Selection Items
+@Composable
+fun SportItemShimmer() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(100.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Icon Placeholder
+        ShimmerBox(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(8.dp))
+        )
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        // Text Placeholder
+        Column(
+            verticalArrangement = Arrangement.Center
+        ) {
+            // Title
+            ShimmerBox(
+                modifier = Modifier
+                    .width(120.dp)
+                    .height(20.dp)
+                    .clip(RoundedCornerShape(4.dp))
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            // Subtitle
+            ShimmerBox(
+                modifier = Modifier
+                    .width(80.dp)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(4.dp))
+            )
+        }
+    }
+}

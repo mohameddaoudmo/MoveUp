@@ -32,7 +32,10 @@ import com.example.moveup.R
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope
+import com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope
 import com.example.moveup.presentation.home.LocalSharedTransitionScope
+import coil.compose.rememberAsyncImagePainter
+import androidx.hilt.navigation.compose.hiltViewModel
 
 // --- Custom Colors based on the image ---
 val BgGray = Color(0xFFF6F6F6)
@@ -41,15 +44,20 @@ val TextGray = Color(0xFF8E8E93)
 val DangerRed = Color(0xFFFF3B30)
 val IconBlue = Color(0xFF007AFF)
 
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun SettingsScreen(
+    name: String = "Mohammad Alaa",
+    profileImage: String? = null,
     onBackClick: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
     onHomeClick: () -> Unit = {},
     onSearchClick: () -> Unit = {},
     onSportsClick: () -> Unit = {},
-    onWalletClick: () -> Unit = {}
+    onWalletClick: () -> Unit = {},
+    onNavigateToLogin: () -> Unit = {},
+    viewModel: SettingsViewModel = hiltViewModel()
 ) {
     Scaffold(
         topBar = { SettingsTopBar(onBackClick = onBackClick) },
@@ -73,7 +81,11 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp)
         ) {
             // Profile Section
-            ProfileSection(onNavigateToProfile = onNavigateToProfile)
+            ProfileSection(
+                name = name,
+                profileImage = profileImage,
+                onNavigateToProfile = onNavigateToProfile
+            )
             
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -147,7 +159,11 @@ fun SettingsScreen(
 
             // Logout Button
             OutlinedButton(
-                onClick = { /* Handle Logout */ },
+                onClick = { 
+                    viewModel.logout {
+                        onNavigateToLogin()
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
@@ -198,7 +214,11 @@ fun SettingsTopBar(onBackClick: () -> Unit) {
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ProfileSection(onNavigateToProfile: () -> Unit = {}) {
+fun ProfileSection(
+    name: String,
+    profileImage: String?,
+    onNavigateToProfile: () -> Unit = {}
+) {
     val sharedTransitionScope = LocalSharedTransitionScope.current
     val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
     
@@ -230,15 +250,14 @@ fun ProfileSection(onNavigateToProfile: () -> Unit = {}) {
 
                     ) {
                     Image(
-                        painter = painterResource(id = R.drawable.profileofplayer),
+                        painter = rememberAsyncImagePainter(model = profileImage ?: R.drawable.profileofplayer),
                         contentDescription = "Profile",
                         contentScale = ContentScale.Crop,
-
                     )
                 }}
             } else {
                 Image(
-                    painter = painterResource(id = R.drawable.profileofplayer),
+                    painter = rememberAsyncImagePainter(model = profileImage ?: R.drawable.profileofplayer),
                     contentDescription = "Profile",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -251,7 +270,7 @@ fun ProfileSection(onNavigateToProfile: () -> Unit = {}) {
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Mohammad Alaa",
+                    text = name,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     color = TextBlack

@@ -53,4 +53,10 @@ class LoginViewModel @Inject constructor(
              }
         }
     }
+    fun saveRole(role: String) {
+        viewModelScope.launch {
+            userPreferencesManager.saveSelectedRole(role)
+            _selectedRole.value = role
+        }
+    }
 }

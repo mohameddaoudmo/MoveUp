@@ -10,8 +10,8 @@ sealed class Screen(val route: String) {
         fun createRoute(email: String) = "otp_verification_screen/$email"
     }
     data object AuthSuccess : Screen("auth_success_screen")
-    data object PickSport : Screen("pick_sport_screen?showBottomBar={showBottomBar}") {
-        fun createRoute(showBottomBar: Boolean = false) = "pick_sport_screen?showBottomBar=$showBottomBar"
+    data object PickSport : Screen("pick_sport_screen?showBottomBar={showBottomBar}&isGuest={isGuest}") {
+        fun createRoute(showBottomBar: Boolean = false, isGuest: Boolean = false) = "pick_sport_screen?showBottomBar=$showBottomBar&isGuest=$isGuest"
     }
     data object PlayerHome : Screen("player_home_screen?isGuest={isGuest}") {
         fun createRoute(isGuest: Boolean = false) = "player_home_screen?isGuest=$isGuest"
@@ -29,11 +29,15 @@ sealed class Screen(val route: String) {
     data object AddMatch : Screen("add_match_screen")
     data object AllMatches : Screen("all_matches_screen")
     data object AllPlaygrounds : Screen("all_playgrounds_screen")
-    data object PlayerProfile : Screen("player_profile_screen")
+    data object PlayerProfile : Screen("player_profile_screen?name={name}&image={image}") {
+        fun createRoute(name: String, image: String?) = "player_profile_screen?name=${android.net.Uri.encode(name)}&image=${android.net.Uri.encode(image ?: "")}"
+    }
     data object LineUp : Screen("line_up_screen/{matchId}?isGuest={isGuest}") {
         fun createRoute(matchId: String, isGuest: Boolean = false) = "line_up_screen/$matchId?isGuest=$isGuest"
     }
-    data object Settings : Screen("settings_screen")
+    data object Settings : Screen("settings_screen?name={name}&image={image}") {
+        fun createRoute(name: String, image: String?) = "settings_screen?name=${android.net.Uri.encode(name)}&image=${android.net.Uri.encode(image ?: "")}"
+    }
     
     // Forget Password Flow
     data object ForgetPassword : Screen("forget_password_screen")

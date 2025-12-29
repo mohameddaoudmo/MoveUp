@@ -1,25 +1,45 @@
 package com.example.moveup.presentation.sport_selection
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,22 +48,32 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.moveup.data.local.UserPreferencesManager
+import com.example.moveup.presentation.common.SportItemShimmer
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import kotlinx.coroutines.delay
+
 // 1. Data Model for a Sport Option
 data class SportOption(
     val id: String,
     val title: String,
     val subtitle: String,
-    val emoji: String )
+    val emoji: String,
+    val imageUrl: String? = null,
+    val status: Boolean = true
+)
 
+val backgroundColor = Color(0xFFF9F9F9)
 
 
 
@@ -61,6 +91,7 @@ fun PickSportScreen(
     
     // Observer categories from API
     val categories by pickSportViewModel.categories.collectAsState()
+    val isLoading by pickSportViewModel.isLoading.collectAsState()
     
     // Map categories to SportOptions
     val sports = remember(categories) {
@@ -69,7 +100,9 @@ fun PickSportScreen(
                 id = category.id.toString(),
                 title = category.name,
                 subtitle = "Select ${category.name}", // Placeholder subtitle
-                emoji = "🏅" // Placeholder emoji, ideally map based on name
+                emoji = "🏅", // Placeholder emoji
+                imageUrl = category.image,
+                status = category.status
             )
         }
     }
@@ -82,10 +115,7 @@ fun PickSportScreen(
     // State to control whether loading is complete
     var isLoadingComplete by remember { mutableStateOf(showBottomBar) }
 
-    // Show loader first, then sport selection
-    if (!isLoadingComplete) {
-        SportLoaderScreen(onLoadingComplete = { isLoadingComplete = true })
-    } else {
+
         SportSelectionContent(
             onBackClick = onBackClick,
             onNavigateNext = { sportId ->
@@ -101,10 +131,11 @@ fun PickSportScreen(
                 }
             },
             initialSportId = selectedRole, // This is actually the sport ID from ViewModel,
-            sports = sports
+            sports = sports,
+            isLoading = isLoading
         )
 
-    }
+
 }
 
 @Composable
@@ -134,7 +165,6 @@ fun SportLoaderScreen(onLoadingComplete: () -> Unit) {
     }
 
     // Colors
-    val backgroundColor = Color(0xFFF9F9F9)
     val primaryBlue = Color(0xFF007AFF)
 
     // --- Simulation Logic ---
@@ -157,6 +187,7 @@ fun SportLoaderScreen(onLoadingComplete: () -> Unit) {
     }
 
     Scaffold(
+        modifier = Modifier.background(backgroundColor).systemBarsPadding(),
         containerColor = backgroundColor
     ) { paddingValues ->
         Column(
@@ -237,7 +268,8 @@ fun SportSelectionContent(
     onProfileClick: () -> Unit,
     onSportSelected: (String) -> Unit = {},
     initialSportId: String? = null,
-    sports: List<SportOption>
+    sports: List<SportOption>,
+    isLoading: Boolean = false
 ) {
     // State: Tracks which sport is currently selected
     var selectedSportId by remember { mutableStateOf(initialSportId ?: "") }
@@ -261,8 +293,8 @@ fun SportSelectionContent(
     val backgroundWhite = Color(0xFFF9F9F9)
 
     Scaffold(
-        modifier = Modifier.background(Color.White).systemBarsPadding(),
-        containerColor = backgroundWhite,
+        modifier = Modifier.background(backgroundColor).systemBarsPadding(),
+        containerColor =backgroundColor,
         topBar = {
             if (!showBottomBar) {
                 IconButton(
@@ -335,16 +367,26 @@ fun SportSelectionContent(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Sport List
-            sports.forEach { sport ->
-                SportItemCard(
-                    sport = sport,
-                    isSelected = selectedSportId == sport.id,
-                    onSelect = { 
-                        selectedSportId = sport.id
-                        onSportSelected(sport.id)
-                    }
-                )
-                Spacer(modifier = Modifier.height(16.dp))
+            // Sport List
+            if (isLoading) {
+                 repeat(5) {
+                     SportItemShimmer()
+                     Spacer(modifier = Modifier.height(16.dp))
+                 }
+            } else {
+                sports.forEach { sport ->
+                    SportItemCard(
+                        sport = sport,
+                        isSelected = selectedSportId == sport.id,
+                        onSelect = { 
+                            if (sport.status) {
+                                selectedSportId = sport.id
+                                onSportSelected(sport.id)
+                            }
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
             }
         }
     }
@@ -457,6 +499,9 @@ fun SportItemCard(
     val unselectedWhite = Color.White
     val selectedBorder = Color(0xFF007AFF)
     val unselectedBorder = Color.LightGray.copy(alpha = 0.5f)
+    
+    // Dim if disabled
+    val alpha = if (sport.status) 1f else 0.5f
 
     val backgroundColor by animateColorAsState(
         targetValue = if (isSelected) selectedYellow else unselectedWhite, 
@@ -478,10 +523,10 @@ fun SportItemCard(
             .background(backgroundColor)
             .border(
                 width = if (isSelected) 2.dp else 1.dp,
-                color = borderColor,
+                color = borderColor.copy(alpha = alpha),
                 shape = RoundedCornerShape(16.dp)
             )
-            .clickable { onSelect() }
+            .clickable(enabled = sport.status) { onSelect() }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -489,10 +534,23 @@ fun SportItemCard(
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color.Transparent),
+                .background(Color.Transparent)
+                .graphicsLayer(alpha = alpha), // Apply opacity to icon/image
             contentAlignment = Alignment.Center
         ) {
-            Text(text = sport.emoji, fontSize = 40.sp)
+            if (!sport.imageUrl.isNullOrEmpty()) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(sport.imageUrl)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit, // Use Fit to show full icon/logo
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Text(text = sport.emoji, fontSize = 40.sp)
+            }
         }
 
         Spacer(modifier = Modifier.width(16.dp))
@@ -504,14 +562,14 @@ fun SportItemCard(
                 text = sport.title,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = titleColor
+                color = titleColor.copy(alpha = alpha) // Apply opacity to text
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = sport.subtitle,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                color = subtitleColor,
+                color = subtitleColor.copy(alpha = alpha), // Apply opacity to text
                 lineHeight = 18.sp
             )
         }

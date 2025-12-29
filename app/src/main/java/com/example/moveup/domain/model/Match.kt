@@ -39,7 +39,15 @@ data class Playground(
     val categoryId: Int,
     val image: String,
     val images: List<String>,
+    val media: List<Media> = emptyList(),
     val slots: List<String>
+)
+
+data class Media(
+    val id: Int,
+    val url: String,
+    val type: String, // "image" or "video"
+    val collection: String
 )
 
 data class Organizer(
@@ -50,7 +58,7 @@ data class Organizer(
     val email: String,
     val phone: String,
     val image: String,
-    val gender: String
+    val gender: String?
 )
 
 data class Player(

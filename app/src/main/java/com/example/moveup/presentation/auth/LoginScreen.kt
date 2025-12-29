@@ -1,6 +1,7 @@
 package com.example.moveup.presentation.auth
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,6 +27,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.moveup.core.util.Resource
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
+import com.example.moveup.domain.validation.emailValidator
+import com.example.moveup.domain.validation.passwordValidator
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
@@ -42,6 +45,10 @@ fun LoginScreen(
     // 1. State Variables for Inputs
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    
+    // Validation State
+    var emailError by remember { mutableStateOf<String?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
     
     // Observe selected role
     val selectedRole by viewModel.selectedRole.collectAsState()
@@ -136,8 +143,13 @@ fun LoginScreen(
                 label = "E-mail Address",
                 placeholder = "Enter email address",
                 value = email,
-                onValueChange = { email = it },
-                keyboardType = KeyboardType.Email
+                onValueChange = { 
+                    email = it
+                    emailError = null
+                },
+                keyboardType = KeyboardType.Email,
+                isError = emailError != null,
+                errorMessage = emailError
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -155,7 +167,10 @@ fun LoginScreen(
 
                 OutlinedTextField(
                     value = password,
-                    onValueChange = { password = it },
+                    onValueChange = { 
+                        password = it
+                        passwordError = null
+                    },
                     placeholder = { 
                         Text(
                             text = "Enter Password", 
@@ -170,6 +185,7 @@ fun LoginScreen(
                         imeAction = ImeAction.Done
                     ),
                     visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    isError = passwordError != null,
                     trailingIcon = {
                         val image = if (passwordVisible)
                             Icons.Filled.Visibility
@@ -192,6 +208,14 @@ fun LoginScreen(
                     )
                 )
             }
+            if (passwordError != null) {
+                Text(
+                    text = passwordError!!,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -211,9 +235,18 @@ fun LoginScreen(
             // --- Sign In Button ---
             Button(
                 onClick = { 
-                    viewModel.login(email, password)
+                    // Validate
+                    val isEmailValid = emailValidator(email)
+                    val isPasswordValid = passwordValidator(password)
+
+                    if (!isEmailValid) emailError = "Invalid email address"
+                    if (!isPasswordValid) passwordError = "Password must be at least 8 characters"
+
+                    if (isEmailValid && isPasswordValid) {
+                        viewModel.login(email, password)
+                    }
                 }, // Call API login
-                enabled = isFormValid && loginState !is Resource.Loading, // Disable while loading
+                enabled = loginState !is Resource.Loading, // Disable while loading
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = primaryBlue,
@@ -254,7 +287,10 @@ fun LoginScreen(
             Text(
                 text = signUpText,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.clickable { onNavigateToSignUp() }
+                modifier = Modifier.clickable(
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() }
+                ) { onNavigateToSignUp() }
             )
 
             // --- Bottom Footer (Push to bottom) ---
@@ -269,54 +305,19 @@ fun LoginScreen(
                 }
             }
             
-            var showGuestDialog by remember { mutableStateOf(false) }
-
             Text(
                 text = guestText,
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier
-                    .clickable { 
-                        if (!selectedRole.isNullOrEmpty()) {
-                            onNavigateAsGuest(selectedRole!!)
-                        } else {
-                            showGuestDialog = true 
-                        }
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() }
+                    ) { 
+                        viewModel.saveRole("PLAYER")
+                        onNavigateAsGuest("PLAYER")
                     }
                     .padding(bottom = 16.dp)
             )
-            
-            if (showGuestDialog) {
-                AlertDialog(
-                    onDismissRequest = { showGuestDialog = false },
-                    title = { Text("Choose Guest Role") },
-                    text = { Text("How would you like to explore the app?") },
-                    confirmButton = {
-                        Button(
-                            onClick = { 
-                                showGuestDialog = false
-                                onNavigateAsGuest("PLAYER") 
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = primaryBlue)
-                        ) {
-                            Text("Player")
-                        }
-                    },
-                    dismissButton = {
-                        Button(
-                            onClick = { 
-                                showGuestDialog = false
-                                onNavigateAsGuest("MANAGER") 
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = primaryBlue)
-                        ) {
-                            Text("Playground")
-                        }
-                    },
-                    containerColor = Color.White,
-                    titleContentColor = Color.Black,
-                    textContentColor = Color.Gray
-                )
-            }
             
             
             // Loading Indicator - Removed as it is now in the button
@@ -340,7 +341,9 @@ fun CustomInputField(
     placeholder: String,
     value: String,
     onValueChange: (String) -> Unit,
-    keyboardType: KeyboardType
+    keyboardType: KeyboardType,
+    isError: Boolean = false,
+    errorMessage: String? = null
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         // The Label
@@ -375,9 +378,19 @@ fun CustomInputField(
                 unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
                 cursorColor = Color.Black,
                 focusedTextColor = Color.Black,
-                unfocusedTextColor = Color.Black
-            )
+                unfocusedTextColor = Color.Black,
+                errorBorderColor = MaterialTheme.colorScheme.error
+            ),
+            isError = isError
         )
+        if (isError && errorMessage != null) {
+            Text(
+                text = errorMessage,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
     }
 }
 

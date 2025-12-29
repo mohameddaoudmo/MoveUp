@@ -15,12 +15,20 @@ class CategoryRepositoryImpl @Inject constructor(
             val response = api.getCategories()
             if (response.status == 200) {
                 Resource.Success(
-                    response.data.data.map { dto ->
-                        Category(
-                            id = dto.id,
-                            name = dto.name
-                        )
-                    }
+                    response.data.data
+                        // .filter { it.status } // Removed filter to show all
+                        .map { dto ->
+                            // Find first image in media list
+                            val imageUrl = dto.media.firstOrNull { it.type == "image" }?.url 
+                                        ?: dto.media.firstOrNull()?.url 
+                                        ?: ""
+                            Category(
+                                id = dto.id,
+                                name = dto.name,
+                                image = imageUrl,
+                                status = dto.status
+                            )
+                        }
                 )
             } else {
                 Resource.Error(response.message)

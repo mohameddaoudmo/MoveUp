@@ -43,8 +43,11 @@ class MatchRepositoryImpl @Inject constructor(
             // Then fetch fresh data from network
             try {
                 val response = apiService.getNearbyMatches(latitude, longitude)
+                android.util.Log.d("MatchRepo", "API Response status: ${response.status}")
                 if (response.status == 200) {
                     val matches = response.data.map { it.toDomain() }
+                    android.util.Log.d("MatchRepo", "Parsed matches count: ${matches.size}")
+                    matches.forEach { android.util.Log.d("MatchRepo", "Match: ${it.id} - ${it.name}") }
                     
                     // Update cache
                     matchDao.clearAllMatches()
@@ -53,12 +56,14 @@ class MatchRepositoryImpl @Inject constructor(
                     // Emit fresh data
                     emit(Result.Success(matches.take(limit)))
                 } else {
+                    android.util.Log.e("MatchRepo", "API Error: ${response.message}")
                     // If network call failed but we have cache, keep cache
                     if (cachedMatches.isEmpty()) {
                         emit(Result.Error(Exception("Failed to fetch matches: ${response.message}")))
                     }
                 }
             } catch (e: Exception) {
+                android.util.Log.e("MatchRepo", "Exception fetching matches", e)
                 // Network error - if we have cache, we already emitted it
                 if (cachedMatches.isEmpty()) {
                     emit(Result.Error(e))
@@ -145,5 +150,43 @@ class MatchRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             emit(Result.Error(e))
         }
+    }
+
+    override fun createMatch(
+        token: String,
+        playgroundId: String,
+        date: String,
+        playersPerSide: Int,
+        startTime: String,
+        endTime: String,
+        price: String,
+        currency: String,
+        gender: String,
+        name: String
+    ): Flow<Result<Match>> = flow {
+        emit(Result.Loading)
+        try {
+            val response = apiService.createMatch(
+                token = "Bearer $token",
+                playgroundId = playgroundId,
+                date = date,
+                playersPerSide = playersPerSide,
+                startTime = startTime,
+                endTime = endTime,
+                price = price,
+                currency = currency,
+                gender = gender,
+                name = name
+            )
+            if (response.status == 200 || response.status == 201) {
+                emit(Result.Success(response.data.toDomain()))
+            } else {
+                emit(Result.Error(Exception("Failed to create match: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }.onStart {
+        emit(Result.Loading)
     }
 }

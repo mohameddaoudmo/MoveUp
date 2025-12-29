@@ -15,31 +15,59 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80,
-    onBackground = Color.Black,
-    onSurface = Color.Black
-)
+import com.example.moveup.presentation.home.BackgroundWhite
+import com.example.moveup.presentation.home.CardYellow
+import com.example.moveup.presentation.home.PrimaryBlue
+import com.example.moveup.presentation.home.TextBlack
+import com.example.moveup.presentation.match_details.DangerRed
+import com.example.moveup.presentation.match_details.LightBlueBg
+import com.example.moveup.presentation.match_details.SurfaceBg
+import com.example.moveup.presentation.match_details.TextGray
+import com.example.moveup.presentation.match_details.YellowAccent
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40,
-    onBackground = Color.Black,
-    onSurface = Color.Black
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+    primary = PrimaryBlue,
     onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primaryContainer = LightBlueBg,
+    onPrimaryContainer = PrimaryBlue,
+
+    secondary = LightBlueBg,
+    onSecondary = TextBlack,
+    secondaryContainer = LightBlueBg.copy(alpha = 0.2f),
+
+    tertiary = TextGray,
+
+    background = BackgroundWhite,
+    onBackground = TextBlack,
+
+    surface = Color.White,
+    onSurface = TextBlack,
+
+    surfaceVariant = SurfaceBg, // مفيد جداً لخلفية الـ Cards
+    onSurfaceVariant = TextGray,
+
+    error = DangerRed,
+    onError = Color.White,
+
+    outline = TextGray.copy(alpha = 0.5f) // للحدود (Borders)
+)
+private val DarkColorScheme = darkColorScheme(
+    primary = Color(0xFF47A1FF), // درجة أفتح قليلاً للأزرق لتناسب الخلفية السوداء
+    onPrimary = Color.Black,
+
+    secondary = LightBlueBg,
+    onSecondary = Color.Black,
+
+    background = Color(0xFF121212),
+    onBackground = Color.White,
+
+    surface = Color(0xFF1E1E1E),
+    onSurface = Color.White,
+
+    surfaceVariant = Color(0xFF2C2C2C),
+    onSurfaceVariant = Color(0xFFB0B0B0),
+
+    error = Color(0xFFCF6679)
 )
 
 @Composable

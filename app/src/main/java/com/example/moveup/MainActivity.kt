@@ -76,6 +76,9 @@ class MainActivity : ComponentActivity() {
 
                 val view = LocalView.current
                 val window = (view.context as Activity).window
+                
+                // Hoist navController here so error screen can use it
+                val navController = rememberNavController()
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     Scaffold(
@@ -109,7 +112,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
-                            val navController = rememberNavController()
+                            // Pass the hoisted navController
                             NavGraph(navController = navController)
                         }
                     }
@@ -122,22 +125,16 @@ class MainActivity : ComponentActivity() {
                                 when (val state = errorState) {
                                     is GlobalErrorState.ApiError -> state.retryAction()
                                     is GlobalErrorState.ConnectivityError -> {
-                                        // For connectivity, we just check if we are online?
-                                        // Or we can try to reload the current screen?
-                                        // Generally, if net is back, the observer would have cleared it.
-                                        // If user clicks retry, maybe we just wait or double check?
-                                        // We can't easily force observer to check.
-                                        // But if we are truly offline, it stays.
-                                        // If we want to simulate a retry, maybe just no-op or clear and let it come back?
-                                        // Let's implement a "refresh" triggered by user?
-                                        // For now, if it's connectivity, the observer drives it.
-                                        // But users expect 'Retry' to do something.
-                                        // Maybe we can expose a 'retry' generic action?
-                                        // Or just leave it as is, waiting for observer.
-                                        // BUT if I am in ApiError state, I have a custom action.
-                                        // Use case: user has net, but server fails. Retry -> runs action.
+                                        // Connectivity retry logic
                                     }
                                     else -> {}
+                                }
+                            },
+                            onGoHome = {
+                                // Clear error and navigate to Splash to re-evaluate auth
+                                globalErrorManager.clearError()
+                                navController.navigate(com.example.moveup.presentation.navigation.Screen.Splash.route) {
+                                    popUpTo(com.example.moveup.presentation.navigation.Screen.Splash.route) { inclusive = true }
                                 }
                             }
                         )

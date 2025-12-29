@@ -113,6 +113,23 @@ fun SignUpScreen(
     
     val locations by viewModel.locations.collectAsState()
     
+    // Validation Errors
+    val firstNameError by viewModel.firstNameError.collectAsState()
+    val lastNameError by viewModel.lastNameError.collectAsState()
+    val phoneError by viewModel.phoneError.collectAsState()
+    
+    val emailError by viewModel.emailError.collectAsState()
+    val passwordError by viewModel.passwordError.collectAsState()
+    val dobError by viewModel.dobError.collectAsState()
+    val positionError by viewModel.positionError.collectAsState()
+    val locationError by viewModel.locationError.collectAsState()
+
+    // Sport Selection State
+    
+    // Sport Selection State
+    val categories by viewModel.categories.collectAsState()
+    val selectedSport by viewModel.selectedSport.collectAsState()
+    
     val signUpState by viewModel.signUpState.collectAsState()
     val context = LocalContext.current
 
@@ -149,7 +166,7 @@ fun SignUpScreen(
 
     // 1. Wizard State
     var currentStep by remember { mutableIntStateOf(1) }
-    val totalSteps = 3
+    val totalSteps = 4
     
     // Local Password State (not in VM for security/simplicity in this scope, or move to VM if needed. 
     // Usually password is kept in VM if needed for API. 
@@ -193,113 +210,165 @@ fun SignUpScreen(
     }
 
     // Button Logic
+    // We allow clicking Next to trigger validation errors, so we don't strictly disable it for empty fields
+    // except maybe ensuring basic interactions or we just let validateStepX handle it.
+    // User wants errors to appear. So we should enable button and let validation show errors.
+    
     val isNextEnabled = when(currentStep) {
-        1 -> firstName.isNotEmpty() && lastName.isNotEmpty() && phoneNumber.isNotEmpty() && password.isNotEmpty()
-        2 -> true // Skill slider always has a value
-        3 -> email.isNotEmpty() && dob.isNotEmpty() && position.isNotEmpty()
+        1 -> true 
+        2 -> true 
+        3 -> true 
+        4 -> selectedSport.isNotEmpty() // Step 4 (Sport Selection) we keep restricted or validate on click? 
+                                        // keeping it strict for now or could be lenient.
         else -> false
     }
 
-    val buttonText = if (currentStep == 3) "Sign Up" else "Next"
+    val buttonText = if (currentStep == 4) "Sign Up" else "Next"
 
-    Scaffold(
-        modifier = Modifier.background(Color.White).systemBarsPadding(),
-        containerColor = backgroundColor,
-        topBar = {
-            WizardTopBar(
-                currentStep = currentStep,
-                totalSteps = totalSteps,
-                onBackClick = {
-                    if (currentStep > 1) currentStep-- else onBackClick()
-                },
-                activeColor = primaryBlue,
-                inactiveColor = lightBlueIndicator
-            )
-        },
-        bottomBar = {
-            Button(
-                onClick = {
-                    if (currentStep < totalSteps) {
-                        currentStep++
-                    } else {
-                        viewModel.signUp()
-                    }
-                },
-                enabled = isNextEnabled,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = primaryBlue,
-                    disabledContainerColor = Color.Gray
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp)
-                    .height(56.dp)
-            ) {
-                Text(
-                    text = buttonText,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White
-                )
+    if (signUpState is Resource.Loading) {
+        // Show the branded loader
+        com.example.moveup.presentation.sport_selection.SportLoaderScreen(
+            onLoadingComplete = { 
+                // We rely on signUpState changing to Success/Error to exit this screen.
+                // The loader's internal timer might finish before the API, but we keep showing it 
+                // (or it sits at 100%) until the API responds.
+                // Alternatively, if the API is faster, this block disappears immediately.
             }
-
-        }
-    ) { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                
-                Text(
-                    text = "Create an Account !",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = Color.Black,
-                    modifier = Modifier.padding(vertical = 24.dp)
+        )
+    } else {
+        Scaffold(
+            modifier = Modifier.background(backgroundColor).systemBarsPadding(),
+            containerColor = backgroundColor,
+            topBar = {
+                WizardTopBar(
+                    currentStep = currentStep,
+                    totalSteps = totalSteps,
+                    onBackClick = {
+                        if (currentStep > 1) currentStep-- else onBackClick()
+                    },
+                    activeColor = primaryBlue,
+                    inactiveColor = lightBlueIndicator
                 )
-
-                // Animated Transitions between steps
-                AnimatedContent(
-                    targetState = currentStep,
-                    transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
-                    label = "WizardStep"
-                ) { step ->
-                    when (step) {
-                        1 -> Step1Content(
-                            firstName, { viewModel.updateFirstName(it) },
-                            lastName, { viewModel.updateLastName(it) },
-                            nickName, { viewModel.updateNickName(it) },
-                            phoneNumber, { viewModel.updatePhoneNumber(it) },
-                            password, { viewModel.updatePassword(it) },
-                            gender, { viewModel.updateGender(it) }
-                        )
-                        2 -> Step2Content(
-                            skillLevel, { viewModel.updateSkillLevel(it) },
-                            imageUri, { viewModel.updateImageUri(it) }
-                        )
-                        3 -> Step3Content(
-                            email, { viewModel.updateEmail(it) }, 
-                            dob, { viewModel.updateDateOfBirth(it) }, 
-                            position, { name, id -> viewModel.updatePosition(name, id) }, 
-                            location, { viewModel.updateLocation(it) },
-                            locations = locations,
-                            onOpenMap = onNavigateToMap
-                        )
-                    }
+            },
+            bottomBar = {
+                Button(
+                    onClick = {
+                        if (currentStep < totalSteps) {
+                             // Validation before moving next
+                            if (currentStep == 1) {
+                                if (viewModel.validateStep1()) {
+                                    currentStep++
+                                }
+                            } else if (currentStep == 3) {
+                                if (viewModel.validateStep3()) {
+                                    currentStep++
+                                }
+                            } else {
+                                currentStep++
+                            }
+                        } else {
+                            // Submit on Step 4
+                             viewModel.signUp()
+                        }
+                    },
+                    enabled = isNextEnabled,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = primaryBlue,
+                        disabledContainerColor = Color.Gray
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp)
+                        .height(56.dp)
+                ) {
+                    Text(
+                        text = buttonText,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White
+                    )
                 }
-                
-                // Add extra space at bottom for scrolling
-                Spacer(modifier = Modifier.height(100.dp))
+    
             }
-            
-            // Loading Indicator
-            if (signUpState is Resource.Loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    color = primaryBlue
-                )
+        ) { paddingValues ->
+            Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    
+                    // Dynamic Title
+                    val titleText = if (currentStep == 4) "Choose Your sport" else "Create an Account !"
+                    
+                    Text(
+                        text = titleText,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Color.Black,
+                        modifier = Modifier.padding(vertical = 24.dp)
+                    )
+    
+                    // Animated Transitions between steps
+                    AnimatedContent(
+                        targetState = currentStep,
+                        transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+                        label = "WizardStep"
+                    ) { step ->
+                        when (step) {
+                            1 -> Step1Content(
+                                firstName, { viewModel.updateFirstName(it) }, firstNameError,
+                                lastName, { viewModel.updateLastName(it) }, lastNameError,
+                                nickName, { viewModel.updateNickName(it) },
+                                phoneNumber, { viewModel.updatePhoneNumber(it) }, phoneError,
+                                gender, { viewModel.updateGender(it) }
+                            )
+                            2 -> Step2Content(
+                                skillLevel, { viewModel.updateSkillLevel(it) },
+                                imageUri, { viewModel.updateImageUri(it) }
+                            )
+                            3 -> Step3Content(
+                                email, { viewModel.updateEmail(it) }, emailError,
+                                password, { viewModel.updatePassword(it) }, passwordError,
+                                dob, { viewModel.updateDateOfBirth(it) }, dobError,
+                                position, { name, id -> viewModel.updatePosition(name, id) }, positionError,
+                                location, { viewModel.updateLocation(it) }, locationError,
+                                locations = locations,
+                                onOpenMap = onNavigateToMap
+                            )
+                            4 -> { // Sport Selection (Was Step 2)
+                                // Map Categories to SportOptions
+                                val sports = remember(categories) {
+                                    categories.map { category ->
+                                        com.example.moveup.presentation.sport_selection.SportOption(
+                                            id = category.id.toString(),
+                                            title = category.name,
+                                            subtitle = "Select ${category.name}",
+                                            emoji = "🏅",
+                                            imageUrl = category.image,
+                                            status = category.status
+                                        )
+                                    }
+                                }
+                                
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    // Title is now handled at the top
+                                    sports.forEach { sport ->
+                                        com.example.moveup.presentation.sport_selection.SportItemCard(
+                                            sport = sport,
+                                            isSelected = selectedSport == sport.id,
+                                            onSelect = { viewModel.updateSelectedSport(sport.id) }
+                                        )
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                    // Add extra space at bottom for scrolling
+                    Spacer(modifier = Modifier.height(100.dp))
+                }
             }
         }
     }
@@ -307,11 +376,10 @@ fun SignUpScreen(
 
 @Composable
 fun Step1Content(
-    firstName: String, onFirstChange: (String) -> Unit,
-    lastName: String, onLastChange: (String) -> Unit,
+    firstName: String, onFirstChange: (String) -> Unit, firstNameError: String? = null,
+    lastName: String, onLastChange: (String) -> Unit, lastNameError: String? = null,
     nickName: String, onNickChange: (String) -> Unit,
-    phone: String, onPhoneChange: (String) -> Unit,
-    password: String, onPasswordChange: (String) -> Unit,
+    phone: String, onPhoneChange: (String) -> Unit, phoneError: String? = null,
     gender: String, onGenderChange: (String) -> Unit
 ) {
     Column(
@@ -322,19 +390,16 @@ fun Step1Content(
         Spacer(modifier = Modifier.height(24.dp))
     
     Column { // Nested column for fields
-        LabeledTextField("First Name", "Enter Your First Name", firstName, onFirstChange)
+        LabeledTextField("First Name", "Enter Your First Name", firstName, onFirstChange, error = firstNameError)
         Spacer(modifier = Modifier.height(16.dp))
 
-        LabeledTextField("Last Name", "Enter Your Last Name", lastName, onLastChange)
+        LabeledTextField("Last Name", "Enter Your Last Name", lastName, onLastChange, error = lastNameError)
         Spacer(modifier = Modifier.height(16.dp))
 
         LabeledTextField("Nick Name", "Enter Your Nick Name", nickName, onNickChange)
         Spacer(modifier = Modifier.height(16.dp))
 
-        LabeledTextField("Phone Number", "Enter Your Phone Number", phone, onPhoneChange, KeyboardType.Phone)
-        Spacer(modifier = Modifier.height(16.dp))
-
-        PasswordTextField("Password", password, onPasswordChange)
+        LabeledTextField("Phone Number", "Enter Your Phone Number", phone, onPhoneChange, KeyboardType.Phone, error = phoneError)
         Spacer(modifier = Modifier.height(20.dp))
 
         // Gender Section
@@ -485,16 +550,21 @@ fun Step2Content(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Step3Content(
-    email: String, onEmailChange: (String) -> Unit,
-    dob: String, onDobChange: (String) -> Unit,
-    position: String, onPosChange: (String, Int?) -> Unit,
-    location: String, onLocChange: (String) -> Unit,
+    email: String, onEmailChange: (String) -> Unit, emailError: String? = null,
+    password: String, onPasswordChange: (String) -> Unit, passwordError: String? = null,
+    dob: String, onDobChange: (String) -> Unit, dobError: String? = null,
+    position: String, onPosChange: (String, Int?) -> Unit, positionError: String? = null,
+    location: String, onLocChange: (String) -> Unit, locationError: String? = null,
     locations: List<com.example.moveup.data.remote.dto.LocationItemDto>,
     onOpenMap: () -> Unit
 ) {
     Column {
-        LabeledTextField("E-mail Address", "Enter email address", email, onEmailChange, KeyboardType.Email)
+        LabeledTextField("E-mail Address", "Enter email address", email, onEmailChange, KeyboardType.Email, error = emailError)
         
+        Spacer(modifier = Modifier.height(16.dp))
+
+        PasswordTextField("Password", password, onPasswordChange, error = passwordError)
+
         Spacer(modifier = Modifier.height(16.dp))
         
         // Date Picker Field
@@ -506,6 +576,7 @@ fun Step3Content(
                 yearSelection = true,
                 monthSelection = true,
                 style = com.maxkeppeler.sheets.calendar.models.CalendarStyle.MONTH,
+                boundary = java.time.LocalDate.of(1960, 1, 1)..java.time.LocalDate.of(2020, 12, 31)
             ),
             selection = CalendarSelection.Date { date ->
                 val formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
@@ -513,58 +584,69 @@ fun Step3Content(
             }
         )
         
-        LabeledReadOnlyField("Date of Birth", dob.ifEmpty { "DD-MM-YYYY" }, Icons.Default.CalendarToday) {
+        LabeledReadOnlyField("Date of Birth", dob.ifEmpty { "DD-MM-YYYY" }, Icons.Default.CalendarToday, error = dobError) {
             calendarState.show()
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Dropdown: Position (Dynamic)
-        var expanded by remember { mutableStateOf(false) }
+        // Bottom Sheet: Position (Replaced Dropdown)
+        var showBottomSheet by remember { mutableStateOf(false) }
+        val sheetState = androidx.compose.material3.rememberModalBottomSheetState()
         
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text("Preferred Position", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
-            
-            ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
-                OutlinedTextField(
-                    value = position.ifEmpty { "Select Position..." },
-                    onValueChange = {},
-                    readOnly = true,
-                    trailingIcon = { 
-                        Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null) 
-                    },
-                    modifier = Modifier.fillMaxWidth().menuAnchor(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
-                        focusedBorderColor = Color(0xFF007AFF), unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f)
+        if (showBottomSheet) {
+            androidx.compose.material3.ModalBottomSheet(
+                onDismissRequest = { showBottomSheet = false },
+                sheetState = sheetState,
+                containerColor = Color.White
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = "Select Preferred Position",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 16.dp)
                     )
-                )
-                ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    
                     if (locations.isEmpty()) {
-                         DropdownMenuItem(
-                            text = { Text("Loading...") },
-                            onClick = { }
-                        )
+                        Text("Loading positions...", modifier = Modifier.padding(16.dp))
                     } else {
-                        locations.forEach { loc ->
-                            DropdownMenuItem(
-                                text = { Text(loc.name) },
-                                onClick = {
-                                    onPosChange(loc.name, loc.id)
-                                    expanded = false
+                        androidx.compose.foundation.lazy.LazyColumn {
+                            items(locations.size) { index ->
+                                val loc = locations[index]
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onPosChange(loc.name, loc.id)
+                                            showBottomSheet = false
+                                        }
+                                        .padding(vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(text = loc.name, style = MaterialTheme.typography.bodyLarge)
                                 }
-                            )
+                                androidx.compose.material3.HorizontalDivider(color = Color.LightGray.copy(alpha=0.5f))
+                            }
                         }
                     }
+                    Spacer(modifier = Modifier.height(32.dp))
                 }
             }
+        }
+        
+        LabeledReadOnlyField("Preferred Position", position.ifEmpty { "Select Position..." }, Icons.Default.KeyboardArrowDown, error = positionError) {
+            showBottomSheet = true
         }
 
         Spacer(modifier = Modifier.height(16.dp))
         
         // Location Map Picker
-        LabeledReadOnlyField("Location", location.ifEmpty { "Select on Map" }, Icons.Default.KeyboardArrowDown) {
+        LabeledReadOnlyField("Location", location.ifEmpty { "Select on Map" }, Icons.Default.KeyboardArrowDown, error = locationError) {
             onOpenMap()
         }
     }
@@ -595,7 +677,7 @@ fun WizardTopBar(currentStep: Int, totalSteps: Int, onBackClick: () -> Unit, act
 }
 
 @Composable
-fun LabeledTextField(label: String, placeholder: String, value: String, onValueChange: (String) -> Unit, keyboardType: KeyboardType = KeyboardType.Text) {
+fun LabeledTextField(label: String, placeholder: String, value: String, onValueChange: (String) -> Unit, keyboardType: KeyboardType = KeyboardType.Text, error: String? = null) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
         OutlinedTextField(
@@ -605,16 +687,26 @@ fun LabeledTextField(label: String, placeholder: String, value: String, onValueC
             shape = RoundedCornerShape(12.dp),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             singleLine = true,
+            isError = error != null,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
-                focusedBorderColor = Color(0xFF007AFF), unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f)
+                focusedBorderColor = Color(0xFF007AFF), unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                errorBorderColor = MaterialTheme.colorScheme.error
             )
         )
+        if (error != null) {
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
     }
 }
 
 @Composable
-fun PasswordTextField(label: String, value: String, onValueChange: (String) -> Unit) {
+fun PasswordTextField(label: String, value: String, onValueChange: (String) -> Unit, error: String? = null) {
     var passwordVisible by remember { mutableStateOf(false) }
     
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -627,6 +719,7 @@ fun PasswordTextField(label: String, value: String, onValueChange: (String) -> U
             shape = RoundedCornerShape(12.dp),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            isError = error != null,
             trailingIcon = {
                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
                     Icon(
@@ -641,14 +734,23 @@ fun PasswordTextField(label: String, value: String, onValueChange: (String) -> U
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
-                focusedBorderColor = Color(0xFF007AFF), unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f)
+                focusedBorderColor = Color(0xFF007AFF), unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                errorBorderColor = MaterialTheme.colorScheme.error
             )
         )
+        if (error != null) {
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
     }
 }
 
 @Composable
-fun LabeledReadOnlyField(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+fun LabeledReadOnlyField(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, error: String? = null, onClick: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
         OutlinedTextField(
@@ -658,11 +760,21 @@ fun LabeledReadOnlyField(label: String, value: String, icon: androidx.compose.ui
             modifier = Modifier.fillMaxWidth().clickable { onClick() },
             enabled = false, // Disable typing, handle click on modifier
             shape = RoundedCornerShape(12.dp),
+            isError = error != null,
             colors = OutlinedTextFieldDefaults.colors(
                 disabledContainerColor = Color.White, disabledBorderColor = Color.LightGray.copy(alpha = 0.5f),
-                disabledTextColor = Color.Black
+                disabledTextColor = Color.Black,
+                errorBorderColor = MaterialTheme.colorScheme.error
             )
         )
+        if (error != null) {
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
     }
 }
 
@@ -720,13 +832,13 @@ fun ProfileImageUpload(
 
     Box(
         contentAlignment = Alignment.BottomEnd,
-        modifier = Modifier.clickable { launcher.launch("image/*") }
+        modifier = Modifier
     ) {
         // The Main Profile Image
         val painter = if (initialImageUri != null) {
             rememberAsyncImagePainter(initialImageUri)
         } else {
-            painterResource(id = R.drawable.profileofplayer)
+            painterResource(id = R.drawable.profileguest)
         }
 
         Image(
@@ -737,7 +849,7 @@ fun ProfileImageUpload(
                 .size(140.dp)
                 .clip(CircleShape)
                 .border(2.dp, Color(0xFF007AFF).copy(alpha = 0.5f), CircleShape)
-                .background(Color.LightGray)
+                .background(Color.LightGray).clickable { launcher.launch("image/*") }
         )
 
         // The Camera Icon Badge
