@@ -29,7 +29,7 @@ class MatchDetailsViewModel @Inject constructor(
 
     fun loadMatchDetails(matchId: String) {
         viewModelScope.launch {
-            matchRepository.getMatchDetails(matchId).collect { result ->
+            matchRepository.getMatchById(matchId).collect { result ->
                 _matchDetailsState.value = when (result) {
                     is Result.Loading -> {
                         MatchDetailsUiState.Loading

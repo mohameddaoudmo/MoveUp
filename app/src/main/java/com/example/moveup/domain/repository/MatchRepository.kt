@@ -32,8 +32,13 @@ interface MatchRepository {
         filters: MatchFilters = MatchFilters()
     ): Flow<Result<PaginatedMatches>>
     
-    fun getMatchDetails(
-        matchId: String
+    fun getMatchById(
+        id: String
+    ): Flow<Result<Match>>
+    
+    fun joinMatch(
+        matchId: Int,
+        teamSide: String
     ): Flow<Result<Match>>
     
     fun createMatch(

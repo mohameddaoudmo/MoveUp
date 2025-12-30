@@ -6,11 +6,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -112,10 +114,31 @@ fun CountryItem(
             .padding(vertical = 12.dp, horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = country.flag,
-            fontSize = 24.sp,
-            modifier = Modifier.padding(end = 16.dp)
+        val context = androidx.compose.ui.platform.LocalContext.current
+        coil.compose.SubcomposeAsyncImage(
+            model = coil.request.ImageRequest.Builder(context)
+                .data("https://flagcdn.com/${country.code.lowercase()}.svg")
+                .decoderFactory(coil.decode.SvgDecoder.Factory())
+                .crossfade(true)
+                .build(),
+            contentDescription = "${country.name} Flag",
+            modifier = Modifier
+                .size(32.dp)
+                .padding(end = 8.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)), // Slight roundness looks better
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            loading = {
+                com.example.moveup.presentation.common.ShimmerBox(
+                    modifier = Modifier.fillMaxSize()
+                )
+            },
+            error = {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Default.Flag,
+                    contentDescription = "No Flag",
+                    tint = Color.Gray.copy(alpha = 0.5f)
+                )
+            }
         )
         Column {
             Text(

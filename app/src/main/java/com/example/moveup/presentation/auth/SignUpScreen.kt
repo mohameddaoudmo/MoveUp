@@ -38,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
@@ -111,6 +112,7 @@ fun SignUpScreen(
     val gender by viewModel.gender.collectAsState()
     val password by viewModel.password.collectAsState()
     val nationality by viewModel.nationality.collectAsState()
+    val countryCode by viewModel.countryCode.collectAsState()
     val imageUri by viewModel.imageUri.collectAsState()
     
     val locations by viewModel.locations.collectAsState()
@@ -393,7 +395,8 @@ fun SignUpScreen(
                                 nickName, { viewModel.updateNickName(it) }, nickNameError,
                                 phoneNumber, { viewModel.updatePhoneNumber(it) }, phoneError,
                                 gender, { viewModel.updateGender(it) }, genderError,
-                                nationality, { name, code -> viewModel.updateNationality(name, code) }
+                                nationality, { name, code -> viewModel.updateNationality(name, code) },
+                                countryCode
                             )
                             2 -> Step2Content(
                                 skillLevel, { viewModel.updateSkillLevel(it) }, skillLevelError,
@@ -465,7 +468,8 @@ fun Step1Content(
     nickName: String, onNickChange: (String) -> Unit, nickNameError: String? = null,
     phone: String, onPhoneChange: (String) -> Unit, phoneError: String? = null,
     gender: String, onGenderChange: (String) -> Unit, genderError: String? = null,
-    nationality: String, onNationalityChange: (String, String) -> Unit
+    nationality: String, onNationalityChange: (String, String) -> Unit,
+    countryCode: String = ""
 ) {
     var showCountryPicker by remember { mutableStateOf(false) }
 
@@ -498,7 +502,36 @@ fun Step1Content(
             value = nationality.ifEmpty { "Select Nationality" },
             icon = Icons.Default.KeyboardArrowDown,
             error = null, // Can add validation later if needed
-            onClick = { showCountryPicker = true }
+            onClick = { showCountryPicker = true },
+            leadingContent = if (countryCode.isNotEmpty()) {
+                {
+                    val context = LocalContext.current
+                    coil.compose.SubcomposeAsyncImage(
+                        model = coil.request.ImageRequest.Builder(context)
+                            .data("https://flagcdn.com/${countryCode.lowercase()}.svg")
+                            .decoderFactory(coil.decode.SvgDecoder.Factory())
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = "Flag",
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(RoundedCornerShape(2.dp)),
+                        contentScale = ContentScale.Fit,
+                        loading = {
+                             com.example.moveup.presentation.common.ShimmerBox(
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        },
+                        error = {
+                             Icon(
+                                imageVector = Icons.Default.Flag,
+                                contentDescription = "No Flag",
+                                tint = Color.Gray.copy(alpha = 0.5f)
+                             )
+                        }
+                    )
+                }
+            } else null
         )
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -885,13 +918,21 @@ fun PasswordTextField(label: String, value: String, onValueChange: (String) -> U
 }
 
 @Composable
-fun LabeledReadOnlyField(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, error: String? = null, onClick: () -> Unit) {
+fun LabeledReadOnlyField(
+    label: String, 
+    value: String, 
+    icon: androidx.compose.ui.graphics.vector.ImageVector, 
+    error: String? = null, 
+    leadingContent: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
         OutlinedTextField(
             value = value, onValueChange = {},
             readOnly = true,
-            leadingIcon = { Icon(icon, contentDescription = null, tint = Color.Gray) },
+            leadingIcon = leadingContent ?: { Icon(icon, contentDescription = null, tint = Color.Gray) },
+            trailingIcon = if (leadingContent != null) { { Icon(icon, contentDescription = null, tint = Color.Gray) } } else null,
             modifier = Modifier.fillMaxWidth().clickable { onClick() },
             enabled = false, // Disable typing, handle click on modifier
             shape = RoundedCornerShape(12.dp),

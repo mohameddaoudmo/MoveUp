@@ -61,6 +61,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.moveup.R
@@ -124,11 +125,42 @@ fun LineUpScreen(
 ) {
     // --- STATE ---
     val lineUpState by viewModel.lineUpState.collectAsState()
+    val joinMatchState by viewModel.joinMatchState.collectAsState()
+    val userProfile by viewModel.userProfile.collectAsState()
+    
     var showLoginDialog by remember { mutableStateOf(false) }
+    var showPositionPicker by remember { mutableStateOf(false) }
+    var showSuccessDialog by remember { mutableStateOf(false) }
+    var showErrorDialog by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf("") }
+    
+    // Selected slot info
+    var selectedTeam by remember { mutableStateOf<TeamColor?>(null) }
+    var selectedSlotIndex by remember { mutableStateOf<Int?>(null) }
+    var selectedPosition by remember { mutableStateOf("") }
     
     // Initial Load
     LaunchedEffect(matchId) {
         viewModel.loadLineup(matchId)
+        if (!isGuest) {
+            viewModel.loadUserProfile()
+        }
+    }
+    
+    // Monitor join match state
+    LaunchedEffect(joinMatchState) {
+        when (joinMatchState) {
+            is JoinMatchState.Success -> {
+                showSuccessDialog = true
+                viewModel.resetJoinState()
+            }
+            is JoinMatchState.Error -> {
+                errorMessage = (joinMatchState as JoinMatchState.Error).message
+                showErrorDialog = true
+                viewModel.resetJoinState()
+            }
+            else -> {}
+        }
     }
 
     if (showLoginDialog) {
@@ -141,6 +173,50 @@ fun LineUpScreen(
             onSignUpClick = {
                 showLoginDialog = false
                 onNavigateToSignUp()
+            }
+        )
+    }
+    
+    // Position Picker Dialog
+    if (showPositionPicker && selectedTeam != null) {
+        PositionPickerDialog(
+            onDismiss = {
+                showPositionPicker = false
+                selectedTeam = null
+                selectedSlotIndex = null
+            },
+            onPositionSelected = { position ->
+                selectedPosition = position
+                showPositionPicker = false
+                // Position selected, user can now join
+            }
+        )
+    }
+    
+    // Success Dialog  
+    if (showSuccessDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showSuccessDialog = false },
+            title = { Text("Success!") },
+            text = { Text("You have successfully joined the match!") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showSuccessDialog = false }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
+    
+    // Error Dialog
+    if (showErrorDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showErrorDialog = false },
+            title = { Text("Error") },
+            text = { Text(errorMessage) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showErrorDialog = false }) {
+                    Text("OK")
+                }
             }
         )
     }
@@ -163,13 +239,19 @@ fun LineUpScreen(
         },
         bottomBar = {
              val price = (lineUpState as? LineUpUiState.Success)?.match?.price?.toString() ?: "0"
+            val currentMatch = (lineUpState as? LineUpUiState.Success)?.match
+            
             JoinMatchBottomBar(
                 price = "$$price",
                 onJoinClick = {
                     if (isGuest) {
                         showLoginDialog = true
                     } else {
-                        // TODO: Implement join match logic for logged in user
+                        // Join match with selected team and position
+                        if (currentMatch != null && selectedTeam != null && selectedPosition.isNotEmpty()) {
+                            val teamSide = if (selectedTeam == TeamColor.RED) "White" else "Dark"
+                            viewModel.joinMatch(currentMatch.id, teamSide)
+                        }
                     }
                 }
             )
@@ -255,7 +337,16 @@ fun LineUpScreen(
                             redTeamPlayers = redTeamState,
                             blueTeamPlayers = blueTeamState,
                             onSlotClick = { team, index ->
-                                // Handle slot click if needed (e.g. to join specific slot)
+                                if (!isGuest && userProfile != null) {
+                                    // Check if slot is empty
+                                    val players = if (team == TeamColor.RED) redTeamState else blueTeamState
+                                    if (!players.containsKey(index)) {
+                                        // Empty slot - show position picker
+                                        selectedTeam = team
+                                        selectedSlotIndex = index
+                                        showPositionPicker = true
+                                    }
+                                }
                             }
                         )
                         Spacer(modifier = Modifier.height(100.dp))
@@ -691,48 +782,87 @@ fun EmptyPlayerSlot( teamColor: TeamColor,index:Int   ,onSlotClick: (TeamColor, 
 }
 
 @Composable
-fun JoinMatchBottomBar(price: String, onJoinClick: () -> Unit) {
+fun JoinMatchBottomBar(
+    price: String,
+    onJoinClick: () -> Unit
+) {
     Surface(
-        shadowElevation = 16.dp,
-        color = Color.White
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding(),
+        color = Color.White,
+        shadowElevation = 8.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
-                .navigationBarsPadding(),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                Text(
-                    text = "Total Price",
-                    style = MaterialTheme.typography.labelLarge.copy(color = TextGrey)
-                )
-                Text(
-                    text = price,
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = TextGrey
-                    )
-                )
+                Text("Price", fontSize = 12.sp, color = TextGrey)
+                Text(price, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextDark)
             }
-
+            
             Button(
                 onClick = onJoinClick,
+                modifier = Modifier.width(160.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier
-                    .height(50.dp)
-                    .width(200.dp)
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Text(
-                    text = "Join Match !",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
+                Text("Join Match", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }
+}
+
+@Composable
+fun PositionPickerDialog(
+    onDismiss: () -> Unit,
+    onPositionSelected: (String) -> Unit
+) {
+    val positions = listOf("Striker", "Midfielder", "Defender", "Goalkeeper")
+    
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { 
+            Text(
+                "Select Your Position",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                positions.forEach { position ->
+                    Surface(
+                        onClick = { onPositionSelected(position) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, PrimaryBlue),
+                        color = Color.White
+                    ) {
+                        Text(
+                            text = position,
+                            modifier = Modifier.padding(16.dp),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 //@Preview(showBackground = true)

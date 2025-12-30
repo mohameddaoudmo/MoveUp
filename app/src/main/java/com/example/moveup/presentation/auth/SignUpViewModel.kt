@@ -490,6 +490,7 @@ class SignUpViewModel @Inject constructor(
             createPartInMap("phone", _phoneNumber.value)
             if (_countryCode.value.isNotEmpty()) {
                 createPartInMap("CountryCode", _countryCode.value)
+                createPartInMap("Nationality", _countryCode.value)
             }
             createPartInMap("email", _email.value)
             createPartInMap("self_Ranking", _skillLevel.value.toInt().toString())
@@ -606,6 +607,7 @@ class SignUpViewModel @Inject constructor(
                     "LastName" to _lastName.value,
                     "phone" to _phoneNumber.value,
                     "CountryCode" to _countryCode.value,
+                    "Nationality" to _countryCode.value,
                     "email" to _email.value,
                     "self_Ranking" to _skillLevel.value.toInt().toString(),
                     "position_id" to "1",

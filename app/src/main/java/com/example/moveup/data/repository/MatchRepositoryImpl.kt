@@ -20,7 +20,8 @@ import javax.inject.Inject
 
 class MatchRepositoryImpl @Inject constructor(
     private val apiService: ApiService,
-    private val matchDao: MatchDao
+    private val matchDao: MatchDao,
+    private val userPreferencesManager: com.example.moveup.data.local.UserPreferencesManager
 ) : MatchRepository {
 
     override fun getNearbyMatches(
@@ -135,11 +136,11 @@ class MatchRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun getMatchDetails(matchId: String): Flow<Result<Match>> = flow {
+    override fun getMatchById(id: String): Flow<Result<Match>> = flow {
         emit(Result.Loading)
         
         try {
-            val response = apiService.getMatchDetails(matchId)
+            val response = apiService.getMatchDetails(id)
             
             if (response.status == 200) {
                 val match = response.data.toDomain()
@@ -182,6 +183,36 @@ class MatchRepositoryImpl @Inject constructor(
                 emit(Result.Success(response.data.toDomain()))
             } else {
                 emit(Result.Error(Exception("Failed to create match: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }.onStart {
+        emit(Result.Loading)
+    }
+    
+    override fun joinMatch(
+        matchId: Int,
+        teamSide: String
+    ): Flow<Result<Match>> = flow {
+        emit(Result.Loading)
+        try {
+            val token = userPreferencesManager.authToken.first() ?: throw Exception("No authentication token found")
+            
+            val request = com.example.moveup.data.remote.dto.JoinMatchRequestDto(
+                matchId = matchId,
+                teamSide = teamSide
+            )
+            
+            val response = apiService.joinMatch(
+                token = "Bearer $token",
+                request = request
+            )
+            
+            if (response.status == 200) {
+                emit(Result.Success(response.data.toDomain()))
+            } else {
+                emit(Result.Error(Exception("Failed to join match: ${response.message}")))
             }
         } catch (e: Exception) {
             emit(Result.Error(e))

@@ -116,6 +116,12 @@ interface ApiService {
         @retrofit2.http.Body request: com.example.moveup.data.remote.dto.ValidateRequestDto
     ): com.example.moveup.data.remote.dto.ValidateResponseDto
 
+    @retrofit2.http.POST("matches/join")
+    suspend fun joinMatch(
+        @retrofit2.http.Header("Authorization") token: String,
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.JoinMatchRequestDto
+    ): com.example.moveup.data.remote.dto.JoinMatchResponseDto
+
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"
     }
