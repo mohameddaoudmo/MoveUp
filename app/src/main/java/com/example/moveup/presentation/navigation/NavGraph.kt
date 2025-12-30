@@ -18,8 +18,8 @@ import com.example.moveup.presentation.auth.VerifyCodeScreen
 import com.example.moveup.presentation.auth.NewPasswordScreen
 import com.example.moveup.presentation.auth.PasswordResetSuccessScreen
 import com.example.moveup.presentation.home.HomeScreen
-import com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope
-import com.example.moveup.presentation.home.LocalSharedTransitionScope
+import com.example.moveup.presentation.common.LocalNavAnimatedVisibilityScope
+import com.example.moveup.presentation.common.LocalSharedTransitionScope
 import com.example.moveup.presentation.home.PlayerHomeScreen
 import com.example.moveup.presentation.onboarding.OnboardingScreen
 import com.example.moveup.presentation.role_selection.RoleSelectionScreen
@@ -223,13 +223,16 @@ fun NavGraph(
                         }
                     },
                     onNavigateToAllMatches = {
-                        navController.navigate(Screen.AllMatches.route)
+                        navController.navigate(Screen.Search.createRoute("matches"))
                     },
                     onNavigateToAllPlaygrounds = {
-                        navController.navigate(Screen.AllPlaygrounds.route)
+                        navController.navigate(Screen.Search.createRoute("playgrounds"))
                     },
                     onNavigateToSearch = {
-                        navController.navigate(Screen.Search.route)
+                        navController.navigate(Screen.Search.createRoute("matches"))
+                    },
+                    onNavigateToPlaygroundDetails = { playgroundId ->
+                        navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
                     }
                 )
             }
@@ -307,6 +310,9 @@ fun NavGraph(
             com.example.moveup.presentation.playgrounds.AllPlaygroundsScreen(
                 onNavigateBack = {
                     navController.popBackStack()
+                },
+                onNavigateToPlaygroundDetails = {
+                     // Should be handled if needed, currently unused in refactored flow
                 }
             )
         }
@@ -353,8 +359,10 @@ fun NavGraph(
 
 
 
-        composable(route = Screen.Search.route) {
+        composable(route = Screen.Search.route) { backStackEntry ->
+            val initialTab = backStackEntry.arguments?.getString("initialTab") ?: "matches"
             com.example.moveup.presentation.search.SportsAppSearchScreen(
+                initialTab = initialTab,
                 onHomeClick = {
                     navController.navigate(Screen.PlayerHome.route) {
                         popUpTo(Screen.PlayerHome.route) { inclusive = true }
@@ -484,7 +492,14 @@ fun NavGraph(
             )
         }
 
-        // Add more destinations here
+        composable(route = Screen.PlaygroundDetails.route) { backStackEntry ->
+            val playgroundId = backStackEntry.arguments?.getString("playgroundId") ?: ""
+            com.example.moveup.presentation.playground_details.PlaygroundDetailsScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
         }
     }
 }

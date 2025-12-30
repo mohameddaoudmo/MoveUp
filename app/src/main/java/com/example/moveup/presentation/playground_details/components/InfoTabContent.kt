@@ -1,0 +1,173 @@
+package com.example.moveup.presentation.playground_details.components
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.moveup.domain.model.Playground
+
+val PrimaryBlue = Color(0xFF007AFF)
+
+@Composable
+fun InfoTabContent(playground: Playground) {
+    var expandedSection by remember { mutableStateOf<String?>(null) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ExpandableSection(
+            title = "Basic Information",
+            isExpanded = expandedSection == "basic",
+            onToggle = { expandedSection = if (expandedSection == "basic") null else "basic" }
+        ) {
+            BasicInfoGrid(playground)
+        }
+
+        ExpandableSection(
+            title = "Contact Information",
+            isExpanded = expandedSection == "contact",
+            onToggle = { expandedSection = if (expandedSection == "contact") null else "contact" }
+        ) {
+            ContactInfoList(playground)
+        }
+
+        ExpandableSection(
+            title = "Accessibility Features",
+            isExpanded = expandedSection == "access",
+            onToggle = { expandedSection = if (expandedSection == "access") null else "access" }
+        ) {
+            AccessibilityFeatures(playground)
+        }
+
+        ExpandableSection(
+            title = "Location",
+            isExpanded = expandedSection == "loc",
+            onToggle = { expandedSection = if (expandedSection == "loc") null else "loc" }
+        ) {
+             // Placeholder for map integration or static map image
+            Box(modifier = Modifier.fillMaxWidth().height(150.dp).background(Color.LightGray, RoundedCornerShape(8.dp))) {
+                Text("Map Placeholder", modifier = Modifier.align(Alignment.Center))
+            }
+        }
+    }
+}
+
+@Composable
+fun ExpandableSection(title: String, isExpanded: Boolean, onToggle: () -> Unit, content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, Color(0xFFF1F1F1))
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { onToggle() }.padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(title, color = PrimaryBlue, fontWeight = FontWeight.Bold)
+                Icon(if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, tint = PrimaryBlue)
+            }
+            AnimatedVisibility(visible = isExpanded) {
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BasicInfoGrid(playground: Playground) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            InfoItem("Owner", playground.owner.ifEmpty { "N/A" }, Modifier.weight(1f))
+            InfoItem("Grass Type", playground.grassType.ifEmpty { "N/A" }, Modifier.weight(1f))
+        }
+        Row(modifier = Modifier.fillMaxWidth()) {
+            InfoItem("Accessibility", if(playground.accessibility == 1) "Public" else "Private", Modifier.weight(1f))
+            InfoItem("Address", playground.address.ifEmpty { "N/A" }, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+fun InfoItem(label: String, value: String, modifier: Modifier) {
+    Column(modifier) {
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+        Text(value, fontSize = 12.sp, color = Color.Gray)
+    }
+}
+
+@Composable
+fun ContactInfoList(playground: Playground) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (playground.telephone.isNotEmpty()) {
+            ContactRow(Icons.Default.Phone, "Phone", playground.telephone)
+        }
+        if (playground.email.isNotEmpty()) {
+            ContactRow(Icons.Default.Email, "E-mail", playground.email)
+        }
+    }
+}
+
+@Composable
+fun ContactRow(icon: ImageVector, label: String, value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.size(36.dp).background(PrimaryBlue.copy(0.1f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, modifier = Modifier.size(18.dp), tint = PrimaryBlue)
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column {
+            Text(label, fontSize = 11.sp, color = Color.Gray)
+            Text(value, fontSize = 13.sp, color = PrimaryBlue)
+        }
+    }
+}
+
+@Composable
+fun AccessibilityFeatures(playground: Playground) {
+    val features = listOf(
+        "Disability Parking" to playground.disabilityParking, 
+        "Toilets" to playground.disabilityToilets,
+        "Changing Facilities" to playground.disabilityChangingFacilities, 
+        "Doorways" to playground.disabilityDoorways,
+        "Spectator Areas" to playground.disabilitySpectatorAreas, 
+        "Reception" to playground.disabilityReceptionArea,
+        "Emergency Exits" to playground.disabilityEmergencyExits, 
+        "Activity" to playground.disabilityActivityAreas
+    )
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            features.take(4).forEach { FeatureRow(it.first, it.second) }
+        }
+        Column(Modifier.weight(1f)) {
+            features.drop(4).forEach { FeatureRow(it.first, it.second) }
+        }
+    }
+}
+
+@Composable
+fun FeatureRow(name: String, active: Boolean) {
+    Row(modifier = Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.size(4.dp).background(PrimaryBlue, CircleShape))
+        Text(" $name ", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PrimaryBlue)
+        Text(if(active) "/ Yes" else "/ No", fontSize = 11.sp, color = Color.Gray)
+    }
+}

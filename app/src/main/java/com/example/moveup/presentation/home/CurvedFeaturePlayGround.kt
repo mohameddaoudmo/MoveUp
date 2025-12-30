@@ -25,6 +25,7 @@ import com.example.moveup.R
 import com.example.moveup.domain.model.Playground
 import androidx.compose.ui.platform.LocalView
 import android.view.HapticFeedbackConstants
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
@@ -72,7 +73,8 @@ fun PinchedShape(curveDepth: Float) = GenericShape { size, _ ->
 
 @Composable
 fun FeaturedListCarousel(
-    playgrounds: List<Playground>
+    playgrounds: List<Playground>,
+    onPlaygroundClick: (String) -> Unit
 ) {
     val view = LocalView.current
     val listState = rememberLazyListState()
@@ -104,7 +106,7 @@ fun FeaturedListCarousel(
                 .background(Color(0xFFEEEEEE)) 
         ) {
             items(playgrounds) { playground ->
-                PlaygroundCard(playground)
+                PlaygroundCard(playground, onClick = { onPlaygroundClick(playground.id.toString()) })
             }
         }
     }
@@ -114,12 +116,13 @@ fun FeaturedListCarousel(
 // 3. Playground Card with Real Data
 // ---------------------------------------------------------
 @Composable
-fun PlaygroundCard(item: Playground) {
+fun PlaygroundCard(item: Playground, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .width(280.dp)
             .fillMaxHeight()
             .padding(horizontal = 2.dp)
+            .clickable(onClick = onClick)
     )
     {
         // Image Placeholder
@@ -212,6 +215,6 @@ fun PlaygroundCard(item: Playground) {
 @Composable
 fun PreviewPinched() {
     Column(modifier = Modifier.fillMaxSize().background(Color.White)) {
-        FeaturedListCarousel(emptyList()) 
+        FeaturedListCarousel(emptyList(), {}) 
     }
 }

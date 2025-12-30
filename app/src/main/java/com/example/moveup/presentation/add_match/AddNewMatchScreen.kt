@@ -33,7 +33,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -154,8 +154,8 @@ fun AddNewMatchScreen(
         containerColor = Color.White,
         topBar = {
             if (currentStep in 1..4) {
-                CenterAlignedTopAppBar(
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.White// custom dark
                     ),
                     title = { Text("Add New Match",       color = Color.Black ,         style = MaterialTheme.typography.titleMedium,

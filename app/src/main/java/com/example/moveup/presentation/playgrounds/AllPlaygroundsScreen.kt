@@ -35,7 +35,8 @@ import com.example.moveup.presentation.home.BackgroundWhite
 @Composable
 fun AllPlaygroundsScreen(
     viewModel: AllPlaygroundsViewModel = hiltViewModel(),
-    onNavigateBack: () -> Unit = {}
+    onNavigateBack: () -> Unit = {},
+    onNavigateToPlaygroundDetails: (String) -> Unit = {}
 ) {
     val playgroundsState by viewModel.playgroundsState.collectAsState()
     val listState = rememberLazyListState()
@@ -122,7 +123,7 @@ fun AllPlaygroundsScreen(
                             items(playgrounds) { playground ->
                                 PlaygroundCardItem(
                                     playground = playground,
-                                    onClick = { /* TODO: Navigate to playground details */ }
+                                    onClick = { onNavigateToPlaygroundDetails(playground.id.toString()) }
                                 )
                             }
                         }

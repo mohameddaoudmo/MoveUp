@@ -48,5 +48,10 @@ sealed class Screen(val route: String) {
     data object PasswordResetSuccess : Screen("password_reset_success_screen")
     
     data object Map : Screen("map_screen")
-    data object Search : Screen("search_screen")
+    data object Search : Screen("search_screen?initialTab={initialTab}") {
+        fun createRoute(initialTab: String = "matches") = "search_screen?initialTab=$initialTab"
+    }
+    data object PlaygroundDetails : Screen("playground_details_screen/{playgroundId}") {
+        fun createRoute(playgroundId: String) = "playground_details_screen/$playgroundId"
+    }
 }

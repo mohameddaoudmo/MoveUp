@@ -1,8 +1,14 @@
 package com.example.moveup.presentation.search
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -18,6 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,16 +49,18 @@ val TextGray = Color(0xFF8E8E93)
 
 val BackgroundWhite = Color(0xFFF9F9F9)
 
-@OptIn(ExperimentalMaterial3Api::class)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun SportsAppSearchScreen(
+    initialTab: String = "matches",
     onHomeClick: () -> Unit,
     onSportsClick: () -> Unit,
     onWalletClick: () -> Unit,
     onProfileClick: () -> Unit,
     viewModel: SearchViewModel = hiltViewModel()
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) } // 0: Matches, 1: Playgrounds
+    var selectedTab by remember { mutableIntStateOf(if (initialTab == "playgrounds") 1 else 0) }
     var showFilterSheet by remember { mutableStateOf(false) }
     
     val matchesState by viewModel.matchesState.collectAsState()
@@ -58,64 +69,135 @@ fun SportsAppSearchScreen(
     val playgroundFilters by viewModel.playgroundFilters.collectAsState()
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val listState = rememberLazyListState()
+    
+    // Track search bar visibility based on scroll direction
+    var isSearchVisible by remember { mutableStateOf(true) }
+    
+    LaunchedEffect(listState) {
+        var previousIndex = listState.firstVisibleItemIndex
+        var previousOffset = listState.firstVisibleItemScrollOffset
+        
+        snapshotFlow { 
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset 
+        }.collect { (currentIndex, currentOffset) ->
+            // Determine scroll direction
+            val isScrollingUp = when {
+                currentIndex < previousIndex -> true
+                currentIndex > previousIndex -> false
+                else -> currentOffset < previousOffset
+            }
+            
+            // Show search bar when scrolling up or at the very top
+            isSearchVisible = isScrollingUp || (currentIndex == 0 && currentOffset == 0)
+            
+            previousIndex = currentIndex
+            previousOffset = currentOffset
+        }
+    }
+
+    // Pagination detection logic
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo }
+            .collect { layoutInfo ->
+                val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index
+                val totalItems = layoutInfo.totalItemsCount
+                if (lastVisibleItemIndex != null && lastVisibleItemIndex >= totalItems - 2) {
+                    if (selectedTab == 0 && matchesState is UiState.Success) {
+                        viewModel.loadNextMatchPage()
+                    } else if (selectedTab == 1 && playgroundsState is UiState.Success) {
+                        viewModel.loadNextPlaygroundPage()
+                    }
+                }
+            }
+    }
 
     Scaffold(
-        modifier = Modifier.systemBarsPadding()  .background(BackgroundWhite),
+        modifier = Modifier.systemBarsPadding().background(BackgroundWhite),
         topBar = { SearchTopBar(onFilterClick = { showFilterSheet = true }) },
-        bottomBar = { 
+        bottomBar = {
             HomeBottomNavigation(
                 currentRoute = "search",
                 onHomeClick = onHomeClick,
-                onSearchClick = {}, // Already on search
+                onSearchClick = {},
                 onSportsClick = onSportsClick,
                 onWalletClick = onWalletClick,
                 onProfileClick = onProfileClick
-            ) 
+            )
         }
     ) { padding ->
 
-        Column(
+        Box(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
                 .background(BackgroundWhite)
         ) {
-            // 1. Search Bar
-            Column(modifier = Modifier.padding(horizontal = 6.dp)) {
-                SearchBarSection()
-            }
-            // 2. Main Tab Switcher (Matches/Playgrounds)
-            TabSwitcher(selectedTab) { selectedTab = it }
+            // LazyColumn with content only
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    // Dynamic padding: only add space when search/tabs/title are visible
+                    top = if (isSearchVisible) 180.dp else 0.dp,
+                    bottom = 16.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Spacer for visual breathing room
+                item {
+                    Spacer(Modifier.height(16.dp))
+                }
 
-            // 3. Sub-Filters (All, Public, Private)
-            if (selectedTab == 0) {
-                 SubFilterChips(
-                     selected = if(matchFilters.sortBy == "date") "Date" else "All", // Simplified for demo
-                     onSelect = { /* TODO: Implement quick filters */}
-                 )
-            } else {
-                 SubFilterChips(selected = "All", onSelect = {})
+                // Content Items (Based on selected tab)
+                if (selectedTab == 0) {
+                    matchesListItems(
+                        matchesState = matchesState,
+                        onRetry = { viewModel.loadMatches() },
+                        onClaimSpot = { /* Navigate to details */ }
+                    )
+                } else {
+                    playgroundsListItems(
+                        playgroundsState = playgroundsState,
+                        onRetry = { viewModel.loadPlaygrounds() },
+                        onPlaygroundClick = { /* Navigate to details */ }
+                    )
+                }
             }
-Spacer(Modifier.height(12.dp))
-            // 4. Content Area
-            if (selectedTab == 0) {
-                MatchesContent(
-                    matchesState = matchesState,
-                    onLoadNextPage = { viewModel.loadNextMatchPage() },
-                    onRetry = { viewModel.loadMatches() }
-                )
-            } else {
-                PlaygroundsContent(
-                    playgroundsState = playgroundsState,
-                    onLoadNextPage = { viewModel.loadNextPlaygroundPage() },
-                    onRetry = { viewModel.loadPlaygrounds() }
-                )
+            
+            // Overlaid Search, Title, and Tabs with AnimatedVisibility
+            AnimatedVisibility(
+                visible = isSearchVisible,
+                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
+                modifier = Modifier.align(Alignment.TopCenter)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(BackgroundWhite)
+                ) {
+                    SearchBarSection()
+                    
+                    // Section Title
+                    Text(
+                        text = if (selectedTab == 0) "Matches" else "Playgrounds",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DarkText,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                    
+                    // TabSwitcher
+                    TabSwitcher(selectedTab) { selectedTab = it }
+                }
             }
         }
 
-        // Bottom Sheet Logic
+        // Bottom Sheet Logic (unchanged)
         if (showFilterSheet) {
             ModalBottomSheet(
+                modifier = Modifier.padding(top = 15.dp).systemBarsPadding(),
                 onDismissRequest = { showFilterSheet = false },
                 sheetState = sheetState,
                 containerColor = Color.White,
@@ -150,54 +232,29 @@ Spacer(Modifier.height(12.dp))
 }
 
 
-// --- Content Sections ---
+// --- LazyListScope Extension Functions for Content ---
+// These replace the standalone Composables with independent LazyColumns
 
-@Composable
-fun MatchesContent(
+fun LazyListScope.matchesListItems(
     matchesState: UiState<com.example.moveup.domain.model.PaginatedMatches>,
-    onLoadNextPage: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onClaimSpot: (String) -> Unit
 ) {
-    val listState = rememberLazyListState()
-
-    // Pagination detection
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo }
-            .collect { layoutInfo ->
-                val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index
-                val totalItems = layoutInfo.totalItemsCount
-                if (lastVisibleItemIndex != null && lastVisibleItemIndex >= totalItems - 2) {
-                    if (matchesState is UiState.Success) {
-                        onLoadNextPage()
-                    }
-                }
-            }
-    }
-
     when (matchesState) {
         is UiState.Loading -> {
-             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                items(5) {
+            items(5) {
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                     com.example.moveup.presentation.common.GameCardShimmer()
                 }
             }
         }
         is UiState.Success -> {
             val matches = matchesState.data.matches
-             if (matches.isEmpty()) {
-                EmptyStateView("No matches found")
+            if (matches.isEmpty()) {
+                item { EmptyStateView("No matches found") }
             } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(matches) { match ->
+                items(matches) { match ->
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                         GameCardItem(
                             gameId = match.id.toString(),
                             title = match.playground.name,
@@ -206,90 +263,65 @@ fun MatchesContent(
                             players = "${match.playersCount}/${match.playersPerSide * 2}",
                             price = "$${match.price}",
                             imageUrl = match.playground.image,
-                            onClaimSpot = { /* Navigate to details */ }
+                            onClaimSpot = onClaimSpot
                         )
                     }
-                     item {
-                        if (matchesState.data.pagination.currentPage < matchesState.data.pagination.lastPage) {
-                           Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                               CircularProgressIndicator(color = BrandBlue, modifier = Modifier.size(24.dp))
-                           }
+                }
+                // Pagination Loading Indicator
+                if (matchesState.data.pagination.currentPage < matchesState.data.pagination.lastPage) {
+                    item {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = BrandBlue, modifier = Modifier.size(24.dp))
                         }
                     }
                 }
             }
         }
         is UiState.Error -> {
-            ErrorView(message = matchesState.message, onRetry = onRetry)
+            item { ErrorView(message = matchesState.message, onRetry = onRetry) }
         }
         else -> {}
     }
 }
 
-
-@Composable
-fun PlaygroundsContent(
+fun LazyListScope.playgroundsListItems(
     playgroundsState: UiState<com.example.moveup.domain.model.PaginatedPlaygrounds>,
-    onLoadNextPage: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onPlaygroundClick: (String) -> Unit
 ) {
-     val listState = rememberLazyListState()
-
-    // Pagination detection
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo }
-            .collect { layoutInfo ->
-                val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index
-                val totalItems = layoutInfo.totalItemsCount
-                if (lastVisibleItemIndex != null && lastVisibleItemIndex >= totalItems - 2) {
-                    if (playgroundsState is UiState.Success) {
-                        onLoadNextPage()
-                    }
-                }
-            }
-    }
-
     when (playgroundsState) {
         is UiState.Loading -> {
-             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(5) {
+            items(5) {
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                     com.example.moveup.presentation.common.PlaygroundCardShimmer()
                 }
             }
         }
         is UiState.Success -> {
             val playgrounds = playgroundsState.data.playgrounds
-             if (playgrounds.isEmpty()) {
-                EmptyStateView("No playgrounds found")
+            if (playgrounds.isEmpty()) {
+                item { EmptyStateView("No playgrounds found") }
             } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(playgrounds) { playground ->
-                        PlaygroundCardItem(
+                items(playgrounds) { playground ->
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                         PlaygroundCardItem(
                             playground = playground,
-                            onClick = { /* Navigate to details */ }
+                            onClick = { onPlaygroundClick(playground.id.toString()) }
                         )
                     }
-                     item {
-                        if (playgroundsState.data.pagination.currentPage < playgroundsState.data.pagination.lastPage) {
-                           Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                               CircularProgressIndicator(color = BrandBlue, modifier = Modifier.size(24.dp))
-                           }
+                }
+                // Pagination Loading Indicator
+                if (playgroundsState.data.pagination.currentPage < playgroundsState.data.pagination.lastPage) {
+                    item {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = BrandBlue, modifier = Modifier.size(24.dp))
                         }
                     }
                 }
             }
         }
         is UiState.Error -> {
-             ErrorView(message = playgroundsState.message, onRetry = onRetry)
+            item { ErrorView(message = playgroundsState.message, onRetry = onRetry) }
         }
         else -> {}
     }
@@ -302,7 +334,7 @@ fun SearchTopBar(onFilterClick: () -> Unit) {
     Row(
         modifier = Modifier.background(BackgroundWhite)
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(top =16.dp, start = 16.dp , bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -321,7 +353,7 @@ fun SearchBarSection() {
         onValueChange = {},
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         placeholder = { Text("Search matches or playgrounds", color = Color.Gray, fontSize = 14.sp) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray) },
         trailingIcon = { Icon(Icons.Default.Close, contentDescription = null, tint = Color.Black) },
@@ -372,7 +404,7 @@ fun TabSwitcher(selectedTab: Int, onTabSelected: (Int) -> Unit) {
 
 @Composable
 fun SubFilterChips(selected: String, onSelect: (String) -> Unit) {
-    val labels = listOf("All", "Public", "Private") // Simplified
+    val labels = listOf("All") // Simplified
 
     LazyRow(
         modifier = Modifier.padding(horizontal = 16.dp),
@@ -447,333 +479,281 @@ fun ErrorView(message: String, onRetry: () -> Unit) {
 
 // --- Bottom Sheet Contents ---
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+
+
+// --- Reusable UI Components ---
+
+@Composable
+fun FilterSectionTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PlayerSideChips(selectedOption: String, onOptionSelected: (String) -> Unit) {
+    val options = listOf("5 a side", "6 a side", "7 a side", "8 a side", "9 a side", "10 a side", "11 a side", "12 a side")
+    
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEach { option ->
+            val isSelected = option == selectedOption
+            Surface(
+                onClick = { onOptionSelected(option) },
+                shape = RoundedCornerShape(20.dp),
+                color = if (isSelected) Color(0xFF007AFF) else Color.White,
+                border = BorderStroke(1.dp, if (isSelected) Color(0xFF007AFF) else Color(0xFF007AFF).copy(alpha = 0.5f)),
+                modifier = Modifier.height(36.dp)
+            ) {
+                Text(
+                    text = option,
+                    color = if (isSelected) Color.White else Color(0xFF007AFF),
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun FilterDropdownField(
+    label: String, 
+    placeholder: String, 
+    value: String = "",
+    onValueChange: (String) -> Unit = {},
+    icon: ImageVector? = null
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        if (label.isNotEmpty()) Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 4.dp))
+        OutlinedCard(
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, Color.LightGray),
+            colors = CardDefaults.outlinedCardColors(containerColor = Color.White)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (icon != null) Icon(icon, null, tint = Color(0xFF007AFF), modifier = Modifier.size(20.dp).padding(end = 8.dp))
+                    if (value.isNotEmpty()) {
+                        Text(value, color = Color.Black, fontSize = 14.sp)
+                    } else {
+                        Text(placeholder, color = Color.Gray, fontSize = 14.sp)
+                    }
+                }
+                Icon(Icons.Default.KeyboardArrowDown, null, tint = Color.DarkGray)
+            }
+        }
+    }
+}
+
+
 @Composable
 fun MatchFilterContent(
     currentFilters: MatchFilters,
     onApply: (MatchFilters) -> Unit,
     onReset: () -> Unit
 ) {
-    var sortBy by remember { mutableStateOf(currentFilters.sortBy ?: "") }
-    var sortOrder by remember { mutableStateOf(currentFilters.sortOrder ?: "") }
-    var playersPerSide by remember { mutableStateOf(currentFilters.playersPerSide?.toString() ?: "") }
-    var priceValue by remember { mutableFloatStateOf(currentFilters.price?.toFloatOrNull() ?: 0f) }
+    // State mapping
+    var playerSide by remember { 
+        mutableStateOf(currentFilters.playersPerSide?.let { "$it a side" } ?: "5 a side") 
+    }
+    // API uses single price string, UI wants Range. fallback to 0..100 if null or unparseable
+    var priceRange by remember { 
+        val maxPrice = currentFilters.price?.toFloatOrNull() ?: 100f
+        mutableStateOf(0f..maxPrice) 
+    }
     
-    var sortByExpanded by remember { mutableStateOf(false) }
-    var sortOrderExpanded by remember { mutableStateOf(false) }
-    var playersExpanded by remember { mutableStateOf(false) }
+    // Additional fields (mapping to potentially supported API params)
+    var startTime by remember { mutableStateOf(currentFilters.startTime ?: "") }
+    var endTime by remember { mutableStateOf(currentFilters.endTime ?: "") }
 
-    val sortByOptions = listOf("date", "price", "distance", "players_count")
-    val sortOrderOptions = listOf("asc", "desc")
-    val playersPerSideOptions = listOf("5", "6", "7", "8", "9", "10", "11")
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        // Handle/Title
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text("Filters Matches", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF003366))
+        }
 
-    Column(Modifier.padding(24.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
-        Text("Filters Matches", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DarkText, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-        Spacer(Modifier.height(24.dp))
+        FilterSectionTitle("Match Time")
         
-        // Sort By
-        ExposedDropdownMenuBox(expanded = sortByExpanded, onExpandedChange = { sortByExpanded = it }) {
-             OutlinedTextField(
-                value = sortBy, onValueChange = {}, readOnly = true, label = { Text("Sort By") },
-                trailingIcon = { Icon(Icons.Default.ArrowDropDown, "") },
-                modifier = Modifier.menuAnchor().fillMaxWidth()
-            )
-            ExposedDropdownMenu(expanded = sortByExpanded, onDismissRequest = { sortByExpanded = false }) {
-                sortByOptions.forEach { option ->
-                    DropdownMenuItem(text = { Text(option) }, onClick = { sortBy = option; sortByExpanded = false })
-                }
-            }
-        }
-        Spacer(Modifier.height(16.dp))
+        // Using FilterDropdownField as placeholders for Date/Time pickers for now
+        FilterDropdownField("Start Date", "Show matches starting after this time", value = startTime, icon = Icons.Default.CalendarToday)
+        FilterDropdownField("End Date", "Show matches ending before this time", value = endTime, icon = Icons.Default.CalendarToday)
 
-         // Sort Order
-        ExposedDropdownMenuBox(expanded = sortOrderExpanded, onExpandedChange = { sortOrderExpanded = it }) {
-             OutlinedTextField(
-                value = sortOrder, onValueChange = {}, readOnly = true, label = { Text("Sort Order") },
-                trailingIcon = { Icon(Icons.Default.ArrowDropDown, "") },
-                modifier = Modifier.menuAnchor().fillMaxWidth()
-            )
-             ExposedDropdownMenu(expanded = sortOrderExpanded, onDismissRequest = { sortOrderExpanded = false }) {
-                sortOrderOptions.forEach { option ->
-                    DropdownMenuItem(text = { Text(option) }, onClick = { sortOrder = option; sortOrderExpanded = false })
-                }
-            }
-        }
-        Spacer(Modifier.height(16.dp))
+        FilterSectionTitle("Player per side")
+        PlayerSideChips(playerSide) { playerSide = it }
 
-        // Players
-        FilterLabel("Player per side")
-        FlowRow(maxItemsInEachRow = 4, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            playersPerSideOptions.forEach { option ->
-                val isSelected = option == playersPerSide
-                FilterChip(
-                    selected = isSelected,
-                    onClick = { playersPerSide = if (isSelected) "" else option },
-                    label = { Text(option) },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = BrandBlue, selectedLabelColor = Color.White)
-                )
-            }
-        }
+        FilterSectionTitle("City & Region")
+        // City not supported by Match API yet, keeping UI as requested
+        FilterDropdownField("", "Enter city & Region")
 
-        Spacer(Modifier.height(20.dp))
-        FilterLabel("Max Price: $${String.format("%.2f", priceValue)}")
-        Slider(
-            value = priceValue,
-            onValueChange = { priceValue = it },
+        FilterSectionTitle("Price Range")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("$${priceRange.start.toInt()}", color = Color.Gray)
+            Text("$${priceRange.endInclusive.toInt()}", color = Color.Gray)
+        }
+        RangeSlider(
+            value = priceRange,
+            onValueChange = { priceRange = it },
             valueRange = 0f..500f,
-            thumb = {
-                Surface(
-                    modifier = Modifier.size(26.dp),
-                    shape = CircleShape,
-                    color = Color.White,
-                    border = BorderStroke(4.dp, BrandBlue),
-                    shadowElevation = 4.dp
-                ) {}
-            },
-            track = { sliderState ->
-                SliderDefaults.Track(
-                    sliderState = sliderState,
-                    modifier = Modifier.height(8.dp),
-                    colors = SliderDefaults.colors(
-                        activeTrackColor = BrandBlue,
-                        inactiveTrackColor = Color(0xFFD1E8FF)
-                    )
-                )
-            }
+            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFF007AFF))
         )
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-             TextButton(onClick = {
-                 sortBy = ""
-                 sortOrder = ""
-                 playersPerSide = ""
-                 priceValue = 0f
-                 onReset()
-             }) { Text("Reset") }
-             
-             Button(onClick = {
-                 onApply(MatchFilters(
-                     sortBy = sortBy.ifBlank { null },
-                     sortOrder = sortOrder.ifBlank { null },
-                     playersPerSide = playersPerSide.toIntOrNull(),
-                     price = if (priceValue > 0) priceValue.toString() else null
-                 ))
-             }, colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)) {
-                Text("Apply Filters", fontWeight = FontWeight.Bold)
-            }
+        Button(
+            onClick = {
+                val playersCount = playerSide.substringBefore(" ").toIntOrNull()
+                onApply(MatchFilters(
+                    playersPerSide = playersCount,
+                    price = priceRange.endInclusive.toInt().toString(),
+                    startTime = startTime.ifBlank { null },
+                    endTime = endTime.ifBlank { null }
+                    // Preserving sort options is tricky if UI doesn't show them, 
+                    // but usually filter sheet applies NEW filters. 
+                    // Current design doesn't have sort, so we reset or ignore sort?
+                    // We'll keep default sort or null.
+                ))
+            },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp).height(50.dp),
+            shape = RoundedCornerShape(8.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
+        ) {
+            Text("Apply Filters", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlaygroundFilterContent(
     currentFilters: PlaygroundFilters,
     onApply: (PlaygroundFilters) -> Unit,
     onReset: () -> Unit
 ) {
-    val scrollState = rememberScrollState()
+    var playerSide by remember { mutableStateOf("5 a side") } // Not supported by API
+    var accessPublic by remember { mutableStateOf(currentFilters.accessibility == "Public access" || currentFilters.accessibility == null) }
     
     var name by remember { mutableStateOf(currentFilters.query ?: "") }
     var address by remember { mutableStateOf(currentFilters.address ?: "") }
     var city by remember { mutableStateOf(currentFilters.city ?: "") }
-    var grassType by remember { mutableStateOf("") }
-    var accessibilitySelected by remember { 
-        mutableStateOf(currentFilters.accessibility ?: "Public access") 
-    }
+    var grassType by remember { mutableStateOf("") } // Maps to Category?
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 20.dp)
+            .verticalScroll(rememberScrollState())
     ) {
-        // --- 1. Header ---
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Filters Playgrounds",
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF003366), // DarkNavy
-            modifier = Modifier.padding(vertical = 16.dp)
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text("Filters Playgrounds", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF003366))
+        }
+
+        FilterSectionTitle("Playground Name")
+        OutlinedTextField(
+            value = name, 
+            onValueChange = { name = it }, 
+            placeholder = { Text("Enter playground name") },
+            modifier = Modifier.fillMaxWidth(), 
+            shape = RoundedCornerShape(12.dp),
+             colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = Color.White,
+                focusedContainerColor = Color.White,
+                unfocusedBorderColor = Color.LightGray,
+                focusedBorderColor = Color(0xFF007AFF)
+            )
         )
 
-        // --- 2. Playground Name ---
-        PlaygroundFilterLabel("Playground Name")
-        PlaygroundFilterTextField(
-            value = name,
-            onValueChange = { name = it },
-            placeholder = "Enter playground name"
+        FilterSectionTitle("Address")
+        OutlinedTextField(
+            value = address, 
+            onValueChange = { address = it }, 
+            placeholder = { Text("Enter full address") },
+            modifier = Modifier.fillMaxWidth(), 
+            shape = RoundedCornerShape(12.dp),
+             colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = Color.White,
+                focusedContainerColor = Color.White,
+                unfocusedBorderColor = Color.LightGray,
+                focusedBorderColor = Color(0xFF007AFF)
+            )
         )
 
-        // --- 3. Address ---
-        PlaygroundFilterLabel("Address")
-        PlaygroundFilterTextField(
-            value = address,
-            onValueChange = { address = it },
-            placeholder = "Enter full address"
-        )
-
-        // --- 4. City (Dropdown style) ---
-        PlaygroundFilterLabel("City")
-        PlaygroundFilterDropdownField(
+        FilterSectionTitle("City")
+        // Mocking dropdown with text field behavior via custom component if needed, 
+        // or just reusing the generic one but we need input.
+        // User's FilterDropdownField is read-only-ish. 
+        // I'll make a specialized one or use OutlinedTextField for input where appropriate.
+        OutlinedTextField(
             value = city,
             onValueChange = { city = it },
-            placeholder = "Enter city"
+            placeholder = { Text("Enter city") },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = Color.White,
+                focusedContainerColor = Color.White,
+                unfocusedBorderColor = Color.LightGray,
+                focusedBorderColor = Color(0xFF007AFF)
+            )
         )
 
-        // --- 5. Player per side (Chips) - REMOVED (Not supported by API) ---
-/*        PlaygroundFilterLabel("Player per side")
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-           // ... removed ...
-        } */
+        FilterSectionTitle("Player per side")
+        PlayerSideChips(playerSide) { playerSide = it }
 
-        // --- 6. Grass Type (Dropdown style) ---
-        PlaygroundFilterLabel("Grass Type")
-        PlaygroundFilterDropdownField(
-            value = grassType,
-            onValueChange = { grassType = it },
-            placeholder = "Enter Grass Type"
-        )
+        FilterSectionTitle("Grass Type")
+        FilterDropdownField("", "Enter Grass Type", value = grassType, onValueChange = { grassType = it })
 
-        // --- 7. Accessibility (Radio Buttons) ---
-        PlaygroundFilterLabel("Accessibility (General)")
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Public Access
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.selectable(
-                    selected = accessibilitySelected == "Public access",
-                    onClick = { accessibilitySelected = "Public access" }
-                )
-            ) {
+        FilterSectionTitle("Accessibility (General)")
+        Row(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 RadioButton(
-                    selected = (accessibilitySelected == "Public access"),
-                    onClick = { accessibilitySelected = "Public access" },
-                    colors = RadioButtonDefaults.colors(selectedColor = BrandBlue)
+                    selected = accessPublic, 
+                    onClick = { accessPublic = true },
+                    colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF007AFF))
                 )
                 Text("Public Access", fontSize = 14.sp)
             }
-
-            Spacer(modifier = Modifier.width(32.dp))
-
-            // Private
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.selectable(
-                    selected = accessibilitySelected == "Private",
-                    onClick = { accessibilitySelected = "Private" }
-                )
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 RadioButton(
-                    selected = (accessibilitySelected == "Private"),
-                    onClick = { accessibilitySelected = "Private" },
-                    colors = RadioButtonDefaults.colors(selectedColor = BrandBlue)
+                    selected = !accessPublic, 
+                    onClick = { accessPublic = false },
+                    colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF007AFF))
                 )
                 Text("Private", fontSize = 14.sp)
             }
         }
 
-        // --- 8. Apply Filters Button ---
-        Spacer(modifier = Modifier.height(40.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-             TextButton(onClick = {
-                 name = ""
-                 address = ""
-                 city = ""
-                 grassType = ""
-                 accessibilitySelected = "Public access"
-                 onReset()
-             }) { Text("Reset") }
-             
-             Button(
-                onClick = {
-                    onApply(PlaygroundFilters(
-                        query = name.ifBlank { null },
-                        address = address.ifBlank { null },
-                        city = city.ifBlank { null },
-                        categoryId = null, // TODO: Map grassType to ID if needed
-                        accessibility = accessibilitySelected
-                    ))
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(56.dp),
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
-            ) {
-                Text("Apply Filters", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            }
+        Button(
+            onClick = {
+                onApply(PlaygroundFilters(
+                    query = name.ifBlank { null },
+                    address = address.ifBlank { null },
+                    city = city.ifBlank { null },
+                    accessibility = if (accessPublic) "Public access" else "Private"
+                    // grassType maps to categoryId? 
+                    // playerSide ignored
+                ))
+            },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp).height(50.dp),
+            shape = RoundedCornerShape(8.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
+        ) {
+            Text("Apply Filters", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
-
-        Spacer(modifier = Modifier.height(24.dp))
     }
-}
-
-// --- Helper Components for Playground Filters ---
-
-@Composable
-fun PlaygroundFilterLabel(text: String) {
-    Text(
-        text = text,
-        fontSize = 16.sp,
-        fontWeight = FontWeight.Bold,
-        color = Color.Black,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 20.dp, bottom = 12.dp)
-    )
-}
-
-@Composable
-fun PlaygroundFilterTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        placeholder = { Text(placeholder, color = Color.LightGray, fontSize = 14.sp) },
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            unfocusedBorderColor = Color(0xFFE0E0E0), // LightBorder
-            focusedBorderColor = BrandBlue
-        )
-    )
-}
-
-@Composable
-fun PlaygroundFilterDropdownField(
-    value: String,
-    onValueChange: (String) -> Unit, // Placeholder for potential dropdown logic
-    placeholder: String
-) {
-    // For now, simple text field acting as placeholder for dropdown behavior
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        // readOnly = true, // Temporarily editable to allow input
-        placeholder = { Text(placeholder, color = Color.Black, fontSize = 14.sp) },
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        /* trailingIcon = {
-             Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Black)
-        }, */ // Remove icon if editable, or implement proper dropdown
-        colors = OutlinedTextFieldDefaults.colors(
-            unfocusedBorderColor = Color(0xFFE0E0E0), // LightBorder
-            focusedBorderColor = BrandBlue
-        )
-    )
 }
 
 @Composable

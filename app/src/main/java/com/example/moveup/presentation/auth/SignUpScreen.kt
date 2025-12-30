@@ -110,6 +110,7 @@ fun SignUpScreen(
     val location by viewModel.location.collectAsState()
     val gender by viewModel.gender.collectAsState()
     val password by viewModel.password.collectAsState()
+    val nationality by viewModel.nationality.collectAsState()
     val imageUri by viewModel.imageUri.collectAsState()
     
     val locations by viewModel.locations.collectAsState()
@@ -391,7 +392,8 @@ fun SignUpScreen(
                                 lastName, { viewModel.updateLastName(it) }, lastNameError,
                                 nickName, { viewModel.updateNickName(it) }, nickNameError,
                                 phoneNumber, { viewModel.updatePhoneNumber(it) }, phoneError,
-                                gender, { viewModel.updateGender(it) }, genderError
+                                gender, { viewModel.updateGender(it) }, genderError,
+                                nationality, { name, code -> viewModel.updateNationality(name, code) }
                             )
                             2 -> Step2Content(
                                 skillLevel, { viewModel.updateSkillLevel(it) }, skillLevelError,
@@ -462,8 +464,21 @@ fun Step1Content(
     lastName: String, onLastChange: (String) -> Unit, lastNameError: String? = null,
     nickName: String, onNickChange: (String) -> Unit, nickNameError: String? = null,
     phone: String, onPhoneChange: (String) -> Unit, phoneError: String? = null,
-    gender: String, onGenderChange: (String) -> Unit, genderError: String? = null
+    gender: String, onGenderChange: (String) -> Unit, genderError: String? = null,
+    nationality: String, onNationalityChange: (String, String) -> Unit
 ) {
+    var showCountryPicker by remember { mutableStateOf(false) }
+
+    if (showCountryPicker) {
+        com.example.moveup.presentation.auth.components.CountryPickerBottomSheet(
+            onDismiss = { showCountryPicker = false },
+            onCountrySelected = { country ->
+                onNationalityChange(country.name, country.code)
+                showCountryPicker = false
+            }
+        )
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -476,6 +491,15 @@ fun Step1Content(
         Spacer(modifier = Modifier.height(16.dp))
 
         LabeledTextField("Last Name", "Enter Your Last Name", lastName, onLastChange, error = lastNameError)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        LabeledReadOnlyField(
+            label = "Nationality",
+            value = nationality.ifEmpty { "Select Nationality" },
+            icon = Icons.Default.KeyboardArrowDown,
+            error = null, // Can add validation later if needed
+            onClick = { showCountryPicker = true }
+        )
         Spacer(modifier = Modifier.height(16.dp))
 
         LabeledTextField("Nick Name", "Enter Your Nick Name", nickName, onNickChange, error = nickNameError)

@@ -56,6 +56,12 @@ class SignUpViewModel @Inject constructor(
     private val _phoneNumber = MutableStateFlow("")
     val phoneNumber: StateFlow<String> = _phoneNumber.asStateFlow()
     
+    private val _nationality = MutableStateFlow("")
+    val nationality: StateFlow<String> = _nationality.asStateFlow()
+
+    private val _countryCode = MutableStateFlow("")
+    val countryCode: StateFlow<String> = _countryCode.asStateFlow()
+
     private val _password = MutableStateFlow("")
     val password: StateFlow<String> = _password.asStateFlow()
     
@@ -201,6 +207,12 @@ class SignUpViewModel @Inject constructor(
             userPreferencesManager.phoneNumber.collect { _phoneNumber.value = it }
         }
         viewModelScope.launch {
+            userPreferencesManager.nationality.collect { _nationality.value = it }
+        }
+        viewModelScope.launch {
+            userPreferencesManager.countryCode.collect { _countryCode.value = it }
+        }
+        viewModelScope.launch {
             userPreferencesManager.skillLevel.collect { _skillLevel.value = it }
         }
         viewModelScope.launch {
@@ -236,6 +248,11 @@ class SignUpViewModel @Inject constructor(
     fun updatePhoneNumber(value: String) {
         _phoneNumber.value = value
         _phoneError.value = null
+    }
+
+    fun updateNationality(name: String, code: String) {
+        _nationality.value = name
+        _countryCode.value = code
     }
     
     fun updatePassword(value: String) {
@@ -280,7 +297,9 @@ class SignUpViewModel @Inject constructor(
                 firstName = _firstName.value,
                 lastName = _lastName.value,
                 nickName = _nickName.value,
-                phoneNumber = _phoneNumber.value
+                phoneNumber = _phoneNumber.value,
+                nationality = _nationality.value,
+                countryCode = _countryCode.value
             )
         }
     }
@@ -469,6 +488,9 @@ class SignUpViewModel @Inject constructor(
             createPartInMap("FirstName", _firstName.value)
             createPartInMap("LastName", _lastName.value)
             createPartInMap("phone", _phoneNumber.value)
+            if (_countryCode.value.isNotEmpty()) {
+                createPartInMap("CountryCode", _countryCode.value)
+            }
             createPartInMap("email", _email.value)
             createPartInMap("self_Ranking", _skillLevel.value.toInt().toString())
             
@@ -583,6 +605,7 @@ class SignUpViewModel @Inject constructor(
                     "FirstName" to _firstName.value,
                     "LastName" to _lastName.value,
                     "phone" to _phoneNumber.value,
+                    "CountryCode" to _countryCode.value,
                     "email" to _email.value,
                     "self_Ranking" to _skillLevel.value.toInt().toString(),
                     "position_id" to "1",

@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -244,7 +245,7 @@ fun LineUpScreen(
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp)
                     ) {
-                        MatchHeader(currentSport) // Update header data if needed
+                        MatchHeader(match.name) // Update header data if needed
                         Spacer(modifier = Modifier.height(16.dp))
             
                         // --- THE FIELD CARD ---
@@ -499,7 +500,7 @@ fun TopLineUpBar(
     currentSport: SportType,
     onSportChange: (SportType) -> Unit
 ) {
-    CenterAlignedTopAppBar(
+    TopAppBar(
         title = {
             var expanded by remember { mutableStateOf(false) }
             Box {
@@ -508,7 +509,7 @@ fun TopLineUpBar(
                     modifier = Modifier.clickable { expanded = true }
                 ) {
                     Text(
-                        text = currentSport.name.lowercase().replaceFirstChar { it.uppercase() },
+                        text = "Line-Up",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -537,19 +538,19 @@ fun TopLineUpBar(
                 Icon(Icons.Default.Share, contentDescription = "Share", modifier = Modifier.size(20.dp))
             }
         },
-        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.White)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
     )
 }
 
 @Composable
-fun MatchHeader(sport: SportType) {
+fun MatchHeader(matchName: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column {
             Text(
-                text = "${sport.name.lowercase().replaceFirstChar { it.uppercase() }} League",
+                text = matchName,
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontWeight = FontWeight.Bold,
                     color = PrimaryBlue

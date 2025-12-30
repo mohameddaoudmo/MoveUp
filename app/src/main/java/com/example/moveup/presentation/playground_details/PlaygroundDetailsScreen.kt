@@ -1,0 +1,171 @@
+package com.example.moveup.presentation.playground_details
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.moveup.domain.model.Playground
+import com.example.moveup.presentation.playground_details.components.*
+import com.example.moveup.presentation.common.FullScreenImageViewer
+import com.example.moveup.presentation.common.MediaGallerySection
+import com.example.moveup.presentation.match_details.FullScreenVideoViewer
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlaygroundDetailsScreen(
+    onNavigateBack: () -> Unit,
+    viewModel: PlaygroundDetailsViewModel = hiltViewModel()
+) {
+    val state by viewModel.state.collectAsState()
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val tabs = listOf("Info", "Upcoming", "Reviews")
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Playground Details", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) { Icon(Icons.Default.ArrowBackIosNew, null) }
+                },
+                actions = {
+                    IconButton(onClick = {}) { Icon(Icons.Default.Send, null) }
+                }
+            )
+        }
+    ) { paddingValues ->
+        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            when (val currentState = state) {
+                is PlaygroundDetailsState.Loading -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                }
+                is PlaygroundDetailsState.Error -> {
+                    Text(text = currentState.message, color = Color.Red, modifier = Modifier.align(Alignment.Center))
+                }
+                is PlaygroundDetailsState.Success -> {
+                    val playground = currentState.playground
+                    val playgroundMedia = if (playground.media.isNotEmpty()) {
+                        playground.media
+                    } else {
+                        playground.images.mapIndexed { index, url ->
+                            com.example.moveup.domain.model.Media(
+                                id = index,
+                                url = url,
+                                type = "image",
+                                collection = "images"
+                            )
+                        }
+                    }
+                    
+                    var selectedMedia by remember { mutableStateOf(playgroundMedia.firstOrNull()) }
+                    var selectedMediaIndex by remember { mutableIntStateOf(0) }
+                    var showFullScreenImage by remember { mutableStateOf(false) }
+                    var showFullScreenVideo by remember { mutableStateOf(false) }
+
+                    LaunchedEffect(playground.media) {
+                         if (selectedMedia == null && playgroundMedia.isNotEmpty()) {
+                            selectedMedia = playgroundMedia.first()
+                        }
+                    }
+
+                    if (showFullScreenImage) {
+                         FullScreenImageViewer(
+                            images = playgroundMedia.filter { it.type == "image" }.map { it.url },
+                            initialIndex = selectedMediaIndex,
+                            onDismiss = { showFullScreenImage = false }
+                        )
+                    }
+                     if (showFullScreenVideo && selectedMedia != null) {
+                        FullScreenVideoViewer(
+                            videoUrl = selectedMedia!!.url,
+                            onDismiss = { showFullScreenVideo = false }
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.White)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        // 1. Media Section
+                        MediaGallerySection(
+                            media = selectedMedia,
+                            itemId = playground.id.toString(),
+                            allMedia = playgroundMedia,
+                            onMediaClick = {
+                                if (selectedMedia?.type == "video") {
+                                    showFullScreenVideo = true
+                                } else {
+                                    showFullScreenImage = true
+                                }
+                            },
+                            onThumbnailClick = { index, newMedia ->
+                                selectedMediaIndex = index
+                                selectedMedia = newMedia
+                            }
+                        )
+
+                        // 2. Title Section
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                playground.name,
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = PrimaryBlue,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.LocationOn, null, tint = StarYellow, modifier = Modifier.size(18.dp))
+                                Text(" ${playground.city}, ${playground.address}", color = Color.Gray, fontSize = 14.sp)
+                            }
+                        }
+
+                        // 3. Tabs
+                        TabRow(
+                            selectedTabIndex = selectedTab,
+                            containerColor = Color.White,
+                            contentColor = PrimaryBlue,
+                            divider = { Divider(color = Color(0xFFF1F1F1)) }
+                        ) {
+                            tabs.forEachIndexed { index, title ->
+                                Tab(
+                                    selected = selectedTab == index,
+                                    onClick = { selectedTab = index },
+                                    text = {
+                                        Text(
+                                            title,
+                                            fontSize = 16.sp,
+                                            fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    }
+                                )
+                            }
+                        }
+
+                        // 4. Tab Content
+                        Box(modifier = Modifier.padding(16.dp)) {
+                            when (selectedTab) {
+                                0 -> InfoTabContent(playground)
+                                1 -> UpcomingTabContent()
+                                2 -> ReviewsTabContent()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

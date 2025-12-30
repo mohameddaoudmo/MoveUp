@@ -28,6 +28,8 @@ class UserPreferencesManager(private val context: Context) {
         val LAST_NAME = stringPreferencesKey("last_name")
         val NICK_NAME = stringPreferencesKey("nick_name")
         val PHONE_NUMBER = stringPreferencesKey("phone_number")
+        val NATIONALITY = stringPreferencesKey("nationality")
+        val COUNTRY_CODE = stringPreferencesKey("country_code")
         val SKILL_LEVEL = floatPreferencesKey("skill_level")
         val EMAIL = stringPreferencesKey("email")
         val DATE_OF_BIRTH = stringPreferencesKey("dob")
@@ -64,17 +66,22 @@ class UserPreferencesManager(private val context: Context) {
     // --- SAVE METHODS ---
     
     // Save SignUp Data (Step 1)
+    // Save SignUp Data (Step 1)
     suspend fun saveSignUpStep1(
         firstName: String,
         lastName: String,
         nickName: String,
-        phoneNumber: String
+        phoneNumber: String,
+        nationality: String,
+        countryCode: String
     ) {
         context.dataStore.edit { preferences ->
             preferences[SignUpKeys.FIRST_NAME] = firstName
             preferences[SignUpKeys.LAST_NAME] = lastName
             preferences[SignUpKeys.NICK_NAME] = nickName
             preferences[SignUpKeys.PHONE_NUMBER] = phoneNumber
+            preferences[SignUpKeys.NATIONALITY] = nationality
+            preferences[SignUpKeys.COUNTRY_CODE] = countryCode
         }
     }
     
@@ -147,6 +154,8 @@ class UserPreferencesManager(private val context: Context) {
     val lastName: Flow<String> = context.dataStore.data.map { it[SignUpKeys.LAST_NAME] ?: "" }
     val nickName: Flow<String> = context.dataStore.data.map { it[SignUpKeys.NICK_NAME] ?: "" }
     val phoneNumber: Flow<String> = context.dataStore.data.map { it[SignUpKeys.PHONE_NUMBER] ?: "" }
+    val nationality: Flow<String> = context.dataStore.data.map { it[SignUpKeys.NATIONALITY] ?: "" }
+    val countryCode: Flow<String> = context.dataStore.data.map { it[SignUpKeys.COUNTRY_CODE] ?: "" }
     val skillLevel: Flow<Float> = context.dataStore.data.map { it[SignUpKeys.SKILL_LEVEL] ?: 1f }
     val email: Flow<String> = context.dataStore.data.map { it[SignUpKeys.EMAIL] ?: "" }
     val dateOfBirth: Flow<String> = context.dataStore.data.map { it[SignUpKeys.DATE_OF_BIRTH] ?: "" }
@@ -175,6 +184,8 @@ class UserPreferencesManager(private val context: Context) {
             preferences.remove(SignUpKeys.LAST_NAME)
             preferences.remove(SignUpKeys.NICK_NAME)
             preferences.remove(SignUpKeys.PHONE_NUMBER)
+            preferences.remove(SignUpKeys.NATIONALITY)
+            preferences.remove(SignUpKeys.COUNTRY_CODE)
             preferences.remove(SignUpKeys.SKILL_LEVEL)
             preferences.remove(SignUpKeys.EMAIL)
             preferences.remove(SignUpKeys.DATE_OF_BIRTH)

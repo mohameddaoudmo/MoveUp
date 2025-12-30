@@ -271,7 +271,7 @@ fun OnboardingScreen(
                         if (pagerState.currentPage < pages.size - 1) {
                             pagerState.animateScrollToPage(pagerState.currentPage + 1)
                         } else {
-//                            onNavigateToHome()
+                            onNavigateToHome()
                         }
                     }
                 },

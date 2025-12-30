@@ -51,6 +51,10 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.moveup.R
 import com.example.moveup.domain.model.Match
+import com.example.moveup.presentation.common.FullScreenImageViewer
+import com.example.moveup.presentation.common.MediaGallerySection
+import com.example.moveup.presentation.common.LocalNavAnimatedVisibilityScope
+import com.example.moveup.presentation.common.LocalSharedTransitionScope
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -86,7 +90,7 @@ fun MatchDetailsScreen(
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
+            TopAppBar(
                 title = { Text("Match Details",      color = Color.Black ,          style = MaterialTheme.typography.headlineSmall,
                 ) },
                 navigationIcon = {
@@ -102,7 +106,7 @@ fun MatchDetailsScreen(
                         Icon(Icons.Default.Share,  tint = Color.Black,contentDescription = "Share")
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.White
                 )
             )
@@ -231,7 +235,7 @@ fun MatchDetailsContent(
         // 1. Image/Media Gallery Section
         MediaGallerySection(
             media = selectedMedia,
-            gameId = gameId,
+            itemId = gameId,
             allMedia = playgroundMedia,
             onMediaClick = {
                 // Open appropriate viewer based on media type
@@ -356,96 +360,7 @@ fun MatchDetailsContent(
 
 // --- Sub-Components ---
 
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun MediaGallerySection(
-    media: com.example.moveup.domain.model.Media?,
-    gameId: String,
-    allMedia: List<com.example.moveup.domain.model.Media> = emptyList(),
-    onMediaClick: () -> Unit = {},
-    onThumbnailClick: (Int, com.example.moveup.domain.model.Media) -> Unit = { _, _ -> }
-) {
-    
-    Column {
-        // Main Media Display
-        Box(modifier = Modifier
-            .fillMaxWidth()
-            .height(280.dp) // Increased height for better video controls visibility
-            .padding(16.dp)) {
-                
-            val sharedTransitionScope = com.example.moveup.presentation.home.LocalSharedTransitionScope.current
-            val animatedVisibilityScope = com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope.current
 
-            if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-                with(sharedTransitionScope) {
-                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .sharedElement(
-                                rememberSharedContentState(key = "game_image_$gameId"),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                boundsTransform = { _, _ ->
-                                    androidx.compose.animation.core.tween(300)
-                                }
-                            )
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color.Black) // Changed to Black for better video viewing experience
-                            // Removed .clickable to allow video controls to work
-                    ) {
-                        com.example.moveup.presentation.common.MediaDisplay(
-                            media = media,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                            onImageClick = { if (media?.type == "image") onMediaClick() }
-                        )
-                    }
-                }
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.Transparent,
-                    modifier = Modifier.fillMaxSize()
-                    // Removed .clickable to allow video controls to work
-                ) {
-                    com.example.moveup.presentation.common.MediaDisplay(
-                        media = media,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                        onImageClick = { if (media?.type == "image") onMediaClick() }
-                    )
-                }
-            }
-        }
-
-        // Thumbnails Row for all media
-        if (allMedia.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                allMedia.forEachIndexed { index, mediaItem ->
-                    Box(
-                        modifier = Modifier
-                            .size(80.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.LightGray)
-                            .clickable { onThumbnailClick(index, mediaItem) }
-                    ) {
-                        // Show thumbnail preview, not full video player
-                        com.example.moveup.presentation.common.MediaThumbnail(
-                            media = mediaItem,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
 // Keep old ImageGallerySection for backward compatibility
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -465,8 +380,8 @@ fun ImageGallerySection(
             .height(220.dp)
             .padding(16.dp)) {
                 
-            val sharedTransitionScope = com.example.moveup.presentation.home.LocalSharedTransitionScope.current
-            val animatedVisibilityScope = com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope.current
+            val sharedTransitionScope = LocalSharedTransitionScope.current
+            val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
 
             if (sharedTransitionScope != null && animatedVisibilityScope != null) {
                 with(sharedTransitionScope) {
@@ -881,169 +796,6 @@ fun BottomJoinBar(price: String, onJoinClick: () -> Unit) {
 fun PreviewMatchDetails() {
     MatchDetailsScreen(gameId = "1")
 }
-@Composable
-fun FullScreenImageViewer(
-    images: List<String>,
-    initialIndex: Int = 0,
-    onDismiss: () -> Unit
-) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnBackPress = true
-        )
-    ) {
-        // Pager state for swipeable images
-        val pagerState = rememberPagerState(
-            initialPage = initialIndex,
-            pageCount = { images.size }
-        )
-        
-        // Coroutine scope for animations
-        val scope = rememberCoroutineScope()
-        
-        // Track zoom/pan per page
-        val scaleStates = remember { mutableStateMapOf<Int, Float>() }
-        val offsetStates = remember { mutableStateMapOf<Int, androidx.compose.ui.geometry.Offset>() }
-        
-        // Get current page states
-        val currentPage = pagerState.currentPage
-        val scale = scaleStates[currentPage] ?: 1f
-        val offset = offsetStates[currentPage] ?: androidx.compose.ui.geometry.Offset.Zero
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-        ) {
-            // HorizontalPager for swipeable images
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .align(Alignment.Center),
-                userScrollEnabled = scale <= 1f // Disable swipe when zoomed
-            ) { page ->
-                val pageScale = scaleStates[page] ?: 1f
-                val pageOffset = offsetStates[page] ?: androidx.compose.ui.geometry.Offset.Zero
-                
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(images.getOrNull(page) ?: "")
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .pointerInput(page) {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                val newScale = maxOf(1f, minOf(pageScale * zoom, 5f))
-                                scaleStates[page] = newScale
-                                
-                                val maxX = (size.width * (newScale - 1)) / 2
-                                val maxY = (size.height * (newScale - 1)) / 2
-                                val newOffset = pageOffset + pan
-                                offsetStates[page] = androidx.compose.ui.geometry.Offset(
-                                    x = newOffset.x.coerceIn(-maxX, maxX),
-                                    y = newOffset.y.coerceIn(-maxY, maxY)
-                                )
-                            }
-                        }
-                        .graphicsLayer(
-                            scaleX = pageScale,
-                            scaleY = pageScale,
-                            translationX = pageOffset.x,
-                            translationY = pageOffset.y
-                        ),
-                    contentScale = ContentScale.Fit
-                )
-            }
-            
-            // Close Button
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp)
-                    .statusBarsPadding()
-                    .zIndex(1f)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Close",
-                    tint = Color.White
-                )
-            }
-            
-            // Thumbnail Slider at Bottom
-            if (images.size > 1) {
-                val thumbnailScrollState = rememberScrollState()
-                
-                // Get screen width for centering
-                val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-                val density = androidx.compose.ui.platform.LocalDensity.current
-                
-                // Auto-scroll thumbnail to center on current page
-                LaunchedEffect(currentPage) {
-                    val screenWidth = with(density) { configuration.screenWidthDp.dp.toPx() }
-                    val thumbnailWidth = with(density) { (60.dp + 12.dp).toPx() } // thumbnail size + spacing
-                    val targetScroll = (currentPage * thumbnailWidth - screenWidth / 2 + thumbnailWidth / 2).toInt()
-                    thumbnailScrollState.animateScrollTo(targetScroll.coerceAtLeast(0))
-                }
-                
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .horizontalScroll(thumbnailScrollState)
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 24.dp)
-                        .navigationBarsPadding(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    images.forEachIndexed { index, imageUrl ->
-                        val isSelected = index == currentPage
-                        val validUrl = if (imageUrl == "http://move-up.gostcode.com/public/placeholders/user.png") null else imageUrl
-                        
-                        Box(
-                            modifier = Modifier
-                                .size(60.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .border(
-                                    width = if (isSelected) 3.dp else 0.dp,
-                                    color = if (isSelected) PrimaryBlue else Color.Transparent,
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                                .background(Color.DarkGray)
-                                .clickable {
-                                    // Reset zoom when clicking thumbnail
-                                    scaleStates[index] = 1f
-                                    offsetStates[index] = androidx.compose.ui.geometry.Offset.Zero
-                                    scope.launch {
-                                        pagerState.animateScrollToPage(index)
-                                    }
-                                }
-                        ) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(LocalContext.current)
-                                    .data(validUrl)
-                                    .crossfade(true)
-                                    .placeholder(R.drawable.playgroundplaceholder)
-                                    .error(R.drawable.noaviableplayground)
-                                    .build(),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 fun shareMatch(context: Context, matchId: String) {
     // Android Intent URI with Fallback to Play Store
     val deepLink = "intent://match/$matchId#Intent;scheme=moveup;package=com.example.moveup;S.browser_fallback_url=https://play.google.com/store/apps/details?id=com.example.moveup;end"

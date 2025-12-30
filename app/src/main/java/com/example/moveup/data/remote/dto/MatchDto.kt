@@ -309,7 +309,17 @@ fun PlaygroundDto.toDomain(): Playground {
         image = imageUrls.firstOrNull() ?: "",
         images = imageUrls,
         media = mediaList,
-        slots = slots ?: listOf()
+        slots = slots ?: listOf(),
+        disabilityParking = disabilityParking ?: false,
+        disabilityActivityAreas = disabilityActivityAreas ?: false,
+        disabilitySocialAreas = disabilitySocialAreas ?: false,
+        disabilitySpectatorAreas = disabilitySpectatorAreas ?: false,
+        disabilityChangingFacilities = disabilityChangingFacilities ?: false,
+        disabilityToilets = disabilityToilets ?: false,
+        disabilityFindingAndReachingTheEntrance = disabilityFindingAndReachingTheEntrance ?: false,
+        disabilityReceptionArea = disabilityReceptionArea ?: false,
+        disabilityDoorways = disabilityDoorways ?: false,
+        disabilityEmergencyExits = disabilityEmergencyExits ?: false
     )
 }
 

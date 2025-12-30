@@ -31,11 +31,11 @@ import androidx.compose.ui.unit.sp
 import com.example.moveup.R
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope
-import com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope
-import com.example.moveup.presentation.home.LocalSharedTransitionScope
+
 import coil.compose.rememberAsyncImagePainter
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.moveup.presentation.common.LocalNavAnimatedVisibilityScope
+import com.example.moveup.presentation.common.LocalSharedTransitionScope
 
 // --- Custom Colors based on the image ---
 val BgGray = Color(0xFFF6F6F6)
@@ -190,7 +190,7 @@ fun SettingsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsTopBar(onBackClick: () -> Unit) {
-    CenterAlignedTopAppBar(
+    TopAppBar(
         title = {
             Text(
                 "Settings",
@@ -206,7 +206,7 @@ fun SettingsTopBar(onBackClick: () -> Unit) {
                 )
             }
         },
-        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+        colors = TopAppBarDefaults.topAppBarColors(
             containerColor = BgGray
         )
     )

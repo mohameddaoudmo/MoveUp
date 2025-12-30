@@ -1,0 +1,292 @@
+package com.example.moveup.presentation.common
+
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.example.moveup.R
+import com.example.moveup.domain.model.Media
+import kotlinx.coroutines.launch
+
+@Composable
+fun FullScreenImageViewer(
+    images: List<String>,
+    initialIndex: Int = 0,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true
+        )
+    ) {
+        // Pager state for swipeable images
+        val pagerState = rememberPagerState(
+            initialPage = initialIndex,
+            pageCount = { images.size }
+        )
+        
+        // Coroutine scope for animations
+        val scope = rememberCoroutineScope()
+        
+        // Track zoom/pan per page
+        val scaleStates = remember { mutableStateMapOf<Int, Float>() }
+        val offsetStates = remember { mutableStateMapOf<Int, androidx.compose.ui.geometry.Offset>() }
+        
+        // Get current page states
+        val currentPage = pagerState.currentPage
+        val scale = scaleStates[currentPage] ?: 1f
+        val offset = offsetStates[currentPage] ?: androidx.compose.ui.geometry.Offset.Zero
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+        ) {
+            // HorizontalPager for swipeable images
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .align(Alignment.Center),
+                userScrollEnabled = scale <= 1f // Disable swipe when zoomed
+            ) { page ->
+                val pageScale = scaleStates[page] ?: 1f
+                val pageOffset = offsetStates[page] ?: androidx.compose.ui.geometry.Offset.Zero
+                
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(images.getOrNull(page) ?: "")
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(page) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                val newScale = maxOf(1f, minOf(pageScale * zoom, 5f))
+                                scaleStates[page] = newScale
+                                
+                                val maxX = (size.width * (newScale - 1)) / 2
+                                val maxY = (size.height * (newScale - 1)) / 2
+                                val newOffset = pageOffset + pan
+                                offsetStates[page] = androidx.compose.ui.geometry.Offset(
+                                    x = newOffset.x.coerceIn(-maxX, maxX),
+                                    y = newOffset.y.coerceIn(-maxY, maxY)
+                                )
+                            }
+                        }
+                        .graphicsLayer(
+                            scaleX = pageScale,
+                            scaleY = pageScale,
+                            translationX = pageOffset.x,
+                            translationY = pageOffset.y
+                        ),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            
+            // Close Button
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+                    .statusBarsPadding()
+                    .zIndex(1f)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Close",
+                    tint = Color.White
+                )
+            }
+            
+            // Thumbnail Slider at Bottom
+            if (images.size > 1) {
+                val thumbnailScrollState = rememberScrollState()
+                
+                // Get screen width for centering
+                val configuration = LocalConfiguration.current
+                val density = LocalDensity.current
+                
+                // Auto-scroll thumbnail to center on current page
+                LaunchedEffect(currentPage) {
+                    val screenWidth = with(density) { configuration.screenWidthDp.dp.toPx() }
+                    val thumbnailWidth = with(density) { (60.dp + 12.dp).toPx() } // thumbnail size + spacing
+                    val targetScroll = (currentPage * thumbnailWidth - screenWidth / 2 + thumbnailWidth / 2).toInt()
+                    thumbnailScrollState.animateScrollTo(targetScroll.coerceAtLeast(0))
+                }
+                
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .horizontalScroll(thumbnailScrollState)
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 24.dp)
+                        .navigationBarsPadding(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    images.forEachIndexed { index, imageUrl ->
+                        val isSelected = index == currentPage
+                        val validUrl = if (imageUrl == "http://move-up.gostcode.com/public/placeholders/user.png") null else imageUrl
+                        
+                        Box(
+                            modifier = Modifier
+                                .size(60.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(
+                                    width = if (isSelected) 3.dp else 0.dp,
+                                    color = if (isSelected) Color(0xFF007AFF) else Color.Transparent,
+                                    shape = RoundedCornerShape(8.dp)
+                                )
+                                .background(Color.DarkGray)
+                                .clickable {
+                                    // Reset zoom when clicking thumbnail
+                                    scaleStates[index] = 1f
+                                    offsetStates[index] = androidx.compose.ui.geometry.Offset.Zero
+                                    scope.launch {
+                                        pagerState.animateScrollToPage(index)
+                                    }
+                                }
+                        ) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(validUrl)
+                                    .crossfade(true)
+                                    .placeholder(R.drawable.playgroundplaceholder)
+                                    .error(R.drawable.noaviableplayground)
+                                    .build(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun MediaGallerySection(
+    media: Media?,
+    itemId: String,
+    allMedia: List<Media> = emptyList(),
+    onMediaClick: () -> Unit = {},
+    onThumbnailClick: (Int, Media) -> Unit = { _, _ -> }
+) {
+    
+    Column {
+        // Main Media Display
+        Box(modifier = Modifier
+            .fillMaxWidth()
+            .height(280.dp) // Increased height for better video controls visibility
+            .padding(16.dp)) {
+                
+            val sharedTransitionScope = LocalSharedTransitionScope.current
+            val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
+
+            if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+                with(sharedTransitionScope) {
+                     Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .sharedElement(
+                                rememberSharedContentState(key = "game_image_$itemId"),
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                boundsTransform = { _, _ ->
+                                    androidx.compose.animation.core.tween(300)
+                                }
+                            )
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.Black) // Changed to Black for better video viewing experience
+                            // Removed .clickable to allow video controls to work
+                    ) {
+                        MediaDisplay(
+                            media = media,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            onImageClick = { if (media?.type == "image") onMediaClick() }
+                        )
+                    }
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.Transparent,
+                    modifier = Modifier.fillMaxSize()
+                    // Removed .clickable to allow video controls to work
+                ) {
+                    MediaDisplay(
+                        media = media,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        onImageClick = { if (media?.type == "image") onMediaClick() }
+                    )
+                }
+            }
+        }
+
+        // Thumbnails Row for all media
+        if (allMedia.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                allMedia.forEachIndexed { index, mediaItem ->
+                    Box(
+                        modifier = Modifier
+                            .size(80.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.LightGray)
+                            .clickable { onThumbnailClick(index, mediaItem) }
+                    ) {
+                        // Show thumbnail preview, not full video player
+                        MediaThumbnail(
+                            media = mediaItem,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

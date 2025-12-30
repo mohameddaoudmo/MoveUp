@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.airbnb.lottie.compose.*
+import androidx.compose.material.icons.filled.Close
 import com.example.moveup.R
 
 // Define the specific Blue color from the image
@@ -43,78 +45,98 @@ fun LoginDialog(
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
-            Column(
+            Box(
                 modifier = Modifier
-                    .padding(24.dp)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                    .fillMaxWidth()
+                    .padding(12.dp) // Outer padding for the close button
             ) {
-                // 1. Title
-                Text(
-                    text = "Please Login to Continue",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1F2937), // Dark grey/black
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // 2. Lottie Animation
-                val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.footballplayer))
-                val progress by animateLottieCompositionAsState(
-                    composition = composition,
-                    iterations = LottieConstants.IterateForever
-                )
-
-                LottieAnimation(
-                    composition = composition,
-                    progress = { progress },
-                    modifier = Modifier.size(180.dp) // Adjust size as needed
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // 3. Login Button (Filled)
-                Button(
-                    onClick = onLoginClick,
+                // Close Button (Top Right)
+                IconButton(
+                    onClick = onDismiss,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = BrandBlue,
-                        contentColor = Color.White
-                    ),
-                    shape = RoundedCornerShape(12.dp) // Slightly less rounded than card
+                        .align(Alignment.TopEnd)
+                        .size(24.dp)
                 ) {
-                    Text(
-                        text = "Login",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Close",
+                        tint = Color.Gray
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // 4. Sign Up Button (Outlined)
-                OutlinedButton(
-                    onClick = onSignUpClick,
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    border = BorderStroke(2.dp, BrandBlue),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = BrandBlue,
-                        containerColor = Color.Transparent
-                    ),
-                    shape = RoundedCornerShape(12.dp)
+                        .padding(top = 24.dp, start = 24.dp, end = 24.dp, bottom = 24.dp) // Content padding
+                        .fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
+                    // 1. Title
                     Text(
-                        text = "Sign up",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold
+                        text = "Please Login to Continue",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1F2937), // Dark grey/black
+                        textAlign = TextAlign.Center
                     )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // 2. Lottie Animation
+                    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.lottie_continue_to_login))
+                    val progress by animateLottieCompositionAsState(
+                        composition = composition,
+                        iterations = LottieConstants.IterateForever
+                    )
+
+                    LottieAnimation(
+                        composition = composition,
+                        progress = { progress },
+                        modifier = Modifier.size(180.dp) // Adjust size as needed
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // 3. Login Button (Filled)
+                    Button(
+                        onClick = onLoginClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = BrandBlue,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(12.dp) // Slightly less rounded than card
+                    ) {
+                        Text(
+                            text = "Login",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // 4. Sign Up Button (Outlined)
+                    OutlinedButton(
+                        onClick = onSignUpClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        border = BorderStroke(2.dp, BrandBlue),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = BrandBlue,
+                            containerColor = Color.Transparent
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = "Sign up",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }

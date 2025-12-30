@@ -70,10 +70,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moveup.R
-import com.example.moveup.presentation.home.LocalNavAnimatedVisibilityScope
-import com.example.moveup.presentation.home.LocalSharedTransitionScope
+
 import coil.compose.rememberAsyncImagePainter
 import coil.compose.AsyncImage
+import com.example.moveup.presentation.common.LocalNavAnimatedVisibilityScope
+import com.example.moveup.presentation.common.LocalSharedTransitionScope
 
 // --- Custom Colors ---
 val BrandBlue = Color(0xFF007AFF)
