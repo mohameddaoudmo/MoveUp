@@ -12,14 +12,40 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun DashboardBottomNavigation() {
     NavigationBar(containerColor = Color.White) {
-        NavigationBarItem(icon = { Icon(Icons.Default.Home, null) }, label = { Text("Home") }, selected = true, onClick = {})
-        NavigationBarItem(icon = { Icon(Icons.Default.Search, null) }, label = { Text("Search") }, selected = false, onClick = {})
-        NavigationBarItem(icon = { Icon(Icons.Default.SportsSoccer, null) }, label = { Text("Playgrounds") }, selected = false, onClick = {})
-        NavigationBarItem(icon = { Icon(Icons.Default.AccountBalanceWallet, null) }, label = { Text("Wallet") }, selected = false, onClick = {})
-        NavigationBarItem(icon = { Icon(Icons.Default.Person, null) }, label = { Text("Profile") }, selected = false, onClick = {})
+        NavigationBarItem(
+            icon = { Icon(Icons.Default.Home, null) },
+            label = { Text("Home", fontSize = 10.sp) },
+            selected = true,
+            onClick = {}
+        )
+        NavigationBarItem(
+            icon = { Icon(Icons.Default.Search, null) },
+            label = { Text("Search", fontSize = 10.sp) },
+            selected = false,
+            onClick = {}
+        )
+        NavigationBarItem(
+            icon = { Icon(Icons.Default.SportsSoccer, null) },
+            label = { Text("Playgrounds", fontSize = 10.sp) },
+            selected = false,
+            onClick = {}
+        )
+        NavigationBarItem(
+            icon = { Icon(Icons.Default.AccountBalanceWallet, null) },
+            label = { Text("Wallet", fontSize = 10.sp) },
+            selected = false,
+            onClick = {}
+        )
+        NavigationBarItem(
+            icon = { Icon(Icons.Default.Person, null) },
+            label = { Text("Profile", fontSize = 10.sp) },
+            selected = false,
+            onClick = {}
+        )
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -70,7 +71,8 @@ fun OnboardingScreen(
         OnboardingPage(
             title = "Welcome To\nMove Up",
             description = "Get Closer To Football, Community, And Fun.",
-            imageRes = R.drawable.onborading311,
+            imageRes = R.drawable.fourxfristonborading,
+
             backgroundColor = whiteColor,
             waveColor = blueColor,
             titleColor = Color.Black,
@@ -89,7 +91,7 @@ fun OnboardingScreen(
         OnboardingPage(
             title = "Level Up Your\nFootball Skills",
             description = "Meet New Players And Rise To The Next Level.",
-            imageRes = R.drawable.fourxfristonborading,
+            imageRes = R.drawable.onborading311,
             backgroundColor = yellowColor,
             waveColor = whiteColor,
             titleColor = whiteColor,
@@ -253,7 +255,7 @@ fun OnboardingScreen(
         }
 
         // 6. NEXT BUTTON (Inside the Elastic Bulge)
-        val buttonBgColor = if (pagerState.currentPage == 2) blueColor else whiteColor
+        val buttonBgColor = if (pagerState.currentPage == 2) Color.Black else whiteColor
         val iconColor = if (pagerState.currentPage == 2) whiteColor else blueColor
 
         Box(
@@ -262,7 +264,8 @@ fun OnboardingScreen(
                 .padding(end = 24.dp, bottom = 150.dp - 32.dp) // Aligns with buttonY in Canvas (150dp - half button size)
                 .size(64.dp)
                 .clip(CircleShape)
-                .background(buttonBgColor)
+                .background(Color.Transparent)
+                .border(1.dp,buttonBgColor ,CircleShape)
                 .clickable {
                     scope.launch {
                         if (pagerState.currentPage < pages.size - 1) {
@@ -277,7 +280,7 @@ fun OnboardingScreen(
             Icon(
                 imageVector = Icons.Default.KeyboardArrowRight,
                 contentDescription = "Next",
-                tint = iconColor,
+                tint = buttonBgColor,
                 modifier = Modifier.size(32.dp)
             )
         }
