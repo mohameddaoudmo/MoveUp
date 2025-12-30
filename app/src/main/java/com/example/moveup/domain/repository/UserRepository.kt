@@ -16,5 +16,5 @@ interface UserRepository {
     suspend fun getLocations(): Flow<Resource<com.example.moveup.data.remote.dto.LocationsResponseDto>>
     suspend fun getProfile(token: String): Flow<Resource<com.example.moveup.data.remote.dto.ProfileResponseDto>>
     suspend fun login(email: String, password: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>
-    suspend fun validateRequest(request: com.example.moveup.data.remote.dto.ValidateRequestDto): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>
+    suspend fun validateRequest(request: com.example.moveup.data.remote.dto.ValidateRequestDto): Flow<Resource<com.example.moveup.data.remote.dto.ValidateResponseDto>>
 }

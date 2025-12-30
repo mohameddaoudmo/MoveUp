@@ -206,7 +206,7 @@ class UserRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun validateRequest(request: com.example.moveup.data.remote.dto.ValidateRequestDto): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>> = flow {
+    override suspend fun validateRequest(request: com.example.moveup.data.remote.dto.ValidateRequestDto): Flow<Resource<com.example.moveup.data.remote.dto.ValidateResponseDto>> = flow {
         emit(Resource.Loading())
         try {
             val response = api.validateRequest(request)
@@ -214,7 +214,7 @@ class UserRepositoryImpl @Inject constructor(
         } catch (e: HttpException) {
             val errorBody = e.response()?.errorBody()?.string()
             val errorData = try {
-                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.ValidateResponseDto::class.java)
             } catch (ex: Exception) {
                 null
             }

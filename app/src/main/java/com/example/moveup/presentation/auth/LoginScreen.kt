@@ -62,14 +62,17 @@ fun LoginScreen(
             is Resource.Success -> {
                 // Determine message to show
                 val message = state.data?.message ?: "Login Successful"
-                // Only show snackbar if we also navigate or just show validation success?
-                // User requirement: "show in Login any error message in snackBar". 
-                // Toast for success is fine, or update to snackbar too? 
-                // "save token and show in Login any error message in snackBar" -> specific for error.
-                // Keeping Success as Toast for now as user specifically mentioned error message in snackBar.
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                
+                // Extract role from API response
+                val userDto = state.data?.data?.user
+                val apiRole = userDto?.role?.name?.uppercase() ?: "PLAYER" // Default to player
+                
+                // Save role for future sessions
+                viewModel.saveRole(apiRole)
+                
                 viewModel.resetLoginState()
-                onSignIn(selectedRole)
+                onSignIn(apiRole)
             }
             is Resource.Error -> {
                 val message = state.message ?: "Login Failed"
@@ -313,8 +316,9 @@ fun LoginScreen(
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() }
                     ) { 
-                        viewModel.saveRole("PLAYER")
-                        onNavigateAsGuest("PLAYER")
+                        val roleToUse = selectedRole ?: "PLAYER"
+                        viewModel.saveRole(roleToUse)
+                        onNavigateAsGuest(roleToUse)
                     }
                     .padding(bottom = 16.dp)
             )

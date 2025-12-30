@@ -8,14 +8,16 @@ import com.example.moveup.domain.model.User
 data class UserEntity(
     @PrimaryKey val id: Int,
     val name: String,
-    val email: String
+    val email: String,
+    val role: String
 )
 
 fun UserEntity.toDomain(): User {
     return User(
         id = id,
         name = name,
-        email = email
+        email = email,
+        role = role
     )
 }
 
@@ -23,6 +25,7 @@ fun User.toEntity(): UserEntity {
     return UserEntity(
         id = id,
         name = name,
-        email = email
+        email = email,
+        role = role
     )
 }

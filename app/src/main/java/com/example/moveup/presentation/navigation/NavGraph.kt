@@ -100,9 +100,9 @@ fun NavGraph(
                 onSignIn = { role ->
                     // Navigate based on saved role
                     val destination = when (role) {
-                        "PLAYER" -> Screen.PlayerHome.route
-                        "MANAGER" -> Screen.Home.route // Or create ManagerHomeScreen later
-                        else -> Screen.Home.route // Default to Home if no role saved
+                        "PLAYER" -> Screen.PlayerHome.createRoute(false)
+                        "MANAGER" -> Screen.Home.createRoute(false) // Or create ManagerHomeScreen later
+                        else -> Screen.Home.createRoute(false) // Default to Playground Master Dashboard
                     }
                     navController.navigate(destination) {
                         popUpTo(Screen.Login.route) { inclusive = true }
@@ -236,11 +236,7 @@ fun NavGraph(
         }
 
         composable(route = Screen.Home.route) {
-            HomeScreen(
-                onNavigateToUsers = {
-                    navController.navigate(Screen.Users.route)
-                }
-            )
+            com.example.moveup.presentation.playground_dashboard.PlaygroundDashboardScreen()
         }
 
         composable(route = Screen.Users.route) {

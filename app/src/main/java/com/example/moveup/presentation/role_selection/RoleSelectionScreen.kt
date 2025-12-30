@@ -49,10 +49,7 @@ fun RoleSelectionScreen(
             GetStartedButton(
                 isEnabled = selectedRole != null,
                 onClick = {
-                    selectedRole?.let { role ->
-                        // The role is already saved in ViewModel when selected
-                        onNavigateToHome(role.name)
-                    }
+                    viewModel.saveRoleAndNavigate(onNavigateToHome)
                 }
             )
         }

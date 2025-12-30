@@ -33,9 +33,18 @@ class RoleSelectionViewModel @Inject constructor(
 
     fun selectRole(role: UserRole) {
         _selectedRole.value = role
-        // Save to DataStore
+        // We still save eagerly, but we will also ensure save on navigation
         viewModelScope.launch {
             userPreferencesManager.saveSelectedRole(role.name)
+        }
+    }
+
+    fun saveRoleAndNavigate(onNavigate: (String) -> Unit) {
+        val role = _selectedRole.value ?: return
+        viewModelScope.launch {
+            // Force save again and wait for it to complete
+            userPreferencesManager.saveSelectedRole(role.name)
+            onNavigate(role.name)
         }
     }
 }

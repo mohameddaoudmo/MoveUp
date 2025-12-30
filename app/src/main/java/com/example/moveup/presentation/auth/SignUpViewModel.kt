@@ -37,8 +37,8 @@ class SignUpViewModel @Inject constructor(
     private val _signUpState = MutableStateFlow<Resource<AuthResponseDto>?>(null)
     val signUpState: StateFlow<Resource<AuthResponseDto>?> = _signUpState.asStateFlow()
 
-    private val _validationState = MutableStateFlow<Resource<AuthResponseDto>?>(null)
-    val validationState: StateFlow<Resource<AuthResponseDto>?> = _validationState.asStateFlow()
+    private val _validationState = MutableStateFlow<Resource<com.example.moveup.data.remote.dto.ValidateResponseDto>?>(null)
+    val validationState: StateFlow<Resource<com.example.moveup.data.remote.dto.ValidateResponseDto>?> = _validationState.asStateFlow()
     
     // Role
     private val _selectedRole = MutableStateFlow<String?>(null)
@@ -449,7 +449,9 @@ class SignUpViewModel @Inject constructor(
                 }
             } else {
                 // If no validation required for this step, just emit success to allow continuation
-                _validationState.value = Resource.Success(AuthResponseDto(200, "Local Validation Success"))
+                _validationState.value = Resource.Success(
+                    com.example.moveup.data.remote.dto.ValidateResponseDto(200, "Local Validation Success", true)
+                )
             }
         }
     }

@@ -208,28 +208,8 @@ fun SignUpScreen(
                 viewModel.resetValidationState()
             }
             is Resource.Error -> {
-                val errors = state.data?.error
-                val topLevelMessage = state.data?.message ?: state.message ?: "Validation Error"
-
-                if (!errors.isNullOrEmpty()) {
-                    val firstError = errors.entries.first()
-                    val fieldName = firstError.key
-                    val rawValue = firstError.value
-                    val errorMsg = when (rawValue) {
-                        is List<*> -> rawValue.firstOrNull()?.toString() ?: "Unknown error"
-                        else -> rawValue.toString()
-                    }
-                    
-                    errorFieldName = fieldName
-                    errorMessage = errorMsg
-                    errorStep = currentStep
-                    showErrorDialog = true
-                } else {
-                    errorFieldName = "General"
-                    errorMessage = topLevelMessage
-                    errorStep = currentStep
-                    showErrorDialog = true
-                }
+                // Errors are handled by ViewModel setting StateFlows which UI observes inline.
+                // We just reset state so it doesn't re-trigger if we navigate back and forth.
                 viewModel.resetValidationState()
             }
             else -> {}
@@ -316,16 +296,6 @@ fun SignUpScreen(
                 // Alternatively, if the API is faster, this block disappears immediately.
             }
         )
-    } else if (validationState is Resource.Loading) {
-         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.3f))
-                .clickable(enabled = false) {},
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator(color = primaryBlue)
-        }
     } else {
         Scaffold(
             modifier = Modifier.background(backgroundColor).systemBarsPadding(),
@@ -363,7 +333,7 @@ fun SignUpScreen(
                              viewModel.signUp()
                         }
                     },
-                    enabled = isNextEnabled,
+                    enabled = isNextEnabled && validationState !is Resource.Loading,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = primaryBlue,
@@ -374,11 +344,19 @@ fun SignUpScreen(
                         .padding(24.dp)
                         .height(56.dp)
                 ) {
-                    Text(
-                        text = buttonText,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White
-                    )
+                    if (validationState is Resource.Loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            text = buttonText,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White
+                        )
+                    }
                 }
     
             }
