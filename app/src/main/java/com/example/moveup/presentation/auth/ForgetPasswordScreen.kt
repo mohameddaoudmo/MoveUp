@@ -144,49 +144,75 @@ fun CustomLabeledTextField(
 @Composable
 fun ForgetPasswordScreen(
     onBackClick: () -> Unit = {},
-    onResetPasswordClick: (String) -> Unit = {}
+    onResetPasswordClick: (String) -> Unit = {},
+    viewModel: ForgetPasswordViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
-    var email by remember { mutableStateOf("") }
+    val state by viewModel.state
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    androidx.compose.runtime.LaunchedEffect(key1 = state.successMessage) {
+        state.successMessage?.let { message ->
+            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+            onResetPasswordClick(state.email)
+            viewModel.onEvent(ForgetPasswordEvent.SuccessDismissed)
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(key1 = state.error) {
+        state.error?.let { error ->
+            android.widget.Toast.makeText(context, error, android.widget.Toast.LENGTH_LONG).show()
+            viewModel.onEvent(ForgetPasswordEvent.ErrorDismissed)
+        }
+    }
 
     Scaffold(
         containerColor = BgColor,
         topBar = { CustomTopBar(onBack = onBackClick) }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .padding(horizontal = 24.dp)
-                .fillMaxSize()
-        ) {
-            Text(
-                text = "Forget Password",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextBlack
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Please enter your email to reset the password",
-                fontSize = 16.sp,
-                color = TextGrey
-            )
-            Spacer(modifier = Modifier.height(32.dp))
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .padding(padding)
+                    .padding(horizontal = 24.dp)
+                    .fillMaxSize()
+            ) {
+                Text(
+                    text = "Forget Password",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextBlack
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Please enter your email to reset the password",
+                    fontSize = 16.sp,
+                    color = TextGrey
+                )
+                Spacer(modifier = Modifier.height(32.dp))
 
-            CustomLabeledTextField(
-                label = "E-mail Address",
-                value = email,
-                onValueChange = { email = it },
-                placeholder = "Enter your email address"
-            )
+                CustomLabeledTextField(
+                    label = "E-mail Address",
+                    value = state.email,
+                    onValueChange = { viewModel.onEvent(ForgetPasswordEvent.EnteredEmail(it)) },
+                    placeholder = "Enter your email address"
+                )
 
-            Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.weight(1f))
 
-            PrimaryButton(
-                text = "Reset Password",
-                enabled = email.isNotEmpty(),
-                onClick = { onResetPasswordClick(email) }
-            )
-            Spacer(modifier = Modifier.height(24.dp))
+                PrimaryButton(
+                    text = "Reset Password",
+                    enabled = state.email.isNotEmpty() && !state.isLoading,
+                    onClick = { viewModel.onEvent(ForgetPasswordEvent.Submit) }
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+
+            if (state.isLoading) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = BluePrimary
+                )
+            }
         }
     }
 }
@@ -307,58 +333,83 @@ fun VerifyCodeScreen(
 @Composable
 fun NewPasswordScreen(
     onBackClick: () -> Unit = {},
-    onUpdatePasswordClick: (String, String) -> Unit = { _, _ -> }
+    onUpdatePasswordClick: () -> Unit = {}, // Kept for compatibility if needed, but logic moved to VM
+    onNavigateToSuccess: () -> Unit = {},
+    viewModel: NewPasswordViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
-    var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
+    val state by viewModel.state
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    androidx.compose.runtime.LaunchedEffect(key1 = state.successMessage) {
+        state.successMessage?.let { message ->
+            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+            viewModel.onEvent(NewPasswordEvent.SuccessDismissed)
+            onNavigateToSuccess()
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(key1 = state.error) {
+        state.error?.let { error ->
+            android.widget.Toast.makeText(context, error, android.widget.Toast.LENGTH_LONG).show()
+            viewModel.onEvent(NewPasswordEvent.ErrorDismissed)
+        }
+    }
 
     Scaffold(
         containerColor = BgColor,
         topBar = { CustomTopBar(onBack = onBackClick) }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .padding(horizontal = 24.dp)
-                .fillMaxSize()
-        ) {
-            Text(
-                text = "Set a New Password",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextBlack
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Create a new password. Ensure it differs from previous ones for security",
-                fontSize = 16.sp,
-                color = TextGrey
-            )
-            Spacer(modifier = Modifier.height(32.dp))
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .padding(padding)
+                    .padding(horizontal = 24.dp)
+                    .fillMaxSize()
+            ) {
+                Text(
+                    text = "Set a New Password",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextBlack
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Create a new password. Ensure it differs from previous ones for security",
+                    fontSize = 16.sp,
+                    color = TextGrey
+                )
+                Spacer(modifier = Modifier.height(32.dp))
 
-            CustomLabeledTextField(
-                label = "Password",
-                value = password,
-                onValueChange = { password = it },
-                placeholder = "Enter your new password",
-                isPassword = true
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            CustomLabeledTextField(
-                label = "Confirm Password",
-                value = confirmPassword,
-                onValueChange = { confirmPassword = it },
-                placeholder = "Re-enter password",
-                isPassword = true
-            )
+                CustomLabeledTextField(
+                    label = "Password",
+                    value = state.password,
+                    onValueChange = { viewModel.onEvent(NewPasswordEvent.EnteredPassword(it)) },
+                    placeholder = "Enter your new password",
+                    isPassword = true
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                CustomLabeledTextField(
+                    label = "Confirm Password",
+                    value = state.confirmPassword,
+                    onValueChange = { viewModel.onEvent(NewPasswordEvent.EnteredConfirmPassword(it)) },
+                    placeholder = "Re-enter password",
+                    isPassword = true
+                )
 
-            Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(32.dp))
 
-            PrimaryButton(
-                text = "Update Password",
-                enabled = password.isNotEmpty() && password == confirmPassword,
-                onClick = { onUpdatePasswordClick(password, confirmPassword) }
-            )
+                PrimaryButton(
+                    text = "Update Password",
+                    enabled = state.password.isNotEmpty() && state.confirmPassword.isNotEmpty() && !state.isLoading,
+                    onClick = { viewModel.onEvent(NewPasswordEvent.Submit) }
+                )
+            }
+             if (state.isLoading) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = BluePrimary
+                )
+            }
         }
     }
 }

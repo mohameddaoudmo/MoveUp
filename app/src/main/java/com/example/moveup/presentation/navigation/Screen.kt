@@ -44,7 +44,9 @@ sealed class Screen(val route: String) {
     data object VerifyResetCode : Screen("verify_reset_code_screen/{email}") {
         fun createRoute(email: String) = "verify_reset_code_screen/$email"
     }
-    data object NewPassword : Screen("new_password_screen")
+    data object NewPassword : Screen("new_password_screen/{email}/{otp}") {
+        fun createRoute(email: String, otp: String) = "new_password_screen/$email/$otp"
+    }
     data object PasswordResetSuccess : Screen("password_reset_success_screen")
     
     data object Map : Screen("map_screen")

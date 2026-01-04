@@ -439,10 +439,9 @@ fun NavGraph(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onVerifyClick = { code ->
-                    // Here you would typically verify the code with your backend
-                    // For now, we'll just navigate to the new password screen
-                    navController.navigate(Screen.NewPassword.route)
+                onVerifyClick = { otp ->
+                    // Navigate to New Password screen with email and OTP
+                    navController.navigate(Screen.NewPassword.createRoute(email, otp))
                 },
                 onResendClick = {
                     // Handle resend logic here
@@ -455,10 +454,12 @@ fun NavGraph(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onUpdatePasswordClick = { password, confirmPassword ->
-                    // Here you would typically update the password with your backend
-                    // For now, we'll just navigate to success screen
-                    navController.navigate(Screen.PasswordResetSuccess.route) {
+                onUpdatePasswordClick = {
+                    // Handled internally by ViewModel
+                    // But if we want to navigate to success, we can observe state in screen composable
+                },
+                onNavigateToSuccess = {
+                     navController.navigate(Screen.PasswordResetSuccess.route) {
                         popUpTo(Screen.ForgetPassword.route) { inclusive = true }
                     }
                 }
