@@ -22,7 +22,11 @@ fun HomeBottomNavigation(
     onSearchClick: () -> Unit = {},
     onSportsClick: () -> Unit = {},
     onWalletClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {}
+    onProfileClick: () -> Unit = {},
+    isSearchEnabled: Boolean = true,
+    isSportsEnabled: Boolean = true,
+    isWalletEnabled: Boolean = true,
+    isProfileEnabled: Boolean = true
 ) {
     val PrimaryBlue = Color(0xFF007AFF)
     val TextGray = Color(0xFF8E8E93)
@@ -55,7 +59,8 @@ fun HomeBottomNavigation(
                 indicatorColor = Color.Transparent,
                 unselectedIconColor = TextGray,
                 unselectedTextColor = TextGray
-            )
+            ),
+            enabled = isSearchEnabled
         )
         NavigationBarItem(
             icon = { Icon(Icons.Default.SportsSoccer, contentDescription = null) },
@@ -68,7 +73,8 @@ fun HomeBottomNavigation(
                 indicatorColor = Color.Transparent,
                 unselectedIconColor = TextGray,
                 unselectedTextColor = TextGray
-            )
+            ),
+            enabled = isSportsEnabled
         )
         NavigationBarItem(
             icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = null) },
@@ -81,7 +87,8 @@ fun HomeBottomNavigation(
                 indicatorColor = Color.Transparent,
                 unselectedIconColor = TextGray,
                 unselectedTextColor = TextGray
-            )
+            ),
+            enabled = isWalletEnabled
         )
         NavigationBarItem(
             icon = { Icon(Icons.Default.PersonOutline, contentDescription = null) },
@@ -94,7 +101,8 @@ fun HomeBottomNavigation(
                 indicatorColor = Color.Transparent,
                 unselectedIconColor = TextGray,
                 unselectedTextColor = TextGray
-            )
+            ),
+            enabled = isProfileEnabled
         )
     }
 }

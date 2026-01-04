@@ -170,7 +170,11 @@ fun PlayerHomeScreen(
                 },
                 onSportsClick = onNavigateToPickSport,
                 onSearchClick = onNavigateToSearch,
-                onWalletClick = onNavigateToWallet
+                onWalletClick = onNavigateToWallet,
+                isSearchEnabled = false,
+                isSportsEnabled = false,
+                isWalletEnabled = false,
+                isProfileEnabled = false
             ) 
         }
     ) { paddingValues ->

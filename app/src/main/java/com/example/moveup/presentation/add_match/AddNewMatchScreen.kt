@@ -58,6 +58,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -131,6 +135,8 @@ fun AddNewMatchScreen(
     val selectedPlaygroundDetails by viewModel.selectedPlaygroundDetails.collectAsState()
     val createMatchState by viewModel.createMatchState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     
     // Observe create match state
     LaunchedEffect(createMatchState) {
@@ -142,7 +148,9 @@ fun AddNewMatchScreen(
             }
             is com.example.moveup.presentation.home.UiState.Error -> {
                 // Show error message
-                android.widget.Toast.makeText(context, state.message, android.widget.Toast.LENGTH_LONG).show()
+                scope.launch {
+                    snackbarHostState.showSnackbar(state.message)
+                }
                 viewModel.resetCreateMatchState()
             }
             else -> { /* Loading or null - do nothing */ }
@@ -153,6 +161,7 @@ fun AddNewMatchScreen(
         modifier = Modifier.background(Color.White),
         contentColor = Color.White,
         containerColor = Color.White,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             if (currentStep in 1..4) {
                 TopAppBar(
@@ -179,30 +188,26 @@ fun AddNewMatchScreen(
             if (currentStep in 0..4) {
                 Button(
                     onClick = { 
-                        if (currentStep == 4) {
-                            // ... (submit logic remains same)
-                            // Submit match creation
-                            // Extract number from "X a side" format
-                            val playersPerSide = formData.gameType.split(" ").firstOrNull()?.toIntOrNull() ?: 11
-                            
-                            viewModel.createMatch(
-                                playgroundId = formData.location, // Assuming location contains playground ID
-                                date = formData.date,
-                                playersPerSide = playersPerSide,
-                                startTime = formData.startTime,
-                                endTime = formData.endTime,
-                                price = formData.price,
-                                currency = "EGP",
-                                gender = formData.gender,
-                                name = formData.title,
-                                paidOnline = if (formData.paidOnline) 1 else 0,
-                                refund = if (formData.refundEnabled) 1 else 0
-                            )
-                        } else {
-                            // Validation Logic before Next
-                            var isValidStep = true
-                            if (currentStep == 3) {
-                                // Validate Step 3: Title & Description
+                        var isValidStep = true
+                        
+                        when (currentStep) {
+                            1 -> { // Step 1: Where
+                                if (formData.location.isBlank()) {
+                                    isValidStep = false
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Please select a playground")
+                                    }
+                                }
+                            }
+                            2 -> { // Step 2: When
+                                if (formData.date.isBlank()) {
+                                    isValidStep = false
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Please select a date")
+                                    }
+                                }
+                            }
+                            3 -> { // Step 3: Settings
                                 val isTitleValid = requiredValidator(formData.title)
                                 val isDescValid = requiredValidator(formData.description)
                                 
@@ -214,11 +219,36 @@ fun AddNewMatchScreen(
                                     )
                                 }
                             }
-                            // Add validation blocks for other steps if needed (e.g. Step 1 location)
-                            
-                            if (isValidStep) {
-                                currentStep++
+                            4 -> { // Step 4: Payment (Submission)
+                                if (formData.price.isBlank()) {
+                                    isValidStep = false
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Please enter a price")
+                                    }
+                                } else {
+                                     // Submit match creation
+                                    // Extract number from "X a side" format
+                                    val playersPerSide = formData.gameType.split(" ").firstOrNull()?.toIntOrNull() ?: 11
+                                    
+                                    viewModel.createMatch(
+                                        playgroundId = formData.location, 
+                                        date = formData.date,
+                                        playersPerSide = playersPerSide,
+                                        startTime = formData.startTime,
+                                        endTime = formData.endTime,
+                                        price = formData.price,
+                                        currency = "EGP",
+                                        gender = formData.gender,
+                                        name = formData.title,
+                                        paidOnline = 1, // Enforced Paid Online
+                                        refund = if (formData.refundEnabled) 1 else 0
+                                    )
+                                }
                             }
+                        }
+
+                        if (isValidStep && currentStep < 4) {
+                            currentStep++
                         }
                     },
                     enabled = createMatchState !is com.example.moveup.presentation.home.UiState.Loading,
@@ -313,7 +343,7 @@ fun Stepper(currentStep: Int, onStepClick: (Int) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .weight(1f)
-                    .clickable { onStepClick(stepNumber) } // Make the entire step area clickable
+                    .clickable(enabled = stepNumber < currentStep) { onStepClick(stepNumber) } // Only allow going back
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -985,15 +1015,11 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
         Spacer(modifier = Modifier.height(12.dp))
         
         RadioButtonOption(
-            selected = data.paidOnline, 
+            selected = true, 
             label = "Paid Online", 
-            onClick = { onUpdate(data.copy(paidOnline = true)) }
+            onClick = { /* No-op, forced selection */ }
         )
-        RadioButtonOption(
-            selected = !data.paidOnline, 
-            label = "Pay at Venue", 
-            onClick = { onUpdate(data.copy(paidOnline = false)) }
-        )
+        // Pay at Venue option removed as per requirement
         
         Spacer(modifier = Modifier.height(24.dp))
         
@@ -1012,10 +1038,16 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                 Text("Currency", fontWeight = FontWeight.Normal, color =Color.Black)
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
-                    value = data.currency,
+                    value = "EGP", // Hardcoded constant
                     onValueChange = {},
                     readOnly = true,
-                    shape = RoundedCornerShape(12.dp)
+                    enabled = false, // Not clickable/focusable
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        disabledTextColor = Color.Black,
+                        disabledBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                        disabledContainerColor = Color.White
+                    )
                 )
             }
         }
