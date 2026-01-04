@@ -24,6 +24,7 @@ import com.example.moveup.core.util.CountryHelper
 @Composable
 fun CountryPickerBottomSheet(
     onDismiss: () -> Unit,
+    showDialCode: Boolean = true,
     onCountrySelected: (Country) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -94,7 +95,11 @@ fun CountryPickerBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(filteredCountries) { country ->
-                    CountryItem(country = country, onClick = { onCountrySelected(country) })
+                    CountryItem(
+                        country = country, 
+                        showDialCode = showDialCode,
+                        onClick = { onCountrySelected(country) }
+                    )
                     HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
                 }
             }
@@ -105,6 +110,7 @@ fun CountryPickerBottomSheet(
 @Composable
 fun CountryItem(
     country: Country,
+    showDialCode: Boolean,
     onClick: () -> Unit
 ) {
     Row(
@@ -142,14 +148,9 @@ fun CountryItem(
         )
         Column {
             Text(
-                text = "${country.name} (${country.dialCode})",
+                text = if (showDialCode) "${country.name} (${country.dialCode})" else country.name,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium
-            )
-            Text(
-                text = country.code,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
             )
         }
     }

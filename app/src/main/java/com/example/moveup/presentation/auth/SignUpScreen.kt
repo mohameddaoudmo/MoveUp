@@ -1,9 +1,6 @@
 package com.example.moveup.presentation.auth
 
-import android.content.Context
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
+
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -55,12 +52,19 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Scaffold
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -82,6 +86,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.rememberAsyncImagePainter
 import com.example.moveup.R
@@ -483,6 +488,7 @@ fun Step1Content(
     if (showCountryPicker) {
         com.example.moveup.presentation.auth.components.CountryPickerBottomSheet(
             onDismiss = { showCountryPicker = false },
+            showDialCode = false,
             onCountrySelected = { country ->
                 onNationalityChange(country.name, country.code)
                 showCountryPicker = false
@@ -582,6 +588,7 @@ fun Step1Content(
         if (showCountryPickerSheet) {
             CountryPickerBottomSheet(
                 onDismiss = { showCountryPickerSheet = false },
+                showDialCode = true,
                 onCountrySelected = { country ->
                     selectedCountry = country
                     showCountryPickerSheet = false
@@ -728,67 +735,90 @@ fun Step2Content(
 
         // --- Slider Section ---
         Column(modifier = Modifier.fillMaxWidth()) {
+            Text("Self-Ranking", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // "Self-Ranking" Label
-            Text(
-                text = "Self-Ranking",
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.Black
-                )
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // "skill level" text row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "skill level 1",
-                    style = MaterialTheme.typography.bodyMedium.copy(color = Color.Gray)
-                )
-                Text(
-                    text = "skill level 10",
-                    style = MaterialTheme.typography.bodyMedium.copy(color = Color.Gray)
-                )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("skill level 1", color = Color.Gray)
+                Text("skill level 10", color = Color.Gray)
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // The Slider with Your Functionality
-            Slider(
-                value = skillLevel,
-                onValueChange = { newValue ->
-                    // 2. Check logic: Did we cross a number? (Your Logic)
-                    if (newValue.toInt() != skillLevel.toInt()) {
-                        // 3. Trigger Native Vibration (Your Logic)
-                        if (Build.VERSION.SDK_INT >= 26) {
-                            vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
-                        } else {
-                            @Suppress("DEPRECATION")
-                            vibrator.vibrate(50)
+            // Custom Slider Container
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val maxWidth = constraints.maxWidth.toFloat()
+                
+                Column {
+                    Slider(
+                        value = skillLevel,
+                        onValueChange = { newValue ->
+                            // Vibration Logic
+                            if (newValue.toInt() != skillLevel.toInt()) {
+                                if (Build.VERSION.SDK_INT >= 26) {
+                                    vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
+                                } else {
+                                    @Suppress("DEPRECATION")
+                                    vibrator.vibrate(50)
+                                }
+                            }
+                            onSkillChange(newValue)
+                        },
+                        valueRange = 1f..10f,
+                        colors = SliderDefaults.colors(
+                            activeTrackColor = Color(0xFF007AFF),
+                            inactiveTrackColor = Color(0xFFFFD740).copy(alpha = 0.3f),
+                            thumbColor = Color.Transparent // We use custom thumb
+                        ),
+                        thumb = {
+                            // Custom Football Thumb
+                            Icon(
+                                painter = painterResource(id = R.drawable.football),
+                                contentDescription = null,
+                                modifier = Modifier.size(32.dp),
+                                tint = Color.Unspecified
+                            )
                         }
-                    }
-                    onSkillChange(newValue)
-                },
-                valueRange = 1f..10f,
-                colors = SliderDefaults.colors(
-                    thumbColor = Color.Transparent, // Transparent because we use a custom thumb
-                    activeTrackColor = Color(0xFF007AFF), // Blue active
-                    inactiveTrackColor = Color(0xFFFFE082).copy(alpha = 0.5f) // Light yellow inactive
-                ),
-                thumb = {
-                    // Custom Football Thumb
-                    Image(
-                        painter = painterResource(R.drawable.football),
-                        contentDescription = null,
-                        modifier = Modifier.size(32.dp)
                     )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
+
+                    // Dynamic Tooltip
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    val tooltipWidth = 110.dp
+                    val thumbSize = 32.dp
+                    
+                    val tooltipWidthPx = with(density) { tooltipWidth.toPx() }
+                    val thumbSizePx = with(density) { thumbSize.toPx() }
+                    
+                    // Approximate thumb center position
+                    // Slider track width is roughly maxWidth
+                    // Fraction ranges from 0 to 1
+                    val fraction = (skillLevel - 1f) / 9f
+                    // Center of thumb usually moves from thumbSize/2 to maxWidth - thumbSize/2 approximately
+                    // or standard Slider padding might apply. 
+                    // Let's assume full width minus thumb size for travel.
+                    val thumbCenterPx = fraction * (maxWidth - thumbSizePx) + (thumbSizePx / 2)
+                    
+                    val idealTooltipX = thumbCenterPx - (tooltipWidthPx / 2)
+                    
+                    // Clamp to prevent going off-screen
+                    val clampedTooltipX = idealTooltipX.coerceIn(0f, maxWidth - tooltipWidthPx)
+                    
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(x = clampedTooltipX.toInt(), y = 0) }
+                            .width(tooltipWidth)
+                            .clip(TooltipShape())
+                            .background(Color(0xFFFFD740))
+                            .padding(top = 16.dp, bottom = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val label = when(skillLevel.toInt()) {
+                            in 1..3 -> "Casual (1,2,3)"
+                            in 4..7 -> "Amateur (4-7)"
+                            else -> "Pro (8-10)"
+                        }
+                        Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
             
             if (skillLevelError != null) {
                 Text(
@@ -1109,12 +1139,12 @@ fun ProfileImageUpload(
         Image(
             painter = painter,
             contentDescription = "Profile Picture",
-            contentScale = ContentScale.FillHeight,
+            contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(140.dp)
                 .clip(CircleShape)
                 .border(2.dp, Color(0xFF007AFF).copy(alpha = 0.5f), CircleShape)
-                .background(Color.LightGray).clickable { launcher.launch("image/*") }
+                .clickable { launcher.launch("image/*") }
         )
 
         // The Camera Icon Badge
