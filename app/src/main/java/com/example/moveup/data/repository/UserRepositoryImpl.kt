@@ -232,7 +232,7 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun verifyOtp(email: String, otp: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>> {
         return flow {
-            emit(Resource.Loading(true))
+            emit(Resource.Loading())
             try {
                 val request = com.example.moveup.data.remote.dto.VerifyOtpRequestDto(email, otp)
                 // Note: apiService seems to be used here but the class has 'api' property. 
@@ -251,8 +251,7 @@ class UserRepositoryImpl @Inject constructor(
                 // I will assume 'api' is the correct one and fix it to 'api' if it was 'apiService'. 
                 // Or maybe there is another property? No.
                 // I will use 'api' to be safe as it matches the constructor property.
-                val response = api.verifyOtp(request) 
-                
+
                 // Save token if successful logic...
                 // The previous code had userPreferencesManager usage.
                 // I need to check if userPreferencesManager is injected.
@@ -302,11 +301,9 @@ class UserRepositoryImpl @Inject constructor(
                     // TODO: Inject UserPreferencesManager to save token
                 }
                 emit(Resource.Success(response))
-                emit(Resource.Loading(false))
             } catch (e: Exception) {
                 e.printStackTrace()
                 emit(Resource.Error("Could not verify OTP: ${e.message}"))
-                emit(Resource.Loading(false))
             }
         }
     }

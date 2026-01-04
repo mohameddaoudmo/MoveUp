@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -111,7 +112,8 @@ fun CustomLabeledTextField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    isPassword: Boolean = false
+    isPassword: Boolean = false,
+    error: String? = null
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -132,11 +134,20 @@ fun CustomLabeledTextField(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = Color.White,
                 unfocusedContainerColor = Color.White,
-                focusedBorderColor = BluePrimary,
-                unfocusedBorderColor = InputBorder,
+                focusedBorderColor = if (error != null) Color.Red else BluePrimary,
+                unfocusedBorderColor = if (error != null) Color.Red else InputBorder,
                 cursorColor = BluePrimary
-            )
+            ),
+            isError = error != null
         )
+        if (error != null) {
+            Text(
+                text = error,
+                color = Color.Red,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+            )
+        }
     }
 }
 
@@ -161,11 +172,11 @@ fun ForgetPasswordScreen(
     androidx.compose.runtime.LaunchedEffect(key1 = state.error) {
         state.error?.let { error ->
             android.widget.Toast.makeText(context, error, android.widget.Toast.LENGTH_LONG).show()
-            viewModel.onEvent(ForgetPasswordEvent.ErrorDismissed)
         }
     }
 
     Scaffold(
+        modifier = Modifier.background(BgColor).systemBarsPadding(),
         containerColor = BgColor,
         topBar = { CustomTopBar(onBack = onBackClick) }
     ) { padding ->
@@ -194,7 +205,8 @@ fun ForgetPasswordScreen(
                     label = "E-mail Address",
                     value = state.email,
                     onValueChange = { viewModel.onEvent(ForgetPasswordEvent.EnteredEmail(it)) },
-                    placeholder = "Enter your email address"
+                    placeholder = "Enter your email address",
+                    error = state.error
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
@@ -226,7 +238,7 @@ fun VerifyCodeScreen(
     onResendClick: () -> Unit = {}
 ) {
     var otpCode by remember { mutableStateOf("") }
-    val otpLength = 5
+    val otpLength = 4
 
     Scaffold(
         containerColor = BgColor,
@@ -252,7 +264,7 @@ fun VerifyCodeScreen(
                 withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, color = TextBlack)) {
                     append(email.ifEmpty { "Duha...@gmail.com" })
                 }
-                append("\nenter 5 digit code that mentioned in the email")
+                append("\nenter 4 digit code that mentioned in the email")
             }
             Text(text = annotatedString, fontSize = 16.sp, color = TextGrey)
             
@@ -385,7 +397,8 @@ fun NewPasswordScreen(
                     value = state.password,
                     onValueChange = { viewModel.onEvent(NewPasswordEvent.EnteredPassword(it)) },
                     placeholder = "Enter your new password",
-                    isPassword = true
+                    isPassword = true,
+                    error = state.passwordError
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 CustomLabeledTextField(

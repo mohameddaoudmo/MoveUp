@@ -17,6 +17,9 @@ class OTPViewModel @Inject constructor(
     private val userRepository: com.example.moveup.domain.repository.UserRepository
 ) : ViewModel() {
 
+    private val _email = MutableStateFlow("")
+    private val _otpCode = MutableStateFlow("")
+    
     private val _verificationState = MutableStateFlow<Resource<Unit>?>(null)
     val verificationState: StateFlow<Resource<Unit>?> = _verificationState.asStateFlow()
 
@@ -46,7 +49,7 @@ class OTPViewModel @Inject constructor(
 
     fun verifyOtp(email: String, otp: String) {
         viewModelScope.launch {
-            _verificationState.value = Resource.Loading(true)
+            _verificationState.value = Resource.Loading()
             userRepository.verifyOtp(email, otp).collect { result ->
                 when (result) {
                     is Resource.Success -> {
@@ -56,7 +59,7 @@ class OTPViewModel @Inject constructor(
                         _verificationState.value = Resource.Error(result.message ?: "Unknown error")
                     }
                     is Resource.Loading -> {
-                        _verificationState.value = Resource.Loading(result.isLoading)
+                        _verificationState.value = Resource.Loading()
                     }
                 }
             }

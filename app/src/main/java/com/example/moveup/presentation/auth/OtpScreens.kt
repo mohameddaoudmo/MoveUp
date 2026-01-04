@@ -139,7 +139,7 @@ fun OtpVerificationScreen(
     LaunchedEffect(verificationState) {
         when (val state = verificationState) {
             is com.example.moveup.core.util.Resource.Loading -> {
-                isLoading = state.isLoading
+                isLoading = true
             }
             is com.example.moveup.core.util.Resource.Success -> {
                 isLoading = false
