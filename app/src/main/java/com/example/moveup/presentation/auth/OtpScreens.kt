@@ -101,10 +101,20 @@ fun EmailInputScreen(onNavigateNext: (String) -> Unit, onBack: () -> Unit) {
 
 // --- SCREEN 2: OTP VERIFICATION CODE ---
 @Composable
-fun OtpVerificationScreen(email: String, onNavigateNext: () -> Unit, onBack: () -> Unit) {
+fun OtpVerificationScreen(
+    email: String,
+    onNavigateNext: () -> Unit,
+    onBack: () -> Unit,
+    viewModel: OTPViewModel = hiltViewModel()
+) {
     // State for 4 digits
     val otpValues = remember { mutableStateListOf("", "", "", "") }
     val focusRequesters = remember { List(4) { FocusRequester() } }
+    
+    val verificationState by viewModel.verificationState.collectAsState()
+    val scope = rememberCoroutineScope()
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
 
     // Check if all filled to enable button
     val isFull = otpValues.all { it.isNotEmpty() }
@@ -123,6 +133,41 @@ fun OtpVerificationScreen(email: String, onNavigateNext: () -> Unit, onBack: () 
     // Auto-focus first field
     LaunchedEffect(Unit) {
         focusRequesters[0].requestFocus()
+    }
+    
+    // Handle Verification State
+    LaunchedEffect(verificationState) {
+        when (val state = verificationState) {
+            is com.example.moveup.core.util.Resource.Loading -> {
+                isLoading = state.isLoading
+            }
+            is com.example.moveup.core.util.Resource.Success -> {
+                isLoading = false
+                viewModel.resetVerificationState()
+                onNavigateNext()
+            }
+            is com.example.moveup.core.util.Resource.Error -> {
+                isLoading = false
+                errorMessage = state.message
+                viewModel.resetVerificationState()
+            }
+            null -> {
+                isLoading = false
+            }
+        }
+    }
+    
+    if (errorMessage != null) {
+        AlertDialog(
+            onDismissRequest = { errorMessage = null },
+            title = { Text("Error") },
+            text = { Text(errorMessage ?: "Unknown error") },
+            confirmButton = {
+                TextButton(onClick = { errorMessage = null }) {
+                    Text("OK")
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -164,7 +209,9 @@ fun OtpVerificationScreen(email: String, onNavigateNext: () -> Unit, onBack: () 
                                 }
                                 // If filled last digit, hide keyboard or trigger action
                                 if (index == 3 && newValue.isNotEmpty()) {
-                                    // optional: onNavigateNext()
+                                    val otp = otpValues.joinToString("")
+                                    viewModel.saveOTP(otp)
+                                    // optional: Auto verify
                                 }
                             }
                         },
@@ -177,11 +224,17 @@ fun OtpVerificationScreen(email: String, onNavigateNext: () -> Unit, onBack: () 
                     )
                 }
             }
+            
+            if (isLoading) {
+                 Spacer(modifier = Modifier.height(16.dp))
+                 CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+            }
 
             Spacer(modifier = Modifier.weight(1f))
 
-            BlueButton(text = "Confirm", enabled = isFull) {
-                onNavigateNext()
+            BlueButton(text = "Confirm", enabled = isFull && !isLoading) {
+                val otp = otpValues.joinToString("")
+                viewModel.verifyOtp(email, otp)
             }
         }
     }

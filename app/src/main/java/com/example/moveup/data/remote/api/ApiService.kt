@@ -116,6 +116,21 @@ interface ApiService {
         @retrofit2.http.Body request: com.example.moveup.data.remote.dto.ValidateRequestDto
     ): com.example.moveup.data.remote.dto.ValidateResponseDto
 
+    @retrofit2.http.POST("auth/forget-password")
+    suspend fun forgetPassword(
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.ForgetPasswordRequestDto
+    ): com.example.moveup.data.remote.dto.AuthResponseDto
+
+    @retrofit2.http.POST("auth/verify-otp")
+    suspend fun verifyOtp(
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.VerifyOtpRequestDto
+    ): com.example.moveup.data.remote.dto.AuthResponseDto
+
+    @retrofit2.http.POST("auth/reset-password")
+    suspend fun resetPassword(
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.ResetPasswordRequestDto
+    ): com.example.moveup.data.remote.dto.AuthResponseDto
+
     @retrofit2.http.POST("matches/join")
     suspend fun joinMatch(
         @retrofit2.http.Header("Authorization") token: String,

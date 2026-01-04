@@ -931,8 +931,8 @@ fun LabeledReadOnlyField(
         OutlinedTextField(
             value = value, onValueChange = {},
             readOnly = true,
-            leadingIcon = leadingContent ?: { Icon(icon, contentDescription = null, tint = Color.Gray) },
-            trailingIcon = if (leadingContent != null) { { Icon(icon, contentDescription = null, tint = Color.Gray) } } else null,
+            trailingIcon = leadingContent ?: { Icon(icon, contentDescription = null, tint = Color.Gray) },
+            leadingIcon= if (leadingContent != null) { { Icon(icon, contentDescription = null, tint = Color.Gray) } } else null,
             modifier = Modifier.fillMaxWidth().clickable { onClick() },
             enabled = false, // Disable typing, handle click on modifier
             shape = RoundedCornerShape(12.dp),
