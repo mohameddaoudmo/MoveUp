@@ -26,6 +26,8 @@ import com.example.moveup.presentation.role_selection.RoleSelectionScreen
 import com.example.moveup.presentation.splash.SplashScreen
 import com.example.moveup.presentation.sport_selection.PickSportScreen
 import com.example.moveup.presentation.users.UsersScreen
+import com.example.moveup.presentation.notifications.NotificationsScreen
+import com.example.moveup.presentation.wallet.WalletScreen
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -233,9 +235,40 @@ fun NavGraph(
                     },
                     onNavigateToPlaygroundDetails = { playgroundId ->
                         navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
+                    },
+                    onNavigateToWallet = {
+                        navController.navigate(Screen.Wallet.route)
+                    },
+                    onNavigateToNotifications = {
+                        navController.navigate(Screen.Notifications.route)
                     }
                 )
             }
+        }
+
+
+
+        composable(route = Screen.Notifications.route) {
+            NotificationsScreen()
+        }
+
+        composable(route = Screen.Wallet.route) {
+            WalletScreen(
+                onHomeClick = {
+                    navController.navigate(Screen.PlayerHome.route) {
+                        popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                    }
+                },
+                onSearchClick = {
+                    navController.navigate(Screen.Search.route)
+                },
+                onSportsClick = {
+                    navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
+                },
+                onProfileClick = {
+                    navController.navigate(Screen.Settings.route)
+                }
+            )
         }
 
         composable(route = Screen.Home.route) {
@@ -372,7 +405,7 @@ fun NavGraph(
                     navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
                 },
                 onWalletClick = {
-                    // Navigate to wallet
+                    navController.navigate(Screen.Wallet.route)
                 },
                 onProfileClick = {
                     navController.navigate(Screen.Settings.route)
@@ -409,7 +442,7 @@ fun NavGraph(
                         navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
                     },
                     onWalletClick = {
-                        // Navigate to wallet screen when implemented
+                        navController.navigate(Screen.Wallet.route)
                     },
                     onNavigateToLogin = {
                         navController.navigate(Screen.Login.route) {

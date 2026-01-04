@@ -56,4 +56,6 @@ sealed class Screen(val route: String) {
     data object PlaygroundDetails : Screen("playground_details_screen/{playgroundId}") {
         fun createRoute(playgroundId: String) = "playground_details_screen/$playgroundId"
     }
+    data object Notifications : Screen("notifications_screen")
+    data object Wallet : Screen("wallet_screen")
 }

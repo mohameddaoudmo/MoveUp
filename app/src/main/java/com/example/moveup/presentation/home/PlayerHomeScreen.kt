@@ -114,7 +114,9 @@ fun PlayerHomeScreen(
     onNavigateToAllMatches: () -> Unit = {},
     onNavigateToAllPlaygrounds: () -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
-    onNavigateToPlaygroundDetails: (String) -> Unit = {}
+    onNavigateToPlaygroundDetails: (String) -> Unit = {},
+    onNavigateToWallet: () -> Unit = {},
+    onNavigateToNotifications: () -> Unit = {}
 ) {
     var showLoginDialog by remember { mutableStateOf(false) }
 
@@ -167,7 +169,8 @@ fun PlayerHomeScreen(
                     }
                 },
                 onSportsClick = onNavigateToPickSport,
-                onSearchClick = onNavigateToSearch
+                onSearchClick = onNavigateToSearch,
+                onWalletClick = onNavigateToWallet
             ) 
         }
     ) { paddingValues ->
@@ -200,7 +203,8 @@ fun PlayerHomeScreen(
                             onNavigateToProfile(userName ?: "Player", userProfileImage)
                         }
                     },
-                    viewModel = viewModel
+                    viewModel = viewModel,
+                    onNotificationsClick = onNavigateToNotifications
                 )
 
                 // 2. Filter Chips
@@ -386,7 +390,8 @@ fun TopHeaderSection(
     isGuest: Boolean = false,
     onAddClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
-    viewModel: PlayerHomeViewModel
+    viewModel: PlayerHomeViewModel,
+    onNotificationsClick: () -> Unit = {}
 ) {
     val userProfileImage by viewModel.userProfileImage.collectAsState()
     val isProfileLoading by viewModel.isProfileLoading.collectAsState()
@@ -558,12 +563,14 @@ fun TopHeaderSection(
         Spacer(modifier = Modifier.width(8.dp))
         
         if (!isGuest) {
-            Icon(
-                imageVector = Icons.Outlined.Notifications,
-                contentDescription = "Notifications",
-                tint = TextBlack,
-                modifier = Modifier.size(28.dp)
-            )
+            IconButton(onClick = onNotificationsClick) {
+                Icon(
+                    imageVector = Icons.Outlined.Notifications,
+                    contentDescription = "Notifications",
+                    tint = TextBlack,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
         }
     }
 }
