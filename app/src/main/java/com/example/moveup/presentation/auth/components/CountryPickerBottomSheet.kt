@@ -142,7 +142,7 @@ fun CountryItem(
         )
         Column {
             Text(
-                text = country.name,
+                text = "${country.name} (${country.dialCode})",
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium
             )

@@ -109,7 +109,8 @@ data class MatchFormData(
     val gender: String = "co_ed",
     val price: String = "10",
     val currency: String = "EGP",
-    val refundEnabled: Boolean = true,
+    val paidOnline: Boolean = true,
+    val refundEnabled: Boolean = false,
     // Validation Errors
     val titleError: String? = null,
     val descriptionError: String? = null
@@ -193,7 +194,9 @@ fun AddNewMatchScreen(
                                 price = formData.price,
                                 currency = "EGP",
                                 gender = formData.gender,
-                                name = formData.title
+                                name = formData.title,
+                                paidOnline = if (formData.paidOnline) 1 else 0,
+                                refund = if (formData.refundEnabled) 1 else 0
                             )
                         } else {
                             // Validation Logic before Next
@@ -978,8 +981,19 @@ fun RadioButtonOption(selected: Boolean, label: String, onClick: () -> Unit) {
 @Composable
 fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Payment Options", fontWeight = FontWeight.Normal, color = Color.Black)
-        RadioButtonOption(selected = true, label = "Paid Online", onClick = {})
+        Text("Payment Options", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black)
+        Spacer(modifier = Modifier.height(12.dp))
+        
+        RadioButtonOption(
+            selected = data.paidOnline, 
+            label = "Paid Online", 
+            onClick = { onUpdate(data.copy(paidOnline = true)) }
+        )
+        RadioButtonOption(
+            selected = !data.paidOnline, 
+            label = "Pay at Venue", 
+            onClick = { onUpdate(data.copy(paidOnline = false)) }
+        )
         
         Spacer(modifier = Modifier.height(24.dp))
         

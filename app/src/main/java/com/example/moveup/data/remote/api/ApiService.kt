@@ -103,7 +103,9 @@ interface ApiService {
         @Query("price") price: String,
         @Query("currency") currency: String,
         @Query("gender") gender: String,
-        @Query("name") name: String
+        @Query("name") name: String,
+        @Query("paid_online") paidOnline: Int,
+        @Query("refund") refund: Int
     ): MatchDetailsResponseDto
 
     @retrofit2.http.POST("auth/login")

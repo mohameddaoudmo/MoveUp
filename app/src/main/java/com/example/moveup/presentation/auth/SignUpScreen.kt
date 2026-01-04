@@ -37,10 +37,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -88,6 +91,10 @@ import com.maxkeppeker.sheets.core.models.base.rememberUseCaseState
 import com.maxkeppeler.sheets.calendar.CalendarDialog
 import com.maxkeppeler.sheets.calendar.models.CalendarConfig
 import com.maxkeppeler.sheets.calendar.models.CalendarSelection
+import com.example.moveup.core.util.CountryHelper
+import com.example.moveup.core.util.Country
+import com.example.moveup.presentation.auth.components.CountryPickerBottomSheet
+
 import java.time.format.DateTimeFormatter
 
 // --- MAIN SCREEN (THE WIZARD) ---
@@ -497,6 +504,92 @@ fun Step1Content(
         LabeledTextField("Last Name", "Enter Your Last Name", lastName, onLastChange, error = lastNameError)
         Spacer(modifier = Modifier.height(16.dp))
 
+
+        LabeledTextField("Nick Name", "Enter Your Nick Name", nickName, onNickChange, error = nickNameError)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Custom Phone Number Field with Country Code
+        // Default to Egypt or find best default
+        var selectedCountry by remember { 
+            mutableStateOf(CountryHelper.getCountries().find { it.code == "EG" } 
+                ?: Country("Egypt", "EG", "🇪🇬", "+20")) 
+        }
+        var showCountryPickerSheet by remember { mutableStateOf(false) }
+
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "Phone Number",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { newValue ->
+                    if (newValue.all { it.isDigit() }) {
+                        onPhoneChange(newValue)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                placeholder = { Text("Enter Your Phone Number") },
+                isError = phoneError != null,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(0xFF007AFF),
+                    unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                    errorBorderColor = MaterialTheme.colorScheme.error,
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White
+                ),
+                leadingIcon = {
+                    Row(
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable { showCountryPickerSheet = true }
+                            .padding(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = selectedCountry.dialCode,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.Black
+                        )
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = "Select Country",
+                            tint = Color.Gray,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            )
+            
+            if (phoneError != null) {
+                Text(
+                    text = phoneError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+                )
+            }
+        }
+
+        if (showCountryPickerSheet) {
+            CountryPickerBottomSheet(
+                onDismiss = { showCountryPickerSheet = false },
+                onCountrySelected = { country ->
+                    selectedCountry = country
+                    showCountryPickerSheet = false
+                }
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+
         LabeledReadOnlyField(
             label = "Nationality",
             value = nationality.ifEmpty { "Select Nationality" },
@@ -518,27 +611,23 @@ fun Step1Content(
                             .clip(RoundedCornerShape(2.dp)),
                         contentScale = ContentScale.Fit,
                         loading = {
-                             com.example.moveup.presentation.common.ShimmerBox(
+                            com.example.moveup.presentation.common.ShimmerBox(
                                 modifier = Modifier.fillMaxSize()
                             )
                         },
                         error = {
-                             Icon(
+                            Icon(
                                 imageVector = Icons.Default.Flag,
                                 contentDescription = "No Flag",
                                 tint = Color.Gray.copy(alpha = 0.5f)
-                             )
+                            )
                         }
                     )
                 }
             } else null
         )
-        Spacer(modifier = Modifier.height(16.dp))
 
-        LabeledTextField("Nick Name", "Enter Your Nick Name", nickName, onNickChange, error = nickNameError)
-        Spacer(modifier = Modifier.height(16.dp))
 
-        LabeledTextField("Phone Number", "Enter Your Phone Number", phone, onPhoneChange, KeyboardType.Phone, error = phoneError)
         Spacer(modifier = Modifier.height(20.dp))
 
         // Gender Section
