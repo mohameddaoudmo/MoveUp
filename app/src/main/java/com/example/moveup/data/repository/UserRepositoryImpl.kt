@@ -308,6 +308,31 @@ class UserRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun resendOtp(email: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val request = com.example.moveup.data.remote.dto.ResendOtpRequestDto(email)
+            val response = api.resendOtp(request)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Could not resend OTP",
+                data = errorData
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
     override suspend fun forgetPassword(email: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>> = flow {
         emit(Resource.Loading())
         try {

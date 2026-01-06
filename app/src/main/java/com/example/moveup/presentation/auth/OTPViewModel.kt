@@ -22,6 +22,9 @@ class OTPViewModel @Inject constructor(
     
     private val _verificationState = MutableStateFlow<Resource<Unit>?>(null)
     val verificationState: StateFlow<Resource<Unit>?> = _verificationState.asStateFlow()
+    
+    private val _resendOtpState = MutableStateFlow<Resource<String>?>(null)
+    val resendOtpState: StateFlow<Resource<String>?> = _resendOtpState.asStateFlow()
 
     init {
         // Load saved OTP data
@@ -64,6 +67,28 @@ class OTPViewModel @Inject constructor(
                 }
             }
         }
+    }
+    
+    fun resendOtp(email: String) {
+        viewModelScope.launch {
+            userRepository.resendOtp(email).collect { result ->
+                when (result) {
+                    is Resource.Success -> {
+                        _resendOtpState.value = Resource.Success("OTP sent successfully")
+                    }
+                    is Resource.Error -> {
+                        _resendOtpState.value = Resource.Error(result.message ?: "Failed to resend OTP")
+                    }
+                    is Resource.Loading -> {
+                        _resendOtpState.value = Resource.Loading()
+                    }
+                }
+            }
+        }
+    }
+    
+    fun resetResendState() {
+        _resendOtpState.value = null
     }
     
     fun resetVerificationState() {

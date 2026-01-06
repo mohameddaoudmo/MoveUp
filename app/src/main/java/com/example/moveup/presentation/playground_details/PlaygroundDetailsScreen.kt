@@ -19,10 +19,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.moveup.domain.model.Playground
 import com.example.moveup.presentation.playground_details.components.*
-import com.example.moveup.presentation.common.FullScreenImageViewer
 import com.example.moveup.presentation.common.MediaGallerySection
-import com.example.moveup.presentation.match_details.FullScreenVideoViewer
-
+import com.example.moveup.presentation.common.FullScreenMediaViewer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,8 +70,7 @@ fun PlaygroundDetailsScreen(
                     
                     var selectedMedia by remember { mutableStateOf(playgroundMedia.firstOrNull()) }
                     var selectedMediaIndex by remember { mutableIntStateOf(0) }
-                    var showFullScreenImage by remember { mutableStateOf(false) }
-                    var showFullScreenVideo by remember { mutableStateOf(false) }
+                    var showFullScreenGallery by remember { mutableStateOf(false) }
 
                     LaunchedEffect(playground.media) {
                          if (selectedMedia == null && playgroundMedia.isNotEmpty()) {
@@ -81,17 +78,11 @@ fun PlaygroundDetailsScreen(
                         }
                     }
 
-                    if (showFullScreenImage) {
-                         FullScreenImageViewer(
-                            images = playgroundMedia.filter { it.type == "image" }.map { it.url },
+                    if (showFullScreenGallery) {
+                         FullScreenMediaViewer(
+                            mediaList = playgroundMedia,
                             initialIndex = selectedMediaIndex,
-                            onDismiss = { showFullScreenImage = false }
-                        )
-                    }
-                     if (showFullScreenVideo && selectedMedia != null) {
-                        FullScreenVideoViewer(
-                            videoUrl = selectedMedia!!.url,
-                            onDismiss = { showFullScreenVideo = false }
+                            onDismiss = { showFullScreenGallery = false }
                         )
                     }
 
@@ -107,11 +98,7 @@ fun PlaygroundDetailsScreen(
                             itemId = playground.id.toString(),
                             allMedia = playgroundMedia,
                             onMediaClick = {
-                                if (selectedMedia?.type == "video") {
-                                    showFullScreenVideo = true
-                                } else {
-                                    showFullScreenImage = true
-                                }
+                                showFullScreenGallery = true
                             },
                             onThumbnailClick = { index, newMedia ->
                                 selectedMediaIndex = index

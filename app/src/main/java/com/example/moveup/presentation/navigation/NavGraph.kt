@@ -136,8 +136,8 @@ fun NavGraph(
             OtpVerificationScreen(
                 email = email,
                 onNavigateNext = {
-                    navController.navigate(Screen.AuthSuccess.route) {
-                        popUpTo(Screen.SignUp.route) { inclusive = true }
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 },
                 onBack = {

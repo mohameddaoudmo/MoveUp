@@ -4,6 +4,8 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -38,8 +40,8 @@ import com.example.moveup.domain.model.Media
 import kotlinx.coroutines.launch
 
 @Composable
-fun FullScreenImageViewer(
-    images: List<String>,
+fun FullScreenMediaViewer(
+    mediaList: List<Media>,
     initialIndex: Int = 0,
     onDismiss: () -> Unit
 ) {
@@ -50,10 +52,10 @@ fun FullScreenImageViewer(
             dismissOnBackPress = true
         )
     ) {
-        // Pager state for swipeable images
+        // Pager state for swipeable media
         val pagerState = rememberPagerState(
             initialPage = initialIndex,
-            pageCount = { images.size }
+            pageCount = { mediaList.size }
         )
         
         // Coroutine scope for animations
@@ -62,34 +64,32 @@ fun FullScreenImageViewer(
         // Track zoom/pan per page
         val scaleStates = remember { mutableStateMapOf<Int, Float>() }
         val offsetStates = remember { mutableStateMapOf<Int, androidx.compose.ui.geometry.Offset>() }
+        val controlsVisibilityStates = remember { mutableStateMapOf<Int, Boolean>() }
         
         // Get current page states
         val currentPage = pagerState.currentPage
         val scale = scaleStates[currentPage] ?: 1f
-        val offset = offsetStates[currentPage] ?: androidx.compose.ui.geometry.Offset.Zero
+        // Used to disable scroll only when zoomed in
+        val userScrollEnabled = scale <= 1f
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black)
         ) {
-            // HorizontalPager for swipeable images
+            // HorizontalPager for swipeable media
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier
                     .fillMaxSize()
                     .align(Alignment.Center),
-                userScrollEnabled = scale <= 1f // Disable swipe when zoomed
+                userScrollEnabled = userScrollEnabled 
             ) { page ->
                 val pageScale = scaleStates[page] ?: 1f
                 val pageOffset = offsetStates[page] ?: androidx.compose.ui.geometry.Offset.Zero
+                val mediaItem = mediaList.getOrNull(page)
                 
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(images.getOrNull(page) ?: "")
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = null,
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .pointerInput(page) {
@@ -106,14 +106,54 @@ fun FullScreenImageViewer(
                                 )
                             }
                         }
+                        .pointerInput(page) {
+                             detectTapGestures(
+                                 onTap = { 
+                                     if (mediaItem?.type == "video") {
+                                         val current = controlsVisibilityStates[page] ?: true
+                                         controlsVisibilityStates[page] = !current
+                                     }
+                                 }
+                             )
+                        }
                         .graphicsLayer(
                             scaleX = pageScale,
                             scaleY = pageScale,
                             translationX = pageOffset.x,
                             translationY = pageOffset.y
-                        ),
-                    contentScale = ContentScale.Fit
-                )
+                        )
+                ) {
+                    if (mediaItem != null) {
+                         if (mediaItem.type == "video") {
+                             // Pass autoPlay=true if it's the current page, else false
+                             val isCurrentPage = page == currentPage
+                             val controlsVisible = controlsVisibilityStates[page] ?: true
+                             
+                             Box {
+                                 VideoPlayer(
+                                     videoUrl = mediaItem.url,
+                                     modifier = Modifier.fillMaxSize(),
+                                     autoPlay = isCurrentPage,
+                                     enableZoom = false, // We handle zoom in the parent Box
+                                     showControls = controlsVisible,
+                                     onControllerVisibilityChanged = { visible ->
+                                         controlsVisibilityStates[page] = visible
+                                     }
+                                 )
+                             }
+                         } else {
+                             AsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(mediaItem.url)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Fit
+                            )
+                         }
+                    }
+                }
             }
             
             // Close Button
@@ -133,10 +173,8 @@ fun FullScreenImageViewer(
             }
             
             // Thumbnail Slider at Bottom
-            if (images.size > 1) {
+            if (mediaList.size > 1) {
                 val thumbnailScrollState = rememberScrollState()
-                
-                // Get screen width for centering
                 val configuration = LocalConfiguration.current
                 val density = LocalDensity.current
                 
@@ -158,9 +196,8 @@ fun FullScreenImageViewer(
                         .navigationBarsPadding(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    images.forEachIndexed { index, imageUrl ->
+                    mediaList.forEachIndexed { index, mediaItem ->
                         val isSelected = index == currentPage
-                        val validUrl = if (imageUrl == "http://move-up.gostcode.com/public/placeholders/user.png") null else imageUrl
                         
                         Box(
                             modifier = Modifier
@@ -181,16 +218,10 @@ fun FullScreenImageViewer(
                                     }
                                 }
                         ) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(LocalContext.current)
-                                    .data(validUrl)
-                                    .crossfade(true)
-                                    .placeholder(R.drawable.playgroundplaceholder)
-                                    .error(R.drawable.noaviableplayground)
-                                    .build(),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
+                            MediaThumbnail(
+                                media = mediaItem,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
                             )
                         }
                     }
@@ -240,6 +271,8 @@ fun MediaGallerySection(
                             media = media,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
+                            autoPlay = true, // Enable auto-play for main box
+                            showControls = false, // Disable controls in main box to allow zoom/click
                             onImageClick = { if (media?.type == "image") onMediaClick() }
                         )
                     }
@@ -251,10 +284,13 @@ fun MediaGallerySection(
                     modifier = Modifier.fillMaxSize()
                     // Removed .clickable to allow video controls to work
                 ) {
+       
                     MediaDisplay(
                         media = media,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
+                        autoPlay = true, // Enable auto-play for main box
+                        showControls = false, // Disable controls in main box to allow zoom/click
                         onImageClick = { if (media?.type == "image") onMediaClick() }
                     )
                 }

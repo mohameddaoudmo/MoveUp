@@ -120,6 +120,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.0.1")
     implementation(libs.maps.compose)
     implementation(libs.play.services.maps)
+    implementation("com.google.android.libraries.places:places:3.5.0")
     
     // Testing
     testImplementation(libs.junit)

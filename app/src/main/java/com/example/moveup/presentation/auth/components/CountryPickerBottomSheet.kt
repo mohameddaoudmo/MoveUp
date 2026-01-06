@@ -129,10 +129,9 @@ fun CountryItem(
                 .build(),
             contentDescription = "${country.name} Flag",
             modifier = Modifier
-                .size(32.dp)
-                .padding(end = 8.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)), // Slight roundness looks better
-            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                .size(40.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
             loading = {
                 com.example.moveup.presentation.common.ShimmerBox(
                     modifier = Modifier.fillMaxSize()
@@ -146,6 +145,7 @@ fun CountryItem(
                 )
             }
         )
+        Spacer(modifier = Modifier.width(16.dp))
         Column {
             Text(
                 text = if (showDialCode) "${country.name} (${country.dialCode})" else country.name,

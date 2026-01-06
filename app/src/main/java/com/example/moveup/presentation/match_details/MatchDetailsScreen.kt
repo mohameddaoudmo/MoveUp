@@ -51,7 +51,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.moveup.R
 import com.example.moveup.domain.model.Match
-import com.example.moveup.presentation.common.FullScreenImageViewer
+import com.example.moveup.presentation.common.FullScreenMediaViewer
 import com.example.moveup.presentation.common.MediaGallerySection
 import com.example.moveup.presentation.common.LocalNavAnimatedVisibilityScope
 import com.example.moveup.presentation.common.LocalSharedTransitionScope
@@ -198,9 +198,9 @@ fun MatchDetailsContent(
     var selectedMedia by remember { mutableStateOf(playgroundMedia.firstOrNull()) }
     // State for the selected media index
     var selectedMediaIndex by remember { mutableStateOf(0) }
-    // State for full screen viewers
-    var showFullScreenImage by remember { mutableStateOf(false) }
-    var showFullScreenVideo by remember { mutableStateOf(false) }
+    // State for full screen viewer (consolidated)
+    var showFullScreenGallery by remember { mutableStateOf(false) }
+    // var showFullScreenVideo by remember { mutableStateOf(false) } // Removed
 
     // If media changes (e.g. data reload), update selectedMedia
     LaunchedEffect(match.playground.media) {
@@ -209,22 +209,16 @@ fun MatchDetailsContent(
         }
     }
 
-    // Show full-screen image viewer
-    if (showFullScreenImage) {
-        FullScreenImageViewer(
-            images = playgroundMedia.filter { it.type == "image" }.map { it.url },
+    // Show Unified Full Screen Media Gallery
+    if (showFullScreenGallery) {
+        com.example.moveup.presentation.common.FullScreenMediaViewer(
+            mediaList = playgroundMedia,
             initialIndex = selectedMediaIndex,
-            onDismiss = { showFullScreenImage = false }
+            onDismiss = { showFullScreenGallery = false }
         )
     }
     
-    // Show full-screen video viewer
-    if (showFullScreenVideo && selectedMedia != null) {
-        FullScreenVideoViewer(
-            videoUrl = selectedMedia!!.url,
-            onDismiss = { showFullScreenVideo = false }
-        )
-    }
+    // Removed old separate viewers logic
 
     Column(
         modifier = Modifier
@@ -238,12 +232,8 @@ fun MatchDetailsContent(
             itemId = gameId,
             allMedia = playgroundMedia,
             onMediaClick = {
-                // Open appropriate viewer based on media type
-                if (selectedMedia?.type == "video") {
-                    showFullScreenVideo = true
-                } else {
-                    showFullScreenImage = true
-                }
+                // Open unified viewer for any media type
+                showFullScreenGallery = true
             },
             onThumbnailClick = { index, newMedia ->
                 selectedMediaIndex = index

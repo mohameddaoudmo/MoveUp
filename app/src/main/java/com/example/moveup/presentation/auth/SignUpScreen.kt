@@ -56,7 +56,10 @@ import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -153,9 +156,8 @@ fun SignUpScreen(
     
     val signUpState by viewModel.signUpState.collectAsState()
     val validationState by viewModel.validationState.collectAsState()
-    val context = LocalContext.current
-    
-    // 1. Wizard State
+    val nationalityError by viewModel.nationalityError.collectAsState()
+
     var currentStep by rememberSaveable { mutableIntStateOf(1) }
     val totalSteps = 4
     
@@ -164,7 +166,7 @@ fun SignUpScreen(
     var errorFieldName by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf("") }
     var errorStep by remember { mutableIntStateOf(1) }
-
+val context = LocalContext.current
     // Handle API Response
     LaunchedEffect(signUpState) {
         when(val state = signUpState) {
@@ -191,8 +193,8 @@ fun SignUpScreen(
                     // Determine which step the field is in
                     val step = when (fieldName.lowercase().trim()) {
                         "firstname", "first_name", "lastname", "last_name", "phone", "phone_number", "phone_no", "nickname", "nick_name", "gender" -> 1
-                        "self_ranking", "selfranking", "skill_level", "image", "profile_image" -> 2
-                        "email", "e-mail", "password", "pass", "date_of_birth", "dob", "birth_date", "position_id", "position", "preferred_position", "address", "location" -> 3
+                        "email", "e-mail", "password", "pass", "date_of_birth", "dob", "birth_date", "position_id", "position", "preferred_position", "address", "location" -> 2
+                        "self_ranking", "selfranking", "skill_level", "image", "profile_image" -> 3
                         else -> currentStep // Stay on current step if unknown
                     }
                     
@@ -335,12 +337,12 @@ fun SignUpScreen(
                                 if (viewModel.validateStep1()) {
                                     viewModel.validateStep(1)
                                 }
-                            } else if (currentStep == 3) {
-                                if (viewModel.validateStep3()) {
-                                    viewModel.validateStep(3)
+                            } else if (currentStep == 2) {
+                                if (viewModel.validateStep3()) { // Local validation for Account Info (now Step 2)
+                                    viewModel.validateStep(2) // Remote validation for Account Info
                                 }
                             } else {
-                                // Steps with only local or no validation
+                                // Steps with only local or no validation (Step 3 now Skill/Image)
                                 currentStep++
                             }
                         } else {
@@ -407,14 +409,11 @@ fun SignUpScreen(
                                 nickName, { viewModel.updateNickName(it) }, nickNameError,
                                 phoneNumber, { viewModel.updatePhoneNumber(it) }, phoneError,
                                 gender, { viewModel.updateGender(it) }, genderError,
-                                nationality, { name, code -> viewModel.updateNationality(name, code) },
-                                countryCode
+                                nationality, { name, code -> viewModel.updateNationality(name, code) }, nationalityError,
+                                countryCode,
+                                onPhoneCountryCodeChange = { viewModel.updatePhoneCountryCode(it) }
                             )
-                            2 -> Step2Content(
-                                skillLevel, { viewModel.updateSkillLevel(it) }, skillLevelError,
-                                imageUri, { viewModel.updateImageUri(it) }, imageError
-                            )
-                            3 -> Step3Content(
+                            2 -> Step3Content(
                                 email, { viewModel.updateEmail(it) }, emailError,
                                 password, { viewModel.updatePassword(it) }, passwordError,
                                 dob, { viewModel.updateDateOfBirth(it) }, dobError,
@@ -423,7 +422,11 @@ fun SignUpScreen(
                                 locations = locations,
                                 onOpenMap = onNavigateToMap
                             )
-                            4 -> { // Sport Selection (Was Step 2)
+                            3 -> Step2Content(
+                                skillLevel, { viewModel.updateSkillLevel(it) }, skillLevelError,
+                                imageUri, { viewModel.updateImageUri(it) }, imageError
+                            )
+                            4 -> { // Sport Selection
                                 // Map Categories to SportOptions
                                 val sports = remember(categories) {
                                     categories.map { category ->
@@ -480,8 +483,9 @@ fun Step1Content(
     nickName: String, onNickChange: (String) -> Unit, nickNameError: String? = null,
     phone: String, onPhoneChange: (String) -> Unit, phoneError: String? = null,
     gender: String, onGenderChange: (String) -> Unit, genderError: String? = null,
-    nationality: String, onNationalityChange: (String, String) -> Unit,
-    countryCode: String = ""
+    nationality: String, onNationalityChange: (String, String) -> Unit, nationalityError: String? = null,
+    countryCode: String = "",
+    onPhoneCountryCodeChange: (String) -> Unit = {}
 ) {
     var showCountryPicker by remember { mutableStateOf(false) }
 
@@ -530,6 +534,9 @@ fun Step1Content(
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 
+            val interactionSource = remember { MutableInteractionSource() }
+            val isFocused by interactionSource.collectIsFocusedAsState()
+
             OutlinedTextField(
                 value = phone,
                 onValueChange = { newValue ->
@@ -539,10 +546,11 @@ fun Step1Content(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                placeholder = { Text("Enter Your Phone Number") },
+                placeholder = { Text("Enter Phone Number") },
                 isError = phoneError != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                interactionSource = interactionSource,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Color(0xFF007AFF),
                     unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
@@ -553,10 +561,20 @@ fun Step1Content(
                 leadingIcon = {
                     Row(
                         modifier = Modifier
-                            .padding(start = 8.dp)
-                            .clip(RoundedCornerShape(4.dp))
+                            .height(56.dp) // Force height to match TextField default
+                            .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))
+                            .border(
+                                width = if (phoneError != null || isFocused) 2.dp else 1.dp,
+                                color = when {
+                                    phoneError != null -> MaterialTheme.colorScheme.error
+                                    isFocused -> Color(0xFF007AFF)
+                                    else -> Color.LightGray.copy(alpha = 0.5f)
+                                },
+                                shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp)
+                            )
+                            .background(Color(0xFFF0F0F0))
                             .clickable { showCountryPickerSheet = true }
-                            .padding(4.dp),
+                            .padding(start = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -575,6 +593,8 @@ fun Step1Content(
                 }
             )
             
+
+
             if (phoneError != null) {
                 Text(
                     text = phoneError,
@@ -591,6 +611,7 @@ fun Step1Content(
                 showDialCode = true,
                 onCountrySelected = { country ->
                     selectedCountry = country
+                    onPhoneCountryCodeChange(country.dialCode)
                     showCountryPickerSheet = false
                 }
             )
@@ -600,8 +621,8 @@ fun Step1Content(
         LabeledReadOnlyField(
             label = "Nationality",
             value = nationality.ifEmpty { "Select Nationality" },
-            icon = Icons.Default.KeyboardArrowDown,
-            error = null, // Can add validation later if needed
+            trailingContent = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray) },
+            error = nationalityError,
             onClick = { showCountryPicker = true },
             leadingContent = if (countryCode.isNotEmpty()) {
                 {
@@ -614,9 +635,9 @@ fun Step1Content(
                             .build(),
                         contentDescription = "Flag",
                         modifier = Modifier
-                            .size(24.dp)
-                            .clip(RoundedCornerShape(2.dp)),
-                        contentScale = ContentScale.Fit,
+                            .size(32.dp)
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop,
                         loading = {
                             com.example.moveup.presentation.common.ShimmerBox(
                                 modifier = Modifier.fillMaxSize()
@@ -871,7 +892,12 @@ fun Step3Content(
             }
         )
         
-        LabeledReadOnlyField("Date of Birth", dob.ifEmpty { "DD-MM-YYYY" }, Icons.Default.CalendarToday, error = dobError) {
+        LabeledReadOnlyField(
+             label = "Date of Birth", 
+             value = dob.ifEmpty { "DD-MM-YYYY" }, 
+             leadingContent = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color.Gray) }, 
+             error = dobError
+        ) {
             calendarState.show()
         }
 
@@ -926,16 +952,32 @@ fun Step3Content(
             }
         }
         
-        LabeledReadOnlyField("Preferred Position", position.ifEmpty { "Select Position..." }, Icons.Default.KeyboardArrowDown, error = positionError) {
+        LabeledReadOnlyField(
+            label = "Preferred Position", 
+            value = position.ifEmpty { "Select Position..." }, 
+            trailingContent = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray) }, 
+            error = positionError
+        ) {
             showBottomSheet = true
         }
 
         Spacer(modifier = Modifier.height(16.dp))
         
         // Location Map Picker
-        LabeledReadOnlyField("Location", location.ifEmpty { "Select on Map" }, Icons.Default.KeyboardArrowDown, error = locationError) {
-            onOpenMap()
-        }
+        LabeledReadOnlyField(
+            label = "Location",
+            value = location.ifEmpty { "Select Location" },
+            trailingContent = { 
+                Icon(
+                    painter = painterResource(id = R.drawable.location),
+                    contentDescription = null,
+                    tint = Color.Unspecified,
+                    modifier = Modifier.size(24.dp)
+                ) 
+            },
+            error = locationError,
+            onClick = onOpenMap // Assuming map navigation
+        )
     }
 }
 
@@ -1040,7 +1082,7 @@ fun PasswordTextField(label: String, value: String, onValueChange: (String) -> U
 fun LabeledReadOnlyField(
     label: String, 
     value: String, 
-    icon: androidx.compose.ui.graphics.vector.ImageVector, 
+    trailingContent: (@Composable () -> Unit)? = null,
     error: String? = null, 
     leadingContent: (@Composable () -> Unit)? = null,
     onClick: () -> Unit
@@ -1050,8 +1092,8 @@ fun LabeledReadOnlyField(
         OutlinedTextField(
             value = value, onValueChange = {},
             readOnly = true,
-            trailingIcon = leadingContent ?: { Icon(icon, contentDescription = null, tint = Color.Gray) },
-            leadingIcon= if (leadingContent != null) { { Icon(icon, contentDescription = null, tint = Color.Gray) } } else null,
+            trailingIcon = trailingContent,
+            leadingIcon= leadingContent,
             modifier = Modifier.fillMaxWidth().clickable { onClick() },
             enabled = false, // Disable typing, handle click on modifier
             shape = RoundedCornerShape(12.dp),
@@ -1128,18 +1170,19 @@ fun ProfileImageUpload(
     Box(
         contentAlignment = Alignment.BottomEnd,
         modifier = Modifier
-    ) {
+    )
+    {
         // The Main Profile Image
         val painter = if (initialImageUri != null) {
             rememberAsyncImagePainter(initialImageUri)
         } else {
-            painterResource(id = R.drawable.profileguest)
+            painterResource(id = R.drawable.profileimgsignup)
         }
 
         Image(
             painter = painter,
             contentDescription = "Profile Picture",
-            contentScale = ContentScale.Crop,
+            contentScale = ContentScale.FillBounds,
             modifier = Modifier
                 .size(140.dp)
                 .clip(CircleShape)

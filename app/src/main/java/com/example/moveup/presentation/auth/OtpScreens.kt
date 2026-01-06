@@ -107,14 +107,16 @@ fun OtpVerificationScreen(
     onBack: () -> Unit,
     viewModel: OTPViewModel = hiltViewModel()
 ) {
-    // State for 4 digits
     val otpValues = remember { mutableStateListOf("", "", "", "") }
     val focusRequesters = remember { List(4) { FocusRequester() } }
     
     val verificationState by viewModel.verificationState.collectAsState()
+    val resendOtpState by viewModel.resendOtpState.collectAsState()
     val scope = rememberCoroutineScope()
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
+    
+    val snackbarHostState = remember { SnackbarHostState() }
 
     // Check if all filled to enable button
     val isFull = otpValues.all { it.isNotEmpty() }
@@ -157,6 +159,27 @@ fun OtpVerificationScreen(
         }
     }
     
+    // Handle Resend OTP State
+    LaunchedEffect(resendOtpState) {
+        when (val state = resendOtpState) {
+            is com.example.moveup.core.util.Resource.Success -> {
+                snackbarHostState.showSnackbar(
+                    message = state.data ?: "OTP sent successfully",
+                    duration = SnackbarDuration.Short
+                )
+                viewModel.resetResendState()
+            }
+            is com.example.moveup.core.util.Resource.Error -> {
+                snackbarHostState.showSnackbar(
+                    message = state.message ?: "Failed to resend OTP",
+                    duration = SnackbarDuration.Short
+                )
+                viewModel.resetResendState()
+            }
+            else -> { /* Do nothing for Loading and null */ }
+        }
+    }
+    
     if (errorMessage != null) {
         AlertDialog(
             onDismissRequest = { errorMessage = null },
@@ -173,6 +196,7 @@ fun OtpVerificationScreen(
     Scaffold(
         modifier = Modifier.background(Color.White).systemBarsPadding(),
         containerColor = Color(0xFFF9F9F9),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = { SimpleTopBar(onBack) }
     ) { padding ->
         Column(
@@ -231,6 +255,22 @@ fun OtpVerificationScreen(
             }
 
             Spacer(modifier = Modifier.weight(1f))
+            
+            // Resend OTP text button
+            TextButton(
+                onClick = {
+                    viewModel.resendOtp(email)
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text(
+                    text = "Didn't receive the code? Resend OTP",
+                    color = Color(0xFF007AFF),
+                    fontSize = 14.sp
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(16.dp))
 
             BlueButton(text = "Confirm", enabled = isFull && !isLoading) {
                 val otp = otpValues.joinToString("")

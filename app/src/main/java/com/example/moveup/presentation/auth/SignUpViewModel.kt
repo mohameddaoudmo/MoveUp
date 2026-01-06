@@ -56,6 +56,9 @@ class SignUpViewModel @Inject constructor(
     private val _phoneNumber = MutableStateFlow("")
     val phoneNumber: StateFlow<String> = _phoneNumber.asStateFlow()
     
+    private val _phoneCountryCode = MutableStateFlow("+20") // Phone dial code like +20
+    val phoneCountryCode: StateFlow<String> = _phoneCountryCode.asStateFlow()
+    
     private val _nationality = MutableStateFlow("")
     val nationality: StateFlow<String> = _nationality.asStateFlow()
 
@@ -83,6 +86,9 @@ class SignUpViewModel @Inject constructor(
 
     private val _phoneError = MutableStateFlow<String?>(null)
     val phoneError: StateFlow<String?> = _phoneError.asStateFlow()
+
+    private val _nationalityError = MutableStateFlow<String?>(null)
+    val nationalityError: StateFlow<String?> = _nationalityError.asStateFlow()
 
     private val _genderError = MutableStateFlow<String?>(null)
     val genderError: StateFlow<String?> = _genderError.asStateFlow()
@@ -249,6 +255,10 @@ class SignUpViewModel @Inject constructor(
         _phoneNumber.value = value
         _phoneError.value = null
     }
+    
+    fun updatePhoneCountryCode(dialCode: String) {
+        _phoneCountryCode.value = dialCode
+    }
 
     fun updateNationality(name: String, code: String) {
         _nationality.value = name
@@ -284,6 +294,16 @@ class SignUpViewModel @Inject constructor(
         
         if (_phoneNumber.value.isBlank()) {
             _phoneError.value = "Phone Number is required"
+            isValid = false
+        }
+        
+        if (_nickName.value.isBlank()) {
+            _nickNameError.value = "Nick Name is required"
+            isValid = false
+        }
+
+        if (_nationality.value.isEmpty()) {
+            _nationalityError.value = "Nationality is required"
             isValid = false
         }
         
@@ -429,6 +449,7 @@ class SignUpViewModel @Inject constructor(
         _dobError.value = null
         _positionError.value = null
         _locationError.value = null
+        _nationalityError.value = null
     }
     
     fun resetSignUpState() {
@@ -447,7 +468,7 @@ class SignUpViewModel @Inject constructor(
                     phone = _phoneNumber.value,
                     nickName = _nickName.value
                 )
-                3 -> com.example.moveup.data.remote.dto.ValidateRequestDto(
+                2 -> com.example.moveup.data.remote.dto.ValidateRequestDto(
                     email = _email.value
                 )
                 else -> null
@@ -488,8 +509,12 @@ class SignUpViewModel @Inject constructor(
             createPartInMap("FirstName", _firstName.value)
             createPartInMap("LastName", _lastName.value)
             createPartInMap("phone", _phoneNumber.value)
+            // Send phone dial code as CountryCode
+            if (_phoneCountryCode.value.isNotEmpty()) {
+                createPartInMap("CountryCode", _phoneCountryCode.value)
+            }
+            // Send nationality country code as Nationality if available
             if (_countryCode.value.isNotEmpty()) {
-                createPartInMap("CountryCode", _countryCode.value)
                 createPartInMap("Nationality", _countryCode.value)
             }
             createPartInMap("email", _email.value)
@@ -497,6 +522,11 @@ class SignUpViewModel @Inject constructor(
             
             val posId = _selectedPositionId.value?.toString() ?: "1" // Default to 1 if not selected
             createPartInMap("position_id", posId)
+            
+            // Add category_id from selected sport
+            if (_selectedSport.value.isNotEmpty()) {
+                createPartInMap("category_id", _selectedSport.value)
+            }
             
             val genderValue = if (_gender.value.equals("Men", ignoreCase = true)) "male" else "female"
             createPartInMap("gender", genderValue) 
@@ -606,13 +636,14 @@ class SignUpViewModel @Inject constructor(
                     "FirstName" to _firstName.value,
                     "LastName" to _lastName.value,
                     "phone" to _phoneNumber.value,
-                    "CountryCode" to _countryCode.value,
+                    "CountryCode" to _phoneCountryCode.value,
                     "Nationality" to _countryCode.value,
                     "email" to _email.value,
                     "self_Ranking" to _skillLevel.value.toInt().toString(),
                     "position_id" to "1",
                     "gender" to _gender.value.lowercase(),
-                    "password" to _password.value
+                    "password" to _password.value,
+                    "category_id" to _selectedSport.value
                 )
                 userRepository.signupPlaygroundMaster(stringFields).collect { result ->
                    _signUpState.value = result

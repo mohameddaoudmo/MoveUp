@@ -128,6 +128,11 @@ interface ApiService {
         @retrofit2.http.Body request: com.example.moveup.data.remote.dto.VerifyOtpRequestDto
     ): com.example.moveup.data.remote.dto.AuthResponseDto
 
+    @retrofit2.http.POST("auth/resend-otp")
+    suspend fun resendOtp(
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.ResendOtpRequestDto
+    ): com.example.moveup.data.remote.dto.AuthResponseDto
+
     @retrofit2.http.POST("auth/reset-password")
     suspend fun resetPassword(
         @retrofit2.http.Body request: com.example.moveup.data.remote.dto.ResetPasswordRequestDto

@@ -6,6 +6,8 @@ import androidx.annotation.OptIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -18,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -37,17 +41,78 @@ import com.example.moveup.domain.model.Media
 /**
  * Video player composable using ExoPlayer with caching support and fullscreen
  */
+/**
+ * Wrapper for zoomable content
+ */
+@Composable
+fun ZoomableBox(
+    modifier: Modifier = Modifier,
+    onTap: (() -> Unit)? = null,
+    content: @Composable () -> Unit
+) {
+    var scale by remember { mutableStateOf(1f) }
+    var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(0.dp))
+            .pointerInput(Unit) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    scale = maxOf(1f, minOf(scale * zoom, 5f))
+                    
+                    val maxX = (size.width * (scale - 1)) / 2
+                    val maxY = (size.height * (scale - 1)) / 2
+                    
+                    val newOffset = offset + pan
+                    offset = androidx.compose.ui.geometry.Offset(
+                        x = newOffset.x.coerceIn(-maxX, maxX),
+                        y = newOffset.y.coerceIn(-maxY, maxY)
+                    )
+                }
+            }
+            .then(if (onTap != null) {
+                Modifier.pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { onTap() }
+                    )
+                }
+            } else Modifier)
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .graphicsLayer(
+                    scaleX = scale,
+                    scaleY = scale,
+                    translationX = offset.x,
+                    translationY = offset.y
+                )
+        ) {
+            content()
+        }
+    }
+}
+
+/**
+ * Video player composable using ExoPlayer with caching support and fullscreen
+ */
 @OptIn(UnstableApi::class)
 @Composable
 fun VideoPlayer(
     videoUrl: String,
     modifier: Modifier = Modifier,
+    autoPlay: Boolean = false,
+    enableZoom: Boolean = true,
+    showControls: Boolean = true,
+    onControllerVisibilityChanged: ((Boolean) -> Unit)? = null,
+    onTap: (() -> Unit)? = null, // Added param
     onFullScreenClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     var isFullScreen by remember { mutableStateOf(false) }
     
     val exoPlayer = remember {
+        // ... (cache logic same)
         // Use shared cache manager instead of creating new instance
         val cache = VideoCacheManager.getCache(context)
         
@@ -68,9 +133,14 @@ fun VideoPlayer(
             .apply {
                 setMediaItem(MediaItem.fromUri(videoUrl))
                 prepare()
-                playWhenReady = false // Don't autoplay
+                playWhenReady = autoPlay
                 repeatMode = Player.REPEAT_MODE_OFF
             }
+    }
+    
+    // Update playWhenReady if autoPlay changes
+    LaunchedEffect(autoPlay) {
+        exoPlayer.playWhenReady = autoPlay
     }
     
     DisposableEffect(Unit) {
@@ -82,6 +152,7 @@ fun VideoPlayer(
     // Show fullscreen dialog if enabled
     if (isFullScreen) {
         androidx.compose.ui.window.Dialog(
+             // ... (dialog logic same)
             onDismissRequest = { isFullScreen = false },
             properties = androidx.compose.ui.window.DialogProperties(
                 usePlatformDefaultWidth = false,
@@ -93,26 +164,31 @@ fun VideoPlayer(
                     .fillMaxSize()
                     .background(Color.Black)
             ) {
-                AndroidView(
-                    factory = { ctx ->
-                        PlayerView(ctx).apply {
-                            player = exoPlayer
-                            useController = true
-                            controllerShowTimeoutMs = 3000
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
+                 // In internal fullscreen, force controls? Or respect param? 
+                 // Respect param mostly, but usually internal fullscreen needs controls.
+                 // For now, simple pass through logic.
+                ZoomableBox(modifier = Modifier.fillMaxSize()) {
+                    AndroidView(
+                        factory = { ctx ->
+                            PlayerView(ctx).apply {
+                                player = exoPlayer
+                                useController = true // Always controls in internal fullscreen
+                                controllerShowTimeoutMs = 3000
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
                 
                 // Close button
-                IconButton(
+                 IconButton(
                     onClick = { isFullScreen = false },
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(16.dp)
                         .zIndex(1f)
                 ) {
-                    Icon(
+                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Exit Fullscreen",
                         tint = Color.White,
@@ -122,46 +198,70 @@ fun VideoPlayer(
             }
         }
     } else {
-        // Show inline player ONLY when not in fullscreen
-        // This forces re-creation/re-attachment when returning from fullscreen
-        AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    player = exoPlayer
-                    layoutParams = FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                    useController = true
+        // Inline player
+        if (enableZoom) {
+            ZoomableBox(
+                modifier = modifier,
+                onTap = onTap // Pass tap handler
+            ) {
+                 PlayerViewContainer(exoPlayer, showControls, onControllerVisibilityChanged, onFullScreenClick) { isFullScreen = true }
+            }
+        } else {
+             Box(
+                modifier = modifier.then(
+                    if (onTap != null) {
+                        Modifier.pointerInput(Unit) {
+                            detectTapGestures(onTap = { onTap() })
+                        }
+                    } else Modifier
+                )
+             ) {
+                 PlayerViewContainer(exoPlayer, showControls, onControllerVisibilityChanged, onFullScreenClick) { isFullScreen = true }
+             }
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun PlayerViewContainer(
+    exoPlayer: ExoPlayer,
+    showControls: Boolean,
+    onControllerVisibilityChanged: ((Boolean) -> Unit)?,
+    onFullScreenClick: (() -> Unit)?,
+    onInternalFullScreen: () -> Unit
+) {
+    AndroidView(
+        factory = { ctx ->
+            PlayerView(ctx).apply {
+                player = exoPlayer
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                useController = showControls
                 controllerShowTimeoutMs = 3000
                 
-                // Add fullscreen button listener
-                setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { visibility ->
-                    // Controller visibility changed
-                })
-                
-                // Enable fullscreen button
                 setShowNextButton(false)
                 setShowPreviousButton(false)
                 
-                // Listen for fullscreen button clicks
+                setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { visibility ->
+                    onControllerVisibilityChanged?.invoke(visibility == android.view.View.VISIBLE)
+                })
+                
                 setFullscreenButtonClickListener { fullScreenRequested ->
                     if (fullScreenRequested) {
-                        // User clicked fullscreen
-                        onFullScreenClick?.invoke() ?: run {
-                            // Use built-in fullscreen - set state directly
-                            isFullScreen = true
-                        }
+                        onFullScreenClick?.invoke() ?: onInternalFullScreen()
                     }
                 }
             }
         },
         update = { playerView ->
             playerView.player = exoPlayer
+            playerView.useController = showControls
         },
-        modifier = modifier
+        modifier = Modifier.fillMaxSize()
     )
-}
 }
 
 /**
@@ -175,36 +275,50 @@ fun MediaDisplay(
     contentScale: ContentScale = ContentScale.Crop,
     placeholderRes: Int = R.drawable.playgroundplaceholder,
     errorRes: Int = R.drawable.playgroundplaceholder,
+    autoPlay: Boolean = false,
+    showControls: Boolean = true, // Added param
     onImageClick: (() -> Unit)? = null
 ) {
     Box(modifier = modifier) {
         if (media != null) {
             when (media.type.lowercase()) {
                 "image" -> {
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(media.url)
-                            .crossfade(true)
-                            .placeholder(placeholderRes)
-                            .error(errorRes)
-                            .build(),
-                        contentDescription = null,
-                        contentScale = contentScale,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(
-                                if (onImageClick != null) {
-                                    Modifier.clickable { onImageClick() }
-                                } else Modifier
-                            )
-                    )
+                    ZoomableBox(modifier = Modifier.fillMaxSize()) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(media.url)
+                                .crossfade(true)
+                                .placeholder(placeholderRes)
+                                .error(errorRes)
+                                .build(),
+                            contentDescription = null,
+                            contentScale = contentScale,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .then(
+                                    if (onImageClick != null) {
+                                        Modifier.clickable { onImageClick() }
+                                    } else Modifier
+                                )
+                        )
+                    }
                 }
                 "video" -> {
                     // Play actual video using ExoPlayer
-                    VideoPlayer(
-                        videoUrl = media.url,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    // If controls are hidden, we wrap in a clickable box to handle 'click' (e.g. to open fullscreen)
+                    // and allow ZoomableBox to handle gestures
+                    val videoModifier = Modifier.fillMaxSize()
+
+                    Box {
+                        VideoPlayer(
+                            videoUrl = media.url,
+                            modifier = videoModifier,
+                            autoPlay = autoPlay,
+                            showControls = showControls,
+                            enableZoom = true, // Always enable internal zoom container
+                            onTap = onImageClick // Pass click action to player tap detection
+                        )
+                    }
                 }
                 else -> {
                     // Unknown type, show placeholder
@@ -265,11 +379,14 @@ fun MediaDisplayFromUrl(
  * Displays media thumbnail (for thumbnails/previews)
  * Shows static preview with play icon for videos instead of full player
  */
+
 @Composable
 fun MediaThumbnail(
     media: Media?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
+    videoThumbnails: Int = R.drawable.videothnmbnail,
+
     placeholderRes: Int = R.drawable.playgroundplaceholder,
     errorRes: Int = R.drawable.playgroundplaceholder
 ) {
@@ -298,7 +415,7 @@ fun MediaThumbnail(
                     ) {
                         // Background - use placeholder or try to load video thumbnail
                         Image(
-                            painter = painterResource(id = placeholderRes),
+                            painter = painterResource(id = videoThumbnails),
                             contentDescription = null,
                             contentScale = contentScale,
                             modifier = Modifier.fillMaxSize()

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -759,7 +760,12 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
             value = selectedDate?.format(dateFormatter) ?: data.date.ifEmpty { "Select Date" },
             onValueChange = {},
             readOnly = true,
-            leadingIcon = { Icon(painter = painterResource(R.drawable.clip_path_group__9_), contentDescription = null) },
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.clip_path_group__9_),
+                    contentDescription = null
+                )
+            },
             trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -775,24 +781,83 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
         )
 
         Spacer(modifier = Modifier.height(24.dp))
+        
+        Column(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Start Time", fontWeight = FontWeight.Normal, color = Color.Black)
+            Spacer(Modifier.height(12.dp))
+            
+            // Parse current start time to extract hour and minute
+            val startTimeParts = data.startTime.split(":")
+            val startHour = startTimeParts.getOrNull(0)?.trim()?.toIntOrNull() ?: 12
+            val startMinute = startTimeParts.getOrNull(1)?.trim()?.split(" ")?.getOrNull(0)?.toIntOrNull() ?: 0
+            val startPeriod = if (data.startTime.contains("PM", ignoreCase = true)) "PM" else "AM"
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                CompactTimeInputScreen(
+                    time = data.startTime,
+                    onTimeChange = { onUpdate(data.copy(startTime = it)) },
+                    onHourIncrement = {
+                        val newHour = if (startHour >= 12) 1 else startHour + 1
+                        onUpdate(data.copy(startTime = String.format("%02d:%02d %s", newHour, startMinute, startPeriod)))
+                    },
+                    onHourDecrement = {
+                        val newHour = if (startHour <= 1) 12 else startHour - 1
+                        onUpdate(data.copy(startTime = String.format("%02d:%02d %s", newHour, startMinute, startPeriod)))
+                    },
+                    onMinuteIncrement = {
+                        val newMinute = (startMinute + 5) % 60
+                        onUpdate(data.copy(startTime = String.format("%02d:%02d %s", startHour, newMinute, startPeriod)))
+                    },
+                    onMinuteDecrement = {
+                        val newMinute = if (startMinute < 5) 55 else startMinute - 5
+                        onUpdate(data.copy(startTime = String.format("%02d:%02d %s", startHour, newMinute, startPeriod)))
+                    }
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(16.dp))
 
-        Text("Start Time", fontWeight = FontWeight.Normal, color = Color.Black)
-        Spacer(Modifier.height(12.dp))
-
-        CompactTimeInputScreen(
-            time = data.startTime,
-            onTimeChange = { onUpdate(data.copy(startTime = it)) }
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text("End Time", fontWeight = FontWeight.Normal, color = Color.Black)
-        Spacer(Modifier.height(12.dp))
-        CompactTimeInputScreen(
-            time = data.endTime,
-            onTimeChange = { onUpdate(data.copy(endTime = it)) }
-        )
+            Text("End Time", fontWeight = FontWeight.Normal, color = Color.Black)
+            Spacer(Modifier.height(12.dp))
+            
+            // Parse current end time to extract hour and minute
+            val endTimeParts = data.endTime.split(":")
+            val endHour = endTimeParts.getOrNull(0)?.trim()?.toIntOrNull() ?: 12
+            val endMinute = endTimeParts.getOrNull(1)?.trim()?.split(" ")?.getOrNull(0)?.toIntOrNull() ?: 0
+            val endPeriod = if (data.endTime.contains("PM", ignoreCase = true)) "PM" else "AM"
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                CompactTimeInputScreen(
+                    time = data.endTime,
+                    onTimeChange = { onUpdate(data.copy(endTime = it)) },
+                    onHourIncrement = {
+                        val newHour = if (endHour >= 12) 1 else endHour + 1
+                        onUpdate(data.copy(endTime = String.format("%02d:%02d %s", newHour, endMinute, endPeriod)))
+                    },
+                    onHourDecrement = {
+                        val newHour = if (endHour <= 1) 12 else endHour - 1
+                        onUpdate(data.copy(endTime = String.format("%02d:%02d %s", newHour, endMinute, endPeriod)))
+                    },
+                    onMinuteIncrement = {
+                        val newMinute = (endMinute + 5) % 60
+                        onUpdate(data.copy(endTime = String.format("%02d:%02d %s", endHour, newMinute, endPeriod)))
+                    },
+                    onMinuteDecrement = {
+                        val newMinute = if (endMinute < 5) 55 else endMinute - 5
+                        onUpdate(data.copy(endTime = String.format("%02d:%02d %s", endHour, newMinute, endPeriod)))
+                    }
+                )
+            }
+        }
     }
-    
     // Calendar Dialog with custom colors
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme.copy(
@@ -853,7 +918,17 @@ fun TimePickerRow(time: String) {
         }
     }
 }
-
+@Composable
+fun ArrowButtons(onIncrement: () -> Unit, onDecrement: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton(onClick = onIncrement, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Default.KeyboardArrowUp, tint = Color.Black, contentDescription = null, modifier = Modifier.size(48.dp))
+        }
+        IconButton(onClick = onDecrement, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Default.KeyboardArrowDown,  tint = Color.Black,contentDescription = null, modifier = Modifier.size(48.dp))
+        }
+    }
+}
 // --- Step 3: Settings ---
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
