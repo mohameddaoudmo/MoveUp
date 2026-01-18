@@ -276,14 +276,36 @@ fun MediaDisplay(
     placeholderRes: Int = R.drawable.playgroundplaceholder,
     errorRes: Int = R.drawable.playgroundplaceholder,
     autoPlay: Boolean = false,
-    showControls: Boolean = true, // Added param
+    showControls: Boolean = true,
+    enableZoom: Boolean = true, // NEW: Control zoom gestures
     onImageClick: (() -> Unit)? = null
 ) {
     Box(modifier = modifier) {
         if (media != null) {
             when (media.type.lowercase()) {
                 "image" -> {
-                    ZoomableBox(modifier = Modifier.fillMaxSize()) {
+                    if (enableZoom) {
+                        ZoomableBox(modifier = Modifier.fillMaxSize()) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(media.url)
+                                    .crossfade(true)
+                                    .placeholder(placeholderRes)
+                                    .error(errorRes)
+                                    .build(),
+                                contentDescription = null,
+                                contentScale = contentScale,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .then(
+                                        if (onImageClick != null) {
+                                            Modifier.clickable { onImageClick() }
+                                        } else Modifier
+                                    )
+                            )
+                        }
+                    } else {
+                        // No zoom - direct image for carousels/lists
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
                                 .data(media.url)

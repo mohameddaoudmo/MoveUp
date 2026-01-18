@@ -10,6 +10,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -49,6 +52,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +74,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -177,215 +184,237 @@ fun PlayerHomeScreen(
                 isProfileEnabled = false
             ) 
         }
-    ) { paddingValues ->
-        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = { viewModel.refresh() },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            Column(
+        ) { paddingValues ->
+            val pullRefreshState = rememberPullToRefreshState()
+
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = { viewModel.refresh() },
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .padding(paddingValues),
+                state = pullRefreshState
             ) {
-                // 1. Top Header
-                TopHeaderSection(
-                    isGuest = isGuest,
-                    onAddClick = {
-                        if (isGuest) {
-                            showLoginDialog = true
-                        } else {
-                            onNavigateToAddMatch()
-                        }
-                    },
-                    onProfileClick = {
-                        if (isGuest) {
-                            showLoginDialog = true
-                        } else {
-                            onNavigateToProfile(userName ?: "Player", userProfileImage)
-                        }
-                    },
-                    viewModel = viewModel,
-                    onNotificationsClick = onNavigateToNotifications
-                )
-
-                // 2. Filter Chips
-                // FilterSection()
-
-                // 3. Upcoming Match Banner
-                if (!isGuest) {
-                    UpcomingMatchSection()
-                }
-
-                // 4. Games Nearby Header & List
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    Text(
-                        text = "Games Nearby",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = TextBlack
-                    )
-                    Text(
-                        text = "See More",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = PrimaryBlue,
-                        modifier = Modifier.clickable { onNavigateToAllMatches() }
-                    )
-                }
+                    // 1. Top Header
+                    item {
+                        TopHeaderSection(
+                            isGuest = isGuest,
+                            onAddClick = {
+                                if (isGuest) {
+                                    showLoginDialog = true
+                                } else {
+                                    onNavigateToAddMatch()
+                                }
+                            },
+                            onProfileClick = {
+                                if (isGuest) {
+                                    showLoginDialog = true
+                                } else {
+                                    onNavigateToProfile(userName ?: "Player", userProfileImage)
+                                }
+                            },
+                            viewModel = viewModel,
+                            onNotificationsClick = onNavigateToNotifications
+                        )
+                    }
 
-                // Nearby Games Content
-                when (val state = nearbyMatchesState) {
-                    UiState.Loading -> {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            repeat(2) {
-                                com.example.moveup.presentation.common.GameCardShimmer()
-                                Spacer(modifier = Modifier.height(16.dp))
-                            }
+                    // 2. Filter Chips
+                    // FilterSection()
+
+                    // 3. Upcoming Match Banner
+                    if (!isGuest) {
+                        item {
+                            UpcomingMatchSection()
                         }
                     }
-                    is UiState.Success -> {
-                        val matches = (nearbyMatchesState as UiState.Success).data
-                        matches.forEachIndexed { index, match ->
-                            GameCardItem(
-                                date = match.date,
-                                time = match.startTime,
-                                modifier = Modifier.padding(horizontal = 20.dp),
-                                gameId = match.id.toString(),
-                                title = match.name,
-                                hostName = "${match.organizer.firstName} ${match.organizer.lastName}",
-                                distance = match.distance?.let { String.format("%.1f Km", it / 1000) } ?: "N/A",
-                                players = "${match.playersCount}/${match.playersPerSide * 2}",
-                                price = "$${match.price}",
-                                imageUrl = match.playground.image,
-                                onClaimSpot = onNavigateToMatchDetails
-                            )
-                            if (index < matches.size - 1) {
-                                Spacer(modifier = Modifier.height(16.dp))
-                            }
-                        }
-                    }
-                    is UiState.Error -> {
-                        Box(
+
+                    // 4. Games Nearby Header & List
+                    item {
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(200.dp)
-                                .padding(horizontal = 20.dp),
-                            contentAlignment = Alignment.Center
+                                .padding(horizontal = 20.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = "Failed to load nearby games",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = TextGray
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Button(
-                                    onClick = { viewModel.loadNearbyMatches() },
-                                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
-                                ) {
-                                    Text("Retry")
+                            Text(
+                                text = "Games Nearby",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = TextBlack
+                            )
+                            Text(
+                                text = "See More",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = PrimaryBlue,
+                                modifier = Modifier.clickable { onNavigateToAllMatches() }
+                            )
+                        }
+                    }
+
+                    // Nearby Games Content
+                    when (val state = nearbyMatchesState) {
+                        UiState.Loading -> {
+                            item {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    repeat(2) {
+                                        com.example.moveup.presentation.common.GameCardShimmer()
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                    }
                                 }
                             }
                         }
-                    }
-                    UiState.Idle -> {
-                        // Initial state - do nothing
-                    }
-                }
-
-                // 5. Featured Playgrounds
-                Spacer(modifier = Modifier.height(24.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Featured Playgrounds",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = TextBlack
-                    )
-                    Text(
-                        text = "See More",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = PrimaryBlue,
-                        modifier = Modifier.clickable { onNavigateToAllPlaygrounds() }
-                    )
-
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Featured Playgrounds Content
-                when (val state = nearbyPlaygroundsState) {
-                    UiState.Loading -> {
-                        com.example.moveup.presentation.common.PlaygroundCarouselShimmer()
-                    }
-                    is UiState.Success -> {
-                        val playgrounds = state.data
-                        if (playgrounds.isNotEmpty()) {
-                            FeaturedListCarousel(
-                                playgrounds = playgrounds,
-                                onPlaygroundClick = onNavigateToPlaygroundDetails
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(200.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "No playgrounds found",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = TextGray
+                        is UiState.Success -> {
+                            val matches = (nearbyMatchesState as UiState.Success).data
+                            items(matches.size) { index ->
+                                val match = matches[index]
+                                GameCardItem(
+                                    date = match.date,
+                                    time = match.startTime,
+                                    modifier = Modifier.padding(horizontal = 20.dp),
+                                    gameId = match.id.toString(),
+                                    title = match.name,
+                                    hostName = "${match.organizer.firstName} ${match.organizer.lastName}",
+                                    distance = match.distance?.let { String.format("%.1f Km", it / 1000) } ?: "N/A",
+                                    players = "${match.playersCount}/${match.playersPerSide * 2}",
+                                    price = "$${match.price}",
+                                    imageUrl = match.playground.image,
+                                    onClaimSpot = onNavigateToMatchDetails
                                 )
-                            }
-                        }
-                    }
-                    is UiState.Error -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(200.dp)
-                                .padding(horizontal = 20.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = "Failed to load playgrounds",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = TextGray
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Button(
-                                    onClick = { viewModel.loadNearbyPlaygrounds() },
-                                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
-                                ) {
-                                    Text("Retry")
+                                if (index < matches.size - 1) {
+                                    Spacer(modifier = Modifier.height(16.dp))
                                 }
                             }
                         }
+                        is UiState.Error -> {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(200.dp)
+                                        .padding(horizontal = 20.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = "Failed to load nearby games",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = TextGray
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Button(
+                                            onClick = { viewModel.loadNearbyMatches() },
+                                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                                        ) {
+                                            Text("Retry")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        UiState.Idle -> {
+                            // Initial state - do nothing
+                        }
                     }
-                    UiState.Idle -> {
-                        // Initial state - do nothing
+
+                    // 5. Featured Playgrounds
+                    item {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Featured Playgrounds",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = TextBlack
+                            )
+                            Text(
+                                text = "See More",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = PrimaryBlue,
+                                modifier = Modifier.clickable { onNavigateToAllPlaygrounds() }
+                            )
+
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
                     }
-                }
-                
-                Spacer(modifier = Modifier.height(20.dp))
+
+                    // Featured Playgrounds Content
+                    when (val state = nearbyPlaygroundsState) {
+                        UiState.Loading -> {
+                            item {
+                                com.example.moveup.presentation.common.PlaygroundCarouselShimmer()
+                            }
+                        }
+                        is UiState.Success -> {
+                            val playgrounds = state.data
+                            item {
+                                if (playgrounds.isNotEmpty()) {
+                                    FeaturedListCarousel(
+                                        playgrounds = playgrounds,
+                                        onPlaygroundClick = onNavigateToPlaygroundDetails
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(200.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "No playgrounds found",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = TextGray
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        is UiState.Error -> {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(200.dp)
+                                        .padding(horizontal = 20.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = "Failed to load playgrounds",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = TextGray
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Button(
+                                            onClick = { viewModel.loadNearbyPlaygrounds() },
+                                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                                        ) {
+                                            Text("Retry")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        UiState.Idle -> {
+                            // Initial state - do nothing
+                        }
+                    }
+                    
+                    item {
+                        Spacer(modifier = Modifier.height(20.dp))
+                    }
+                } 
             }
         }
     }
-}
 
 // --- 1. HEADER SECTION ---
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalPermissionsApi::class)

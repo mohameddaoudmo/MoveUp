@@ -110,6 +110,9 @@ fun NavGraph(
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 },
+                onNavigateToVerifyOtp = { email ->
+                    navController.navigate(Screen.OtpVerification.createRoute(email, fromLogin = true))
+                },
                 onNavigateToForgotPassword = {
                     navController.navigate(Screen.ForgetPassword.route)
                 }
@@ -122,7 +125,7 @@ fun NavGraph(
                     navController.popBackStack()
                 },
                 onNavigateToNext = { email ->
-                    navController.navigate(Screen.OtpVerification.createRoute(email))
+                    navController.navigate(Screen.OtpVerification.createRoute(email, fromLogin = false))
                 },
                 onNavigateToMap = {
                     navController.navigate(Screen.Map.route)
@@ -133,11 +136,28 @@ fun NavGraph(
 
         composable(route = Screen.OtpVerification.route) { backStackEntry ->
             val email = backStackEntry.arguments?.getString("email") ?: ""
+            val fromLogin = backStackEntry.arguments?.getString("fromLogin")?.toBoolean() ?: false
+            val fromForgetPassword = backStackEntry.arguments?.getString("fromForgetPassword")?.toBoolean() ?: false
+            
             OtpVerificationScreen(
                 email = email,
-                onNavigateNext = {
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
+                fromLogin = fromLogin,
+                fromForgetPassword = fromForgetPassword,
+                onNavigateNext = { result ->
+                    if (fromForgetPassword) {
+                        // result is OTP
+                         navController.navigate(Screen.NewPassword.createRoute(email, result))
+                    } else {
+                        // result is Role
+                        val role = result
+                        val destination = when (role) {
+                            "PLAYER" -> Screen.PlayerHome.createRoute(false)
+                            "MANAGER" -> Screen.Home.createRoute(false)
+                            else -> Screen.Home.createRoute(false)
+                        }
+                        navController.navigate(destination) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
                     }
                 },
                 onBack = {
@@ -460,7 +480,7 @@ fun NavGraph(
                     navController.popBackStack()
                 },
                 onResetPasswordClick = { email ->
-                    navController.navigate(Screen.VerifyResetCode.createRoute(email))
+                    navController.navigate(Screen.OtpVerification.createRoute(email, fromForgetPassword = true))
                 }
             )
         }

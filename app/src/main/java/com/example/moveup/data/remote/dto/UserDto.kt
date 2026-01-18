@@ -18,7 +18,9 @@ data class UserDto(
     @SerializedName("role_id")
     val roleId: Int?,
     @SerializedName("role")
-    val role: RoleDto?
+    val role: RoleDto?,
+    @SerializedName("status")
+    val status: Boolean?
 )
 
 data class RoleDto(

@@ -23,15 +23,10 @@ import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
 import com.example.moveup.R
 import com.example.moveup.domain.model.Playground
-import androidx.compose.ui.platform.LocalView
-import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import kotlinx.coroutines.flow.distinctUntilChanged
+
+
 
 // ---------------------------------------------------------
 // 1. The "Pinched" Shape (Hourglass / Inverted Curve)
@@ -76,34 +71,23 @@ fun FeaturedListCarousel(
     playgrounds: List<Playground>,
     onPlaygroundClick: (String) -> Unit
 ) {
-    val view = LocalView.current
-    val listState = rememberLazyListState()
+    // Calculate curve depth based on density for consistency
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val curveDepthPx = with(density) { 30.dp.toPx() }
 
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.firstVisibleItemIndex }
-            .distinctUntilChanged()
-            .collect {
-                // Only trigger haptic if user is scrolling
-                if (listState.isScrollInProgress) {
-                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                }
-            }
-    }
-
-    // Apply the shape to the CONTAINER
+    // Apply the visual styling to the Box container
+    // DO NOT apply .clip() to LazyRow - it breaks scrolling!
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(320.dp) // Total height
-            // '80f' is how deep the curve cuts into the list
-            .clip(PinchedShape(curveDepth = 80f))
+            .height(320.dp)
+            .clip(PinchedShape(curveDepth = curveDepthPx))
+            .background(Color(0xFFEEEEEE))
     ) {
         LazyRow(
-            state = listState,
-            contentPadding = PaddingValues(horizontal = 0.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFFEEEEEE)) 
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize()
         ) {
             items(playgrounds) { playground ->
                 PlaygroundCard(playground, onClick = { onPlaygroundClick(playground.id.toString()) })
@@ -121,7 +105,6 @@ fun PlaygroundCard(item: Playground, onClick: () -> Unit) {
         modifier = Modifier
             .width(280.dp)
             .fillMaxHeight()
-            .padding(horizontal = 2.dp)
             .clickable(onClick = onClick)
     )
     {
@@ -137,7 +120,8 @@ fun PlaygroundCard(item: Playground, onClick: () -> Unit) {
                 com.example.moveup.presentation.common.MediaDisplay(
                     media = firstMedia,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    enableZoom = false // CRITICAL: Disable zoom to prevent scroll conflicts!
                 )
             } else {
                 // Fallback to old image field for backward compatibility

@@ -120,7 +120,8 @@ class AddNewMatchViewModel @Inject constructor(
         gender: String,
         name: String,
         paidOnline: Int = 0,
-        refund: Int = 0
+        refund: Int = 0,
+        about: String
     ) {
         viewModelScope.launch {
             _createMatchState.value = UiState.Loading
@@ -150,7 +151,8 @@ class AddNewMatchViewModel @Inject constructor(
                 gender = gender,
                 name = name,
                 paidOnline = paidOnline,
-                refund = refund
+                refund = refund,
+                about = about
             ).collect { result ->
                 when (result) {
                     is Result.Loading -> {

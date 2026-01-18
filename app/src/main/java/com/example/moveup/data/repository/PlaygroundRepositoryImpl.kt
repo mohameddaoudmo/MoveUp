@@ -43,17 +43,27 @@ class PlaygroundRepositoryImpl @Inject constructor(
         emit(Result.Loading)
         
         try {
-            val response = apiService.getAllPlaygrounds(
-                page = page,
-                limit = limit,
-                name = filters.query,
-                address = filters.address,
-                city = filters.city,
-                categoryId = filters.categoryId,
-                ownerId = filters.ownerId,
-                accessibility = filters.accessibility,
-                sortOrder = filters.sortOrder
-            )
+            // If query is present, use the search endpoint
+            val response = if (!filters.query.isNullOrBlank()) {
+                apiService.searchPlaygrounds(
+                    query = filters.query,
+                    page = page,
+                    limit = limit
+                )
+            } else {
+                // Otherwise use the standard filter endpoint
+                apiService.getAllPlaygrounds(
+                    page = page,
+                    limit = limit,
+                    name = null, // Search endpoint handles name/query
+                    address = filters.address,
+                    city = filters.city,
+                    categoryId = filters.categoryId,
+                    ownerId = filters.ownerId,
+                    accessibility = filters.accessibility,
+                    sortOrder = filters.sortOrder
+                )
+            }
             
             if (response.status == 200) {
                 val playgrounds = response.data.data.map { it.toDomain() }

@@ -329,50 +329,70 @@ val context = LocalContext.current
                 )
             },
             bottomBar = {
-                Button(
-                    onClick = {
-                        if (currentStep < totalSteps) {
-                             // Combined Local + Remote Validation before moving next
-                            if (currentStep == 1) {
-                                if (viewModel.validateStep1()) {
-                                    viewModel.validateStep(1)
-                                }
-                            } else if (currentStep == 2) {
-                                if (viewModel.validateStep3()) { // Local validation for Account Info (now Step 2)
-                                    viewModel.validateStep(2) // Remote validation for Account Info
-                                }
-                            } else {
-                                // Steps with only local or no validation (Step 3 now Skill/Image)
-                                currentStep++
-                            }
-                        } else {
-                            // Submit on Step 4
-                             viewModel.signUp()
-                        }
-                    },
-                    enabled = isNextEnabled && validationState !is Resource.Loading,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = primaryBlue,
-                        disabledContainerColor = Color.Gray
-                    ),
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(24.dp)
-                        .height(56.dp)
+                        .padding(24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    if (validationState is Resource.Loading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(
-                            text = buttonText,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White
-                        )
+                    if (currentStep > 1) {
+                         androidx.compose.material3.OutlinedButton(
+                            onClick = { currentStep-- },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            enabled = validationState !is Resource.Loading,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = primaryBlue)
+                        ) {
+                            Text("Previous", style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+
+                    Button(
+                        onClick = {
+                            if (currentStep < totalSteps) {
+                                 // Combined Local + Remote Validation before moving next
+                                if (currentStep == 1) {
+                                    if (viewModel.validateStep1()) {
+                                        viewModel.validateStep(1)
+                                    }
+                                } else if (currentStep == 2) {
+                                    if (viewModel.validateStep3()) { // Local validation for Account Info (now Step 2)
+                                        viewModel.validateStep(2) // Remote validation for Account Info
+                                    }
+                                } else {
+                                    // Steps with only local or no validation (Step 3 now Skill/Image)
+                                    currentStep++
+                                }
+                            } else {
+                                // Submit on Step 4
+                                 viewModel.signUp()
+                            }
+                        },
+                        enabled = isNextEnabled && validationState !is Resource.Loading,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = primaryBlue,
+                            disabledContainerColor = Color.Gray
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp)
+                    ) {
+                        if (validationState is Resource.Loading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text = buttonText,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White
+                            )
+                        }
                     }
                 }
     
@@ -887,14 +907,14 @@ fun Step3Content(
                 boundary = java.time.LocalDate.of(1960, 1, 1)..java.time.LocalDate.of(2020, 12, 31)
             ),
             selection = CalendarSelection.Date { date ->
-                val formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
+                val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
                 onDobChange(date.format(formatter))
             }
         )
         
         LabeledReadOnlyField(
              label = "Date of Birth", 
-             value = dob.ifEmpty { "DD-MM-YYYY" }, 
+             value = dob.ifEmpty { "YYYY-MM-DD" }, 
              leadingContent = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color.Gray) }, 
              error = dobError
         ) {

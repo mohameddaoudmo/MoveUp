@@ -165,7 +165,8 @@ class MatchRepositoryImpl @Inject constructor(
         gender: String,
         name: String,
         paidOnline: Int,
-        refund: Int
+        refund: Int,
+        about: String
     ): Flow<Result<Match>> = flow {
         emit(Result.Loading)
         try {
@@ -181,7 +182,8 @@ class MatchRepositoryImpl @Inject constructor(
                 gender = gender,
                 name = name,
                 paidOnline = paidOnline,
-                refund = refund
+                refund = refund,
+                about = about
             )
             if (response.status == 200 || response.status == 201) {
                 emit(Result.Success(response.data.toDomain()))

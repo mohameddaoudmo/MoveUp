@@ -52,22 +52,30 @@ private val LightColorScheme = lightColorScheme(
     outline = TextGray.copy(alpha = 0.5f) // للحدود (Borders)
 )
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF47A1FF), // درجة أفتح قليلاً للأزرق لتناسب الخلفية السوداء
-    onPrimary = Color.Black,
+    primary = PrimaryBlue,
+    onPrimary = Color.White,
+    primaryContainer = LightBlueBg,
+    onPrimaryContainer = PrimaryBlue,
 
     secondary = LightBlueBg,
-    onSecondary = Color.Black,
+    onSecondary = TextBlack,
+    secondaryContainer = LightBlueBg.copy(alpha = 0.2f),
 
-    background = Color(0xFF121212),
-    onBackground = Color.White,
+    tertiary = TextGray,
 
-    surface = Color(0xFF1E1E1E),
-    onSurface = Color.White,
+    background = BackgroundWhite,
+    onBackground = TextBlack,
 
-    surfaceVariant = Color(0xFF2C2C2C),
-    onSurfaceVariant = Color(0xFFB0B0B0),
+    surface = Color.White,
+    onSurface = TextBlack,
 
-    error = Color(0xFFCF6679)
+    surfaceVariant = SurfaceBg,
+    onSurfaceVariant = TextGray,
+
+    error = DangerRed,
+    onError = Color.White,
+
+    outline = TextGray.copy(alpha = 0.5f)
 )
 
 @Composable
@@ -91,9 +99,9 @@ fun MoveUpTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            // isAppearanceLightStatusBars = true means the status bar is light, so icons will be dark (black)
-            // isAppearanceLightStatusBars = false means the status bar is dark, so icons will be light (white)
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            // Since dark mode now uses light colors (same as light mode),
+            // we always want dark icons in the status bar.
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
         }
     }
 

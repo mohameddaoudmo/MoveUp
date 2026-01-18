@@ -39,6 +39,7 @@ fun LoginScreen(
     onNavigateToSignUp: () -> Unit,
     onNavigateAsGuest: (String) -> Unit,
     onSignIn: (String?) -> Unit, // Changed to accept role
+    onNavigateToVerifyOtp: (String) -> Unit,
     onNavigateToForgotPassword: () -> Unit = {},
     viewModel: LoginViewModel = hiltViewModel()
 ) {
@@ -64,20 +65,33 @@ fun LoginScreen(
                 val message = state.data?.message ?: "Login Successful"
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                 
-                // Extract role from API response
+                // Extract user and role from API response
                 val userDto = state.data?.data?.user
-                val apiRole = userDto?.role?.name?.uppercase() ?: "PLAYER" // Default to player
+                val apiRole = userDto?.role?.name?.uppercase() ?: "PLAYER"
                 
-                // Save role for future sessions
-                viewModel.saveRole(apiRole)
-                
-                viewModel.resetLoginState()
-                onSignIn(apiRole)
+                // If user status is false, navigate to OTP verification
+                if (userDto?.status == false) {
+                    viewModel.resetLoginState()
+                    onNavigateToVerifyOtp(email)
+                } else {
+                    // Save role and navigate to Home
+                    viewModel.saveRole(apiRole)
+                    viewModel.resetLoginState()
+                    onSignIn(apiRole)
+                }
             }
             is Resource.Error -> {
+                val errorData = state.data
                 val message = state.message ?: "Login Failed"
-                snackbarHostState.showSnackbar(message)
-                viewModel.resetLoginState()
+                
+                // Check if status is 406 (account not active), navigate to OTP verification
+                if (errorData?.status == 406) {
+                    viewModel.resetLoginState()
+                    onNavigateToVerifyOtp(email)
+                } else {
+                    snackbarHostState.showSnackbar(message)
+                    viewModel.resetLoginState()
+                }
             }
             else -> {}
         }
@@ -404,6 +418,7 @@ fun LoginScreenPreview() {
     LoginScreen(
         onNavigateToSignUp = {},
         onNavigateAsGuest = { _ -> },
-        onSignIn = { _ -> }
+        onSignIn = { _ -> },
+        onNavigateToVerifyOtp = { _ -> }
     )
 }

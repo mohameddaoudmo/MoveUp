@@ -181,6 +181,7 @@ fun CompactNumberInputBox(
     BasicTextField(
         value = value,
         onValueChange = { if (it.all { char -> char.isDigit() }) onValueChange(it) },
+        readOnly = true,
         textStyle = TextStyle(
             fontSize = 22.sp, // Smaller Text
             fontWeight = FontWeight.SemiBold,

@@ -18,6 +18,7 @@ interface UserRepository {
     suspend fun login(email: String, password: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>
     suspend fun validateRequest(request: com.example.moveup.data.remote.dto.ValidateRequestDto): Flow<Resource<com.example.moveup.data.remote.dto.ValidateResponseDto>>
     suspend fun verifyOtp(email: String, otp: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>
+    suspend fun verifyOtpPassword(email: String, otp: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>
     suspend fun resendOtp(email: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>
     suspend fun forgetPassword(email: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>
     suspend fun resetPassword(email: String, otp: String, password: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>

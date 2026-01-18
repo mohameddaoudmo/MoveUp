@@ -386,7 +386,7 @@ class SignUpViewModel @Inject constructor(
             isValid = false
         } else {
              // Validate Year Range 1960-2020
-             val year = _dateOfBirth.value.takeLast(4).toIntOrNull()
+             val year = _dateOfBirth.value.take(4).toIntOrNull()
              if (year == null || year !in 1960..2020) {
                  _dobError.value = "Year must be between 1960 and 2020"
                  isValid = false

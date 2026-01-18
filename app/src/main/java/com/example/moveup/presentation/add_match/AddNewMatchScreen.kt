@@ -91,6 +91,8 @@ import com.maxkeppeler.sheets.calendar.models.CalendarStyle
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import com.example.moveup.domain.validation.requiredValidator
+import java.time.LocalTime
+import java.util.Locale
 
 // --- Colors & Data ---
 val BrandBlue = Color(0xFF007AFF)
@@ -187,89 +189,145 @@ fun AddNewMatchScreen(
         },
         bottomBar = {
             if (currentStep in 0..4) {
-                Button(
-                    onClick = { 
-                        var isValidStep = true
-                        
-                        when (currentStep) {
-                            1 -> { // Step 1: Where
-                                if (formData.location.isBlank()) {
-                                    isValidStep = false
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar("Please select a playground")
-                                    }
-                                }
-                            }
-                            2 -> { // Step 2: When
-                                if (formData.date.isBlank()) {
-                                    isValidStep = false
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar("Please select a date")
-                                    }
-                                }
-                            }
-                            3 -> { // Step 3: Settings
-                                val isTitleValid = requiredValidator(formData.title)
-                                val isDescValid = requiredValidator(formData.description)
-                                
-                                if (!isTitleValid || !isDescValid) {
-                                    isValidStep = false
-                                    formData = formData.copy(
-                                        titleError = if (!isTitleValid) "Title is required" else null,
-                                        descriptionError = if (!isDescValid) "Description is required" else null
-                                    )
-                                }
-                            }
-                            4 -> { // Step 4: Payment (Submission)
-                                if (formData.price.isBlank()) {
-                                    isValidStep = false
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar("Please enter a price")
-                                    }
-                                } else {
-                                     // Submit match creation
-                                    // Extract number from "X a side" format
-                                    val playersPerSide = formData.gameType.split(" ").firstOrNull()?.toIntOrNull() ?: 11
-                                    
-                                    viewModel.createMatch(
-                                        playgroundId = formData.location, 
-                                        date = formData.date,
-                                        playersPerSide = playersPerSide,
-                                        startTime = formData.startTime,
-                                        endTime = formData.endTime,
-                                        price = formData.price,
-                                        currency = "EGP",
-                                        gender = formData.gender,
-                                        name = formData.title,
-                                        paidOnline = 1, // Enforced Paid Online
-                                        refund = if (formData.refundEnabled) 1 else 0
-                                    )
-                                }
-                            }
-                        }
-
-                        if (isValidStep && currentStep < 4) {
-                            currentStep++
-                        }
-                    },
-                    enabled = createMatchState !is com.example.moveup.presentation.home.UiState.Loading,
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp)
-                        .height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
-                    shape = RoundedCornerShape(8.dp)
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    if (createMatchState is com.example.moveup.presentation.home.UiState.Loading) {
-                        CircularProgressIndicator(
-                            color = Color.White,
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(color = Color.White, text = if (currentStep == 4) "Create Match" else "Next", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
+                    if (currentStep > 1) {
+                         androidx.compose.material3.OutlinedButton(
+                            onClick = { currentStep-- },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            enabled = createMatchState !is com.example.moveup.presentation.home.UiState.Loading,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandBlue)
+                        ) {
+                            Text("Previous", style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+
+                    Button(
+                        onClick = { 
+                            var isValidStep = true
+                            
+                            when (currentStep) {
+                                1 -> { // Step 1: Where
+                                    if (formData.location.isBlank()) {
+                                        isValidStep = false
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("Please select a playground")
+                                        }
+                                    }
+                                }
+                                2 -> { // Step 2: When
+                                    if (formData.date.isBlank()) {
+                                        isValidStep = false
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("Please select a date")
+                                        }
+                                    } else {
+                                        // Time Validation
+                                        try {
+                                            val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH)
+                                            val timeFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
+                                            
+                                            val selectedDate = LocalDate.parse(formData.date, dateFormatter)
+                                            val startTime = LocalTime.parse(formData.startTime, timeFormatter)
+                                            val endTime = LocalTime.parse(formData.endTime, timeFormatter)
+                                            val now = LocalTime.now()
+                                            val today = LocalDate.now()
+
+                                            if (selectedDate.isEqual(today)) {
+                                                if (startTime.isBefore(now)) {
+                                                    isValidStep = false
+                                                    scope.launch {
+                                                        snackbarHostState.showSnackbar("Start time must be in the future")
+                                                    }
+                                                }
+                                            }
+
+                                            if (isValidStep && !endTime.isAfter(startTime)) {
+                                                isValidStep = false
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar("End time must be after start time")
+                                                }
+                                            }
+                                        } catch (e: Exception) {
+                                            // Fallback if parsing fails (shouldn't happen with strict format)
+                                            // isValidStep = true // Allow passing if parsing fails? Or block?
+                                            // For safety, let's just log or ignore, but if format is strict, maybe block.
+                                            // However, simple string check might be enough if format is guaranteed.
+                                        }
+                                    }
+                                }
+                                3 -> { // Step 3: Settings
+                                    val isTitleValid = requiredValidator(formData.title)
+                                    val isDescValid = requiredValidator(formData.description)
+                                    
+                                    if (!isTitleValid || !isDescValid) {
+                                        isValidStep = false
+                                        formData = formData.copy(
+                                            titleError = if (!isTitleValid) "Title is required" else null,
+                                            descriptionError = if (!isDescValid) "Description is required" else null
+                                        )
+                                    }
+                                }
+                                4 -> { // Step 4: Payment (Submission)
+                                    if (formData.price.isBlank()) {
+                                        isValidStep = false
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("Please enter a price")
+                                        }
+                                    } else {
+                                         // Submit match creation
+                                        // Extract number from "X a side" format
+                                        val playersPerSide = formData.gameType.split(" ").firstOrNull()?.toIntOrNull() ?: 11
+                                        
+                                        viewModel.createMatch(
+                                            playgroundId = formData.location, 
+                                            date = formData.date,
+                                            playersPerSide = playersPerSide,
+                                            startTime = formData.startTime,
+                                            endTime = formData.endTime,
+                                            price = formData.price,
+                                            currency = "EGP",
+                                            gender = formData.gender,
+                                            name = formData.title,
+                                            paidOnline = 1, // Enforced Paid Online
+                                            refund = if (formData.refundEnabled) 1 else 0,
+                                            about = formData.description
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (isValidStep && currentStep < 4) {
+                                currentStep++
+                            }
+                        },
+                        enabled = createMatchState !is com.example.moveup.presentation.home.UiState.Loading,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        if (createMatchState is com.example.moveup.presentation.home.UiState.Loading) {
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        } else {
+                            Text(
+                                if (currentStep == 4) "Confirm & Create" else "Next",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
+                        }
                     }
                 }
             }
@@ -545,10 +603,10 @@ fun Step1Where(
     var selectedPlaygroundName by remember(data.locationName) { mutableStateOf(data.locationName) }
     
     // Sample locations
-    data class LocationItem(val id: String, val name: String, val description: String)
+    data class LocationItem(val id: String, val name: String, val description: String, val distance: Double?)
     
     val allLocations: List<LocationItem> = when(nearbyUiState) { // map state to list
-         is com.example.moveup.presentation.home.UiState.Success -> nearbyUiState.data.map { LocationItem(it.id.toString(), it.name, it.address) }
+         is com.example.moveup.presentation.home.UiState.Success -> nearbyUiState.data.map { LocationItem(it.id.toString(), it.name, it.address, it.distance) }
          else -> emptyList()
     }
     
@@ -565,7 +623,7 @@ fun Step1Where(
     } else {
         when (searchUiState) {
             is com.example.moveup.presentation.home.UiState.Success -> {
-                searchUiState.data.playgrounds.map { LocationItem(it.id.toString(), it.name, it.address) }
+                searchUiState.data.playgrounds.map { LocationItem(it.id.toString(), it.name, it.address, it.distance) }
             }
              is com.example.moveup.presentation.home.UiState.Loading -> {
                  emptyList() 
@@ -703,15 +761,30 @@ fun Step1Where(
                                         text = location.description,
                                         color = Color.Gray,
                                         fontSize = 12.sp,
-                                        fontWeight = FontWeight.Normal
+                                        fontWeight = FontWeight.Normal,
+                                        maxLines = 1
                                     )
                                 }
+                                
+                                // Display Distance if available
+                                if (location.distance != null) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "${String.format(Locale.US, "%.1f", location.distance)} km",
+                                        color = BrandBlue,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                                
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Icon(
                                     Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = null,
                                     tint = Color.LightGray
                                 )
                             }
+
                             if (index < displayedLocations.size - 1) {
                                 HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
                             }

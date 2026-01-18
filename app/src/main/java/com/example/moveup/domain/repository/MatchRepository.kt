@@ -53,6 +53,7 @@ interface MatchRepository {
         gender: String,
         name: String,
         paidOnline: Int,
-        refund: Int
+        refund: Int,
+        about: String
     ): Flow<Result<Match>>
 }

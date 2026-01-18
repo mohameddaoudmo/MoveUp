@@ -103,7 +103,9 @@ fun EmailInputScreen(onNavigateNext: (String) -> Unit, onBack: () -> Unit) {
 @Composable
 fun OtpVerificationScreen(
     email: String,
-    onNavigateNext: () -> Unit,
+    fromLogin: Boolean = false,
+    fromForgetPassword: Boolean = false,
+    onNavigateNext: (String) -> Unit,
     onBack: () -> Unit,
     viewModel: OTPViewModel = hiltViewModel()
 ) {
@@ -135,6 +137,9 @@ fun OtpVerificationScreen(
     // Auto-focus first field
     LaunchedEffect(Unit) {
         focusRequesters[0].requestFocus()
+        if (fromLogin) {
+            viewModel.resendOtp(email)
+        }
     }
     
     // Handle Verification State
@@ -145,8 +150,14 @@ fun OtpVerificationScreen(
             }
             is com.example.moveup.core.util.Resource.Success -> {
                 isLoading = false
+                val role = state.data?.data?.user?.role?.name?.uppercase() ?: "PLAYER"
                 viewModel.resetVerificationState()
-                onNavigateNext()
+                val otp = otpValues.joinToString("")
+                if (fromForgetPassword) {
+                    onNavigateNext(otp) // Pass OTP for ResetPassword screen
+                } else {
+                    onNavigateNext(role)
+                }
             }
             is com.example.moveup.core.util.Resource.Error -> {
                 isLoading = false
@@ -208,9 +219,10 @@ fun OtpVerificationScreen(
             Text("Verification Code", fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                "We have sent the verification code to your\nemail address",
+                "We have sent the verification code to your\nemail address\n$email",
                 color = Color.Gray,
-                fontSize = 16.sp
+                fontSize = 16.sp,
+                textAlign = TextAlign.Center
             )
 
             Spacer(modifier = Modifier.height(40.dp))
@@ -274,7 +286,11 @@ fun OtpVerificationScreen(
 
             BlueButton(text = "Confirm", enabled = isFull && !isLoading) {
                 val otp = otpValues.joinToString("")
-                viewModel.verifyOtp(email, otp)
+                if (fromForgetPassword) {
+                    viewModel.verifyOtpPassword(email, otp)
+                } else {
+                    viewModel.verifyOtp(email, otp)
+                }
             }
         }
     }

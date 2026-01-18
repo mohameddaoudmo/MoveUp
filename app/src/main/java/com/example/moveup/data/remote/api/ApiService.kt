@@ -48,6 +48,7 @@ interface ApiService {
         @Query("lng") longitude: Double
     ): PlaygroundListResponseDto
     
+
     @GET("playground")
     suspend fun getAllPlaygrounds(
         @Query("page") page: Int = 1,
@@ -59,6 +60,13 @@ interface ApiService {
         @Query("owner_id") ownerId: Int? = null,
         @Query("accessibility") accessibility: String? = null,
         @Query("sort_order") sortOrder: String? = null
+    ): PaginatedPlaygroundResponseDto
+
+    @GET("playground/search")
+    suspend fun searchPlaygrounds(
+        @Query("query") query: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20
     ): PaginatedPlaygroundResponseDto
 
     @GET("playground/show/{id}")
@@ -105,7 +113,8 @@ interface ApiService {
         @Query("gender") gender: String,
         @Query("name") name: String,
         @Query("paid_online") paidOnline: Int,
-        @Query("refund") refund: Int
+        @Query("refund") refund: Int,
+        @Query("About") about: String
     ): MatchDetailsResponseDto
 
     @retrofit2.http.POST("auth/login")
@@ -131,6 +140,11 @@ interface ApiService {
     @retrofit2.http.POST("auth/resend-otp")
     suspend fun resendOtp(
         @retrofit2.http.Body request: com.example.moveup.data.remote.dto.ResendOtpRequestDto
+    ): com.example.moveup.data.remote.dto.AuthResponseDto
+
+    @retrofit2.http.POST("auth/verify-otp-password")
+    suspend fun verifyOtpPassword(
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.VerifyOtpRequestDto
     ): com.example.moveup.data.remote.dto.AuthResponseDto
 
     @retrofit2.http.POST("auth/reset-password")

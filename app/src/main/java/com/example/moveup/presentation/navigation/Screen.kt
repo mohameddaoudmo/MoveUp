@@ -6,8 +6,8 @@ sealed class Screen(val route: String) {
     data object RoleSelection : Screen("role_selection_screen")
     data object Login : Screen("login_screen")
     data object SignUp : Screen("sign_up_screen")
-    data object OtpVerification : Screen("otp_verification_screen/{email}") {
-        fun createRoute(email: String) = "otp_verification_screen/$email"
+    data object OtpVerification : Screen("otp_verification_screen/{email}?fromLogin={fromLogin}&fromForgetPassword={fromForgetPassword}") {
+        fun createRoute(email: String, fromLogin: Boolean = false, fromForgetPassword: Boolean = false) = "otp_verification_screen/$email?fromLogin=$fromLogin&fromForgetPassword=$fromForgetPassword"
     }
     data object AuthSuccess : Screen("auth_success_screen")
     data object PickSport : Screen("pick_sport_screen?showBottomBar={showBottomBar}&isGuest={isGuest}") {

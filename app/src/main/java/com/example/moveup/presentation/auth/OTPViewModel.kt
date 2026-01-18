@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.moveup.core.util.Resource
 import com.example.moveup.data.local.UserPreferencesManager
+import com.example.moveup.data.remote.dto.AuthResponseDto
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,8 +21,8 @@ class OTPViewModel @Inject constructor(
     private val _email = MutableStateFlow("")
     private val _otpCode = MutableStateFlow("")
     
-    private val _verificationState = MutableStateFlow<Resource<Unit>?>(null)
-    val verificationState: StateFlow<Resource<Unit>?> = _verificationState.asStateFlow()
+    private val _verificationState = MutableStateFlow<Resource<AuthResponseDto>?>(null)
+    val verificationState: StateFlow<Resource<AuthResponseDto>?> = _verificationState.asStateFlow()
     
     private val _resendOtpState = MutableStateFlow<Resource<String>?>(null)
     val resendOtpState: StateFlow<Resource<String>?> = _resendOtpState.asStateFlow()
@@ -56,7 +57,41 @@ class OTPViewModel @Inject constructor(
             userRepository.verifyOtp(email, otp).collect { result ->
                 when (result) {
                     is Resource.Success -> {
-                        _verificationState.value = Resource.Success(Unit)
+                        // Save Token
+                        result.data?.data?.token?.let { token ->
+                             val cleanToken = if (token.contains("|")) token.split("|")[1] else token
+                             userPreferencesManager.saveAuthToken(cleanToken)
+                        }
+                        
+                        // Save Role and other user info if needed
+                        result.data?.data?.user?.let { user ->
+                            user.role?.name?.let { roleName ->
+                                userPreferencesManager.saveSelectedRole(roleName.uppercase())
+                            }
+                        }
+                        
+                        _verificationState.value = Resource.Success(result.data!!)
+                    }
+                    is Resource.Error -> {
+                        _verificationState.value = Resource.Error(result.message ?: "Unknown error")
+                    }
+                    is Resource.Loading -> {
+                        _verificationState.value = Resource.Loading()
+                    }
+                }
+            }
+        }
+    }
+
+    fun verifyOtpPassword(email: String, otp: String) {
+        viewModelScope.launch {
+            _verificationState.value = Resource.Loading()
+            userRepository.verifyOtpPassword(email, otp).collect { result ->
+                when (result) {
+                    is Resource.Success -> {
+                         // For password set flow, we might receive a token or just success message.
+                         // But for now, we just pass success to UI.
+                        _verificationState.value = Resource.Success(result.data!!)
                     }
                     is Resource.Error -> {
                         _verificationState.value = Resource.Error(result.message ?: "Unknown error")
