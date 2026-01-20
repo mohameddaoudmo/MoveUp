@@ -784,12 +784,12 @@ fun Step2Content(
                 Text("skill level 10", color = Color.Gray)
             }
 
-            // Custom Slider Container
+            // Custom Slider Container with Moving Tooltip
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val maxWidth = constraints.maxWidth.toFloat()
                 
                 Column {
-                    Slider(
+                    com.example.moveup.presentation.auth.components.SoccerSlider(
                         value = skillLevel,
                         onValueChange = { newValue ->
                             // Vibration Logic
@@ -802,25 +802,10 @@ fun Step2Content(
                                 }
                             }
                             onSkillChange(newValue)
-                        },
-                        valueRange = 1f..10f,
-                        colors = SliderDefaults.colors(
-                            activeTrackColor = Color(0xFF007AFF),
-                            inactiveTrackColor = Color(0xFFFFD740).copy(alpha = 0.3f),
-                            thumbColor = Color.Transparent // We use custom thumb
-                        ),
-                        thumb = {
-                            // Custom Football Thumb
-                            Icon(
-                                painter = painterResource(id = R.drawable.football),
-                                contentDescription = null,
-                                modifier = Modifier.size(32.dp),
-                                tint = Color.Unspecified
-                            )
                         }
                     )
 
-                    // Dynamic Tooltip
+                    // Dynamic Tooltip Logic
                     val density = androidx.compose.ui.platform.LocalDensity.current
                     val tooltipWidth = 110.dp
                     val thumbSize = 32.dp
@@ -829,12 +814,8 @@ fun Step2Content(
                     val thumbSizePx = with(density) { thumbSize.toPx() }
                     
                     // Approximate thumb center position
-                    // Slider track width is roughly maxWidth
-                    // Fraction ranges from 0 to 1
                     val fraction = (skillLevel - 1f) / 9f
-                    // Center of thumb usually moves from thumbSize/2 to maxWidth - thumbSize/2 approximately
-                    // or standard Slider padding might apply. 
-                    // Let's assume full width minus thumb size for travel.
+                    // Center of thumb moves from roughly thumbSize/2 to maxWidth - thumbSize/2
                     val thumbCenterPx = fraction * (maxWidth - thumbSizePx) + (thumbSizePx / 2)
                     
                     val idealTooltipX = thumbCenterPx - (tooltipWidthPx / 2)
@@ -846,17 +827,35 @@ fun Step2Content(
                         modifier = Modifier
                             .offset { IntOffset(x = clampedTooltipX.toInt(), y = 0) }
                             .width(tooltipWidth)
-                            .clip(TooltipShape())
-                            .background(Color(0xFFFFD740))
-                            .padding(top = 16.dp, bottom = 8.dp),
+                            .padding(top = 16.dp), // Add spacing from slider
                         contentAlignment = Alignment.Center
                     ) {
-                        val label = when(skillLevel.toInt()) {
-                            in 1..3 -> "Casual (1,2,3)"
-                            in 4..7 -> "Amateur (4-7)"
-                            else -> "Pro (8-10)"
+                        // Tooltip Background & Shape
+                         Box(
+                            
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp) // Increased height to accommodate arrow
+                                .clip(TooltipShape(cornerRadius = 16f, arrowHeight = 20f, arrowWidth = 30f))
+                                .background(Color(0xFFFFD740)), // Yellow
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val category = when(skillLevel.toInt()) {
+                                in 1..3 -> "Casual"
+                                in 4..7 -> "Amateur"
+                                else -> "Pro"
+                            }
+                            val label = "$category (${skillLevel.toInt()})"
+                            Text(
+                                text = label, 
+                                color = Color.White, 
+                                fontSize = 12.sp, 
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 12.dp) // Offset text to be inside the box part, not arrow
+                            )
                         }
-                        Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        
+                        // Optional: Small triangle/arrow pointing up could be added here if part of "TooltipShape" previously
                     }
                 }
             }
@@ -1202,7 +1201,7 @@ fun ProfileImageUpload(
         Image(
             painter = painter,
             contentDescription = "Profile Picture",
-            contentScale = ContentScale.FillBounds,
+            contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(140.dp)
                 .clip(CircleShape)
@@ -1312,5 +1311,59 @@ fun ErrorDialog(
             containerColor = Color.White,
             shape = RoundedCornerShape(16.dp)
         )
+    }
+}
+// --- SHAPES ---
+
+class TooltipShape(
+    private val cornerRadius: Float = 16f,
+    private val arrowHeight: Float = 20f,
+    private val arrowWidth: Float = 30f
+) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        density: androidx.compose.ui.unit.Density
+    ): androidx.compose.ui.graphics.Outline {
+        return androidx.compose.ui.graphics.Outline.Generic(androidx.compose.ui.graphics.Path().apply {
+            val width = size.width
+            val height = size.height
+
+            // Start from top-left (skipping arrow area initially)
+            moveTo(cornerRadius, arrowHeight)
+            
+            // Top Line (Left part)
+            lineTo((width / 2) - (arrowWidth / 2), arrowHeight)
+            
+            // Arrow (pointing up)
+            lineTo(width / 2, 0f)
+            lineTo((width / 2) + (arrowWidth / 2), arrowHeight)
+            
+            // Top Line (Right part)
+            lineTo(width - cornerRadius, arrowHeight)
+            
+            // Top-Right Corner
+            quadraticBezierTo(width, arrowHeight, width, arrowHeight + cornerRadius)
+            
+            // Right Line
+            lineTo(width, height - cornerRadius)
+            
+            // Bottom-Right Corner
+            quadraticBezierTo(width, height, width - cornerRadius, height)
+            
+            // Bottom Line
+            lineTo(cornerRadius, height)
+            
+            // Bottom-Left Corner
+            quadraticBezierTo(0f, height, 0f, height - cornerRadius)
+            
+            // Left Line
+            lineTo(0f, arrowHeight + cornerRadius)
+            
+            // Top-Left Corner
+            quadraticBezierTo(0f, arrowHeight, cornerRadius, arrowHeight)
+            
+            close()
+        })
     }
 }

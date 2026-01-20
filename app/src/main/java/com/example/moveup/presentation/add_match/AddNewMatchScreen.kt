@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LocationOn
@@ -105,7 +107,9 @@ val StepGray = Color(0xFFE0E0E0)
 // Holds all the data for the form
 data class MatchFormData(
     val location: String = "",
-    val locationName: String = "", // Added for persistence
+    val locationName: String = "",
+    val locationAddress: String = "", // Added for persistence
+    val locationDistance: Double? = null, // Added for persistence
     val date: String = "",
     val startTime: String = "08:00 PM",
     val endTime: String = "09:00 PM",
@@ -129,7 +133,8 @@ data class MatchFormData(
 fun AddNewMatchScreen(
     viewModel: AddNewMatchViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
     onBackClick: () -> Unit = {},
-    onMatchCreated: () -> Unit = {}
+    onMatchCreated: () -> Unit = {},
+    onAddPlaygroundClick: () -> Unit = {}
 ) {
     var currentStep by remember { mutableIntStateOf(0) } // 0=Intro, 1-4=Steps, 5=Success
     var formData by remember { mutableStateOf(MatchFormData()) }
@@ -322,7 +327,7 @@ fun AddNewMatchScreen(
                             )
                         } else {
                             Text(
-                                if (currentStep == 4) "Confirm & Create" else "Next",
+                                if (currentStep == 4) "Create" else "Next",
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -356,10 +361,16 @@ fun AddNewMatchScreen(
                         nearbyUiState = nearbyPlaygroundsState,
                         searchUiState = searchPlaygroundsState,
                         onSearch = viewModel::searchPlaygrounds,
-                        onUpdate = { id, name -> 
-                            formData = formData.copy(location = id, locationName = name) 
+                        onUpdate = { id, name, address, distance -> // Accept all 4 params
+                            formData = formData.copy(
+                                location = id, 
+                                locationName = name,
+                                locationAddress = address,
+                                locationDistance = distance
+                            )
                             viewModel.fetchPlaygroundDetails(id)
-                        }
+                        },
+                        onAddPlaygroundClick = onAddPlaygroundClick
                     )
                     2 -> Step2When(formData) { formData = it }
                     3 -> Step3Settings(
@@ -594,32 +605,38 @@ fun Step1Where(
     nearbyUiState: com.example.moveup.presentation.home.UiState<List<com.example.moveup.domain.model.Playground>>,
     searchUiState: com.example.moveup.presentation.home.UiState<com.example.moveup.domain.model.PaginatedPlaygrounds>,
     onSearch: (String) -> Unit,
-    onUpdate: (String, String) -> Unit // Updated to pass both ID and Name
+    onUpdate: (String, String, String, Double?) -> Unit, // Updated to pass ID, Name, Address, Distance
+    onAddPlaygroundClick: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
     
-    // Initialize state from persistent data
-    var isPlaygroundSelected by remember(data.location) { mutableStateOf(data.location.isNotEmpty()) }
-    var selectedPlaygroundName by remember(data.locationName) { mutableStateOf(data.locationName) }
-    
-    // Sample locations
+    // Sample locations wrapper
     data class LocationItem(val id: String, val name: String, val description: String, val distance: Double?)
     
-    val allLocations: List<LocationItem> = when(nearbyUiState) { // map state to list
+    val allLocations: List<LocationItem> = when(nearbyUiState) { 
          is com.example.moveup.presentation.home.UiState.Success -> nearbyUiState.data.map { LocationItem(it.id.toString(), it.name, it.address, it.distance) }
          else -> emptyList()
     }
     
-    // Trigger search when query changes (only if not selected)
+    // Trigger search when query changes
     androidx.compose.runtime.LaunchedEffect(searchQuery) {
-        if (searchQuery.isNotBlank() && !isPlaygroundSelected) {
+        if (searchQuery.isNotBlank()) {
             onSearch(searchQuery)
         }
     }
 
     // Determine what to show
     val displayedLocations = if (searchQuery.isEmpty()) {
-        allLocations
+        // Check if the currently selected playground (if any) is in the nearby list
+        val isPlaygroundSelectedAndNotInNearby = data.location.isNotBlank() && allLocations.none { it.id == data.location }
+        
+        if (isPlaygroundSelectedAndNotInNearby) {
+            // If selected item is NOT in nearby list (e.g. from search), add it to the top
+            val selectedItem = LocationItem(data.location, data.locationName, data.locationAddress, data.locationDistance)
+            listOf(selectedItem) + allLocations
+        } else {
+            allLocations
+        }
     } else {
         when (searchUiState) {
             is com.example.moveup.presentation.home.UiState.Success -> {
@@ -637,157 +654,167 @@ fun Step1Where(
          searchUiState is com.example.moveup.presentation.home.UiState.Error)
 
     Column(modifier = Modifier.padding(16.dp)) {
-        // Unified Search and Selection Field
+        // Search Field
         OutlinedTextField(
-            value = if (isPlaygroundSelected) selectedPlaygroundName else searchQuery,
-            onValueChange = { 
-                if (!isPlaygroundSelected) {
-                    searchQuery = it 
-                }
-            },
-            readOnly = isPlaygroundSelected,
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { 
                 Text(
-                    style = MaterialTheme.typography.bodySmall,
-                    text = "Search for a playground...",
+                    text = "Search...",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = Color.Gray
                 ) 
             },
             leadingIcon = { 
-                Icon(
-                    if (isPlaygroundSelected) Icons.Default.Check else Icons.Default.Search, 
-                    contentDescription = null, 
-                    tint = if (isPlaygroundSelected) Color(0xFF2E7D32) else BrandBlue
-                ) 
-            },
-            trailingIcon = { 
-                if (isPlaygroundSelected || searchQuery.isNotEmpty()) {
-                    IconButton(
-                        onClick = { 
-                            if (isPlaygroundSelected) {
-                                isPlaygroundSelected = false
-                                selectedPlaygroundName = ""
-                                onUpdate("", "")
-                            } else {
-                                searchQuery = "" 
-                            }
-                        }
-                    ) {
-                        Icon(
-                            Icons.Default.Close, 
-                            contentDescription = "Clear", 
-                            tint = if (isPlaygroundSelected) Color.Red else Color.Gray
-                        )
-                    }
-                }
+                Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray) 
             },
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = if (isPlaygroundSelected) Color(0xFFC8E6C9) else Color.LightGray.copy(alpha = 0.5f),
-                focusedBorderColor = if (isPlaygroundSelected) Color(0xFF2E7D32) else BrandBlue,
-                disabledContainerColor = if (isPlaygroundSelected) Color(0xFFE8F5E9) else Color.White,
-                focusedContainerColor = if (isPlaygroundSelected) Color(0xFFE8F5E9) else Color.White,
-                unfocusedContainerColor = if (isPlaygroundSelected) Color(0xFFE8F5E9) else Color.White
+                unfocusedBorderColor = Color.Transparent,
+                focusedBorderColor = BrandBlue,
+                unfocusedContainerColor = LightGrayBg,
+                focusedContainerColor = LightGrayBg
             )
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Display results only if nothing is selected
-        if (!isPlaygroundSelected) {
-            when {
-                searchUiState is com.example.moveup.presentation.home.UiState.Loading && searchQuery.isNotBlank() -> {
-                    repeat(3) {
-                        SearchItemShimmer()
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
+        // Display results
+        when {
+            searchUiState is com.example.moveup.presentation.home.UiState.Loading && searchQuery.isNotBlank() -> {
+                repeat(3) {
+                    SearchItemShimmer()
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
-                showNoResults -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+            }
+            showNoResults -> {
+                val composition by rememberLottieComposition(
+                    LottieCompositionSpec.RawRes(R.raw.footballplayer)
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    LottieAnimation(
+                        composition = composition,
+                        iterations = LottieConstants.IterateForever,
+                        modifier = Modifier.size(200.dp)
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "No locations found",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.Gray
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Button(
+                        onClick = onAddPlaygroundClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                        shape = RoundedCornerShape(8.dp)
                     ) {
-                        Icon(
-                            Icons.Default.LocationOn,
-                            contentDescription = null,
-                            tint = Color.Gray.copy(alpha = 0.5f),
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "No locations found",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.Gray
-                        )
-                        Text(
-                            text = "Try a different search term",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray.copy(alpha = 0.7f)
-                        )
+                        Text("Start Add Playground")
                     }
                 }
-                else -> {
-                    LazyColumn {
-                        items(displayedLocations.size) { index ->
-                            val location = displayedLocations[index]
+            }
+            else -> {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp)
+                ) {
+                    items(displayedLocations.size) { index ->
+                        val location = displayedLocations[index]
+                        val isSelected = data.location == location.id
+                        
+                        Box(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (isSelected) BrandBlue else Color.Transparent)
                                     .clickable { 
-                                        onUpdate(location.id, location.name)
-                                        isPlaygroundSelected = true
-                                        selectedPlaygroundName = location.name
-                                        searchQuery = "" // Clear search after selection
+                                        if (isSelected) {
+                                             onUpdate("", "", "", null)
+                                        } else {
+                                             onUpdate(location.id, location.name, location.description, location.distance)
+                                             searchQuery = "" // Clear search after selection
+                                        }
                                     }
-                                    .padding(vertical = 12.dp),
+                                    .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                // Icon
                                 Icon(
-                                    Icons.Default.LocationOn,
+                                    imageVector = Icons.Default.LocationOn,
                                     contentDescription = null,
-                                    tint = BrandBlue
+                                    tint = if (isSelected) Color.White else BrandBlue,
+                                    modifier = Modifier.size(24.dp)
                                 )
+                                
                                 Spacer(modifier = Modifier.width(16.dp))
+                                
+                                // Text Info
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = location.name,
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = Color.Black
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isSelected) Color.White else Color.Black
                                     )
                                     Text(
                                         text = location.description,
-                                        color = Color.Gray,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Normal,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (isSelected) Color.White.copy(alpha = 0.8f) else Color.Gray,
                                         maxLines = 1
                                     )
                                 }
                                 
-                                // Display Distance if available
+                                // Distance & Arrow
                                 if (location.distance != null) {
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "${String.format(Locale.US, "%.1f", location.distance)} km",
-                                        color = BrandBlue,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium
+                                        text = "${String.format(java.util.Locale.US, "%.1f", location.distance)} KM",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isSelected) Color.White else BrandBlue
                                     )
                                 }
-                                
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Icon(
-                                    Icons.AutoMirrored.Filled.ArrowForward,
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = null,
-                                    tint = Color.LightGray
+                                    tint = if (isSelected) Color.White else Color.LightGray,
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
-
-                            if (index < displayedLocations.size - 1) {
-                                HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
+                            
+                            // Yellow Badge Overlay for Selected Item
+                            if (isSelected) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = 6.dp, y = (-6).dp)
+                                        .size(24.dp)
+                                        .background(Color(0xFFFFC107), CircleShape) // Yellow
+                                        .border(2.dp, Color.White, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
                             }
+                        }
+                        
+                        if (!isSelected) {
+                             HorizontalDivider(color = LineGray, thickness = 1.dp)
                         }
                     }
                 }
@@ -927,6 +954,56 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                         val newMinute = if (endMinute < 5) 55 else endMinute - 5
                         onUpdate(data.copy(endTime = String.format("%02d:%02d %s", endHour, newMinute, endPeriod)))
                     }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Calculate Duration
+            val durationText = remember(data.startTime, data.endTime) {
+                try {
+                    val formatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
+                    val start = LocalTime.parse(data.startTime, formatter)
+                    val end = LocalTime.parse(data.endTime, formatter)
+                    
+                    val durationMinutes = if (end.isAfter(start)) {
+                        java.time.Duration.between(start, end).toMinutes()
+                    } else {
+                        // Assume next day if end time is before start time (or 0 if equal/invalid in this context)
+                        java.time.Duration.between(start, end.plusHours(24)).toMinutes() 
+                        // Note: Validation logic elsewhere might block this, but for display let's show calculated diff
+                    }
+
+                    val hours = durationMinutes / 60
+                    val minutes = durationMinutes % 60
+                    
+                    val hourString = if (hours > 0) "$hours Hour${if (hours > 1) "s" else ""}" else ""
+                    val minuteString = if (minutes > 0) "$minutes Minute${if (minutes > 1) "s" else ""}" else ""
+                    
+                    val result = listOf(hourString, minuteString).filter { it.isNotEmpty() }.joinToString(" ")
+                    if (result.isNotEmpty()) "The duration of the game is $result" else "The duration of the game is 0 Minutes"
+                } catch (e: Exception) {
+                    "The duration of the game is --"
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Start
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Info, 
+                    contentDescription = null,
+                    tint = Color(0xFFB00020),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = durationText,
+                    color = Color.Gray,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal
                 )
             }
         }

@@ -30,4 +30,8 @@ interface PlaygroundRepository {
     fun getPlaygroundDetails(
         id: String
     ): Flow<Result<Playground>>
+
+    suspend fun uploadMedia(file: java.io.File): Result<com.example.moveup.data.remote.dto.MediaUploadResponseDto>
+
+    suspend fun createPlayground(token: String, params: Map<String, okhttp3.RequestBody>): Result<com.example.moveup.data.remote.dto.MediaUploadResponseDto>
 }

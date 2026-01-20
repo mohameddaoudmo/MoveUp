@@ -158,6 +158,20 @@ interface ApiService {
         @retrofit2.http.Body request: com.example.moveup.data.remote.dto.JoinMatchRequestDto
     ): com.example.moveup.data.remote.dto.JoinMatchResponseDto
 
+    @retrofit2.http.Multipart
+    @retrofit2.http.POST("playground/upload/media")
+    suspend fun uploadPlaygroundMedia(
+        @retrofit2.http.Part file: okhttp3.MultipartBody.Part
+    ): com.example.moveup.data.remote.dto.MediaUploadResponseDto
+
+    @retrofit2.http.Multipart
+    @retrofit2.http.POST("playground/create")
+    suspend fun createPlayground(
+        @retrofit2.http.Header("Authorization") token: String,
+        @retrofit2.http.PartMap params: Map<String, @JvmSuppressWildcards okhttp3.RequestBody>
+    ): com.example.moveup.data.remote.dto.MediaUploadResponseDto // Reusing response if similar (status, message) or CreatePlaygroundResponse
+
+
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"
     }

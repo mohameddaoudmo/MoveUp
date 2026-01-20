@@ -1,0 +1,209 @@
+package com.example.moveup.presentation.add_playground
+
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.moveup.domain.repository.PlaygroundRepository
+import com.example.moveup.domain.repository.Result
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import java.io.File
+import java.io.FileOutputStream
+import java.util.UUID
+import javax.inject.Inject
+
+data class MediaItem(
+    val id: String = UUID.randomUUID().toString(),
+    val uri: Uri? = null,
+    val remoteUrl: String? = null,
+    val tempPath: String? = null,
+    val isLoading: Boolean = false,
+    val error: String? = null
+)
+
+@HiltViewModel
+class AddPlaygroundViewModel @Inject constructor(
+    private val repository: PlaygroundRepository,
+    private val userPreferencesManager: com.example.moveup.data.local.UserPreferencesManager,
+    private val application: Application
+) : ViewModel() {
+
+    private val _mediaItems = MutableStateFlow<List<MediaItem>>(emptyList())
+    val mediaItems = _mediaItems.asStateFlow()
+
+    fun addImage(uri: Uri) {
+        val newItem = MediaItem(uri = uri, isLoading = true)
+        _mediaItems.update { it + newItem }
+        uploadImage(newItem, uri)
+    }
+
+    fun removeImage(item: MediaItem) {
+        _mediaItems.update { it - item }
+    }
+
+    private fun uploadImage(item: MediaItem, uri: Uri) = viewModelScope.launch {
+        try {
+            val file = withContext(Dispatchers.IO) {
+                uriToFile(uri)
+            }
+
+            if (file != null) {
+                when (val result = repository.uploadMedia(file)) {
+                    is Result.Success -> {
+                        updateItemInList(item.id) {
+                            it.copy(
+                                isLoading = false, 
+                                remoteUrl = result.data.data.url, 
+                                tempPath = result.data.data.tempPath,
+                                error = null
+                            )
+                        }
+                    }
+                    is Result.Error -> {
+                        updateItemInList(item.id) {
+                            it.copy(isLoading = false, error = result.exception.message ?: "Unknown error")
+                        }
+                    }
+                    else -> {} // Loading state already set
+                }
+            } else {
+                updateItemInList(item.id) {
+                    it.copy(isLoading = false, error = "Failed to process file")
+                }
+            }
+        } catch (e: Exception) {
+            updateItemInList(item.id) {
+                it.copy(isLoading = false, error = e.message ?: "Unknown error")
+            }
+        }
+    }
+
+    private fun updateItemInList(id: String, update: (MediaItem) -> MediaItem) {
+        _mediaItems.update { list ->
+            list.map { if (it.id == id) update(it) else it }
+        }
+    }
+
+    private fun uriToFile(uri: Uri): File? {
+        return try {
+            val contentResolver = application.contentResolver
+            val inputStream = contentResolver.openInputStream(uri) ?: return null
+            val file = File.createTempFile("upload_${System.currentTimeMillis()}", ".jpg", application.cacheDir)
+            FileOutputStream(file).use { outputStream ->
+                inputStream.copyTo(outputStream)
+            }
+            file
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    private val _submissionState = MutableStateFlow<Result<Unit>?>(null)
+    val submissionState = _submissionState.asStateFlow()
+
+    fun resetSubmissionState() {
+        _submissionState.value = null
+    }
+
+    fun submitPlayground(data: com.example.moveup.presentation.add_playground.PlaygroundFormData) {
+        viewModelScope.launch {
+            _submissionState.value = Result.Loading
+            try {
+                val token = userPreferencesManager.authToken.first()
+                if (token.isNullOrEmpty()) {
+                    _submissionState.value = Result.Error(Exception("Authentication required"))
+                    return@launch
+                }
+
+                val params = mutableMapOf<String, okhttp3.RequestBody>()
+                
+                fun createPart(value: String): okhttp3.RequestBody {
+                    return okhttp3.RequestBody.create("text/plain".toMediaTypeOrNull(), value)
+                }
+
+                params["name"] = createPart(data.name)
+                params["owner"] = createPart(data.owner)
+                params["address"] = createPart(data.address)
+                params["city"] = createPart(data.city)
+                params["telephone"] = createPart(data.phone)
+                params["email"] = createPart(data.email)
+                params["grass_type"] = createPart(data.grassType)
+                params["access_type"] = createPart(data.accessType) // "Public" or "Private"
+                // Assuming accessType maps to accessibility field in API or vice versa?
+                // API screenshot shows 'accessibility' -> "Public access". 
+                // data.accessType has "Public" or "Private".
+                params["accessibility"] = createPart(if (data.accessType == "Public") "Public access" else "Private access")
+                
+                // Hardcoded or inferred fields
+                params["category_id"] = createPart("3") // As per screenshot
+                params["status"] = createPart("active")
+                params["About"] = createPart(data.name) // Using name as description for now if no about field
+                
+                // Disability Features
+                // data.accessibilityFeatures keys: "Parking", "Finding Entrance", etc.
+                // Map to API keys: disability_parking, etc.
+                val disabilityMap = mapOf(
+                    "Parking" to "disability_parking",
+                    "Finding Entrance" to "disability_finding_and_reaching_the_entrance",
+                    "Activity Areas" to "disability_activity_areas",
+                    "Social Areas" to "disability_social_areas",
+                    "Spectator Areas" to "disability_spectator_areas",
+                    "Reception Area" to "disability_reception_area"
+                    // Add others if needed
+                )
+                
+                disabilityMap.forEach { (uiKey, apiKey) ->
+                    val isChecked = data.accessibilityFeatures[uiKey] == true
+                    params[apiKey] = createPart(if (isChecked) "1" else "0")
+                }
+                // Fill missing disability keys with 0
+                val allDisabilityKeys = listOf(
+                    "disability_parking", "disability_activity_areas", "disability_social_areas",
+                    "disability_spectator_areas", "disability_changing_facilities", "disability_toilets",
+                    "disability_finding_and_reaching_the_entrance", "disability_reception_area",
+                    "disability_doorways", "disability_emergency_exits"
+                )
+                allDisabilityKeys.forEach { key ->
+                    if (!params.containsKey(key)) {
+                        params[key] = createPart("0")
+                    }
+                }
+
+                // Slots
+                // selectedPlayers is e.g. "5 a side". 
+                // Screenshot shows slots[0]=5, slots[1]=7... 
+                // We will just send the selected one as slots[0]
+                val players = data.selectedPlayers.split(" ").firstOrNull() ?: "5"
+                params["slots[0]"] = createPart(players)
+                
+                // Lat/Lng (Hardcoded or Mocked as we don't have map picker yet)
+                params["latitude"] = createPart("46.14") 
+                params["longitude"] = createPart("40.55")
+
+                // Temp Files
+                val uploadedHelperPaths = _mediaItems.value.mapNotNull { it.tempPath }
+                uploadedHelperPaths.forEachIndexed { index, path ->
+                    params["temp_files[$index]"] = createPart(path)
+                }
+                
+                val result = repository.createPlayground(token, params)
+                if (result is Result.Success) {
+                    _submissionState.value = Result.Success(Unit)
+                } else if (result is Result.Error) {
+                    _submissionState.value = Result.Error(result.exception)
+                }
+            } catch (e: Exception) {
+                _submissionState.value = Result.Error(e)
+            }
+        }
+    }
+}

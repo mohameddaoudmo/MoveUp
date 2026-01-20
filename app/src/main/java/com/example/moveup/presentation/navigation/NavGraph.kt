@@ -342,8 +342,25 @@ fun NavGraph(
                 onBackClick = {
                     navController.popBackStack()
                 },
+
                 onMatchCreated = {
                     navController.popBackStack()
+                },
+                onAddPlaygroundClick = {
+                    navController.navigate(Screen.AddPlayground.route)
+                }
+            )
+        }
+
+        composable(route = Screen.AddPlayground.route) {
+            com.example.moveup.presentation.add_playground.AddPlaygroundScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateHome = {
+                    navController.navigate(Screen.PlayerHome.route) {
+                        popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                    }
                 }
             )
         }

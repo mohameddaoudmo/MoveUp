@@ -9,6 +9,7 @@ import com.example.moveup.domain.repository.PlaygroundRepository
 import com.example.moveup.domain.repository.Result
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import javax.inject.Inject
 
 class PlaygroundRepositoryImpl @Inject constructor(
@@ -118,6 +119,37 @@ class PlaygroundRepositoryImpl @Inject constructor(
             }
         } catch (e: Exception) {
             emit(Result.Error(e))
+        }
+    }
+
+    override suspend fun uploadMedia(file: java.io.File): Result<com.example.moveup.data.remote.dto.MediaUploadResponseDto> {
+        return try {
+            val requestFile = okhttp3.RequestBody.create(
+                "image/*".toMediaTypeOrNull(),
+                file
+            )
+            val body = okhttp3.MultipartBody.Part.createFormData("file", file.name, requestFile)
+            val response = apiService.uploadPlaygroundMedia(body)
+            if (response.status == 200) {
+                Result.Success(response)
+            } else {
+                Result.Error(Exception("Upload failed: ${response.message}"))
+            }
+        } catch (e: Exception) {
+            Result.Error(e)
+        }
+    }
+
+    override suspend fun createPlayground(token: String, params: Map<String, okhttp3.RequestBody>): Result<com.example.moveup.data.remote.dto.MediaUploadResponseDto> {
+        return try {
+            val response = apiService.createPlayground(token, params)
+            if (response.status == 200) {
+                Result.Success(response)
+            } else {
+                Result.Error(Exception("Create playground failed: ${response.message}"))
+            }
+        } catch (e: Exception) {
+            Result.Error(e)
         }
     }
 }
