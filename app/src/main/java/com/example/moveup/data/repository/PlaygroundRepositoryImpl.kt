@@ -142,7 +142,7 @@ class PlaygroundRepositoryImpl @Inject constructor(
 
     override suspend fun createPlayground(token: String, params: Map<String, okhttp3.RequestBody>): Result<com.example.moveup.data.remote.dto.MediaUploadResponseDto> {
         return try {
-            val response = apiService.createPlayground(token, params)
+            val response = apiService.createPlayground("Bearer $token", params)
             if (response.status == 200) {
                 Result.Success(response)
             } else {

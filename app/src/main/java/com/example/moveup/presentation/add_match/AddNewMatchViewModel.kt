@@ -178,8 +178,8 @@ class AddNewMatchViewModel @Inject constructor(
         return try {
             val inputFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
             val time = LocalTime.parse(timeStr, inputFormatter)
-            // Use H.mm to match user's example "3.00" and "21.00"
-            val outputFormatter = DateTimeFormatter.ofPattern("H.mm")
+            // Use HH:mm to match user's requirement "22:00"
+            val outputFormatter = DateTimeFormatter.ofPattern("HH:mm")
             time.format(outputFormatter)
         } catch (e: Exception) {
             timeStr
