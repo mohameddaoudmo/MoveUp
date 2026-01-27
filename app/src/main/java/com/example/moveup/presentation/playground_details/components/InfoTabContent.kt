@@ -54,6 +54,51 @@ fun InfoTabContent(playground: Playground) {
             AccessibilityFeatures(playground)
         }
 
+        if (!playground.about.isNullOrBlank()) {
+            ExpandableSection(
+                title = "About",
+                isExpanded = expandedSection == "about",
+                onToggle = { expandedSection = if (expandedSection == "about") null else "about" }
+            ) {
+                Text(
+                    text = playground.about,
+                    color = Color.Gray,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
+            }
+        }
+
+        if (playground.slots.isNotEmpty()) {
+            ExpandableSection(
+                title = "Available Slots",
+                isExpanded = expandedSection == "slots",
+                onToggle = { expandedSection = if (expandedSection == "slots") null else "slots" }
+            ) {
+                 FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    playground.slots.forEach { slot ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = PrimaryBlue.copy(alpha = 0.1f),
+                            border = BorderStroke(1.dp, PrimaryBlue.copy(alpha = 0.3f))
+                        ) {
+                            Text(
+                                text = "$slot Players",
+                                color = PrimaryBlue,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         ExpandableSection(
             title = "Location",
             isExpanded = expandedSection == "loc",
@@ -65,6 +110,22 @@ fun InfoTabContent(playground: Playground) {
             }
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FlowRow(
+    modifier: Modifier = Modifier,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    content: @Composable () -> Unit
+) {
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = modifier,
+        horizontalArrangement = horizontalArrangement,
+        verticalArrangement = verticalArrangement,
+        content = { content() }
+    )
 }
 
 @Composable

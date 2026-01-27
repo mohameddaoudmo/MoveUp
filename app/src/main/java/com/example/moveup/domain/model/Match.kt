@@ -41,6 +41,7 @@ data class Playground(
     val images: List<String>,
     val media: List<Media> = emptyList(),
     val slots: List<String>,
+    val about: String? = null,
     // Disability Features
     val disabilityParking: Boolean = false,
     val disabilityActivityAreas: Boolean = false,

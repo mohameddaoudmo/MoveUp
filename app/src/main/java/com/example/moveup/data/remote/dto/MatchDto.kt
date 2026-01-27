@@ -107,7 +107,9 @@ data class PlaygroundDto(
     @SerializedName("media")
     val media: List<MediaDto>?,
     @SerializedName("slots")
-    val slots: List<String>?
+    val slots: List<String>?,
+    @SerializedName("about")
+    val about: String?
 )
 
 data class MediaDto(
@@ -310,6 +312,7 @@ fun PlaygroundDto.toDomain(): Playground {
         images = imageUrls,
         media = mediaList,
         slots = slots ?: listOf(),
+        about = about,
         disabilityParking = disabilityParking ?: false,
         disabilityActivityAreas = disabilityActivityAreas ?: false,
         disabilitySocialAreas = disabilitySocialAreas ?: false,

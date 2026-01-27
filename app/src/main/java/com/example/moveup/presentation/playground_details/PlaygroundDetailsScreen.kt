@@ -146,8 +146,18 @@ fun PlaygroundDetailsScreen(
                         Box(modifier = Modifier.padding(16.dp)) {
                             when (selectedTab) {
                                 0 -> InfoTabContent(playground)
-                                1 -> UpcomingTabContent()
-                                2 -> ReviewsTabContent()
+                                1 -> UpcomingTabContent(
+                                    upcomingMatches = currentState.upcomingMatches,
+                                    onPageChange = { page ->
+                                        viewModel.loadUpcomingMatches(playground.id.toString(), page)
+                                    }
+                                )
+                                2 -> ReviewsTabContent(
+                                    reviews = currentState.reviews,
+                                    onPageChange = { page ->
+                                        viewModel.loadReviews(playground.id.toString(), page)
+                                    }
+                                )
                             }
                         }
                     }

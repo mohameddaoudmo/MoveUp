@@ -20,7 +20,9 @@ data class UserDto(
     @SerializedName("role")
     val role: RoleDto?,
     @SerializedName("status")
-    val status: Boolean?
+    val status: Boolean?,
+    @SerializedName("image")
+    val image: String?
 )
 
 data class RoleDto(
@@ -35,6 +37,7 @@ fun UserDto.toDomain(): User {
         id = id,
         name = firstName ?: name ?: "", // Fallback to name or empty
         email = email,
-        role = role?.name ?: "player" // Default to player if missing
+        role = role?.name ?: "player", // Default to player if missing
+        image = image
     )
 }

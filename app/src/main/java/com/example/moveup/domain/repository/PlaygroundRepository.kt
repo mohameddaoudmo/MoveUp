@@ -34,4 +34,18 @@ interface PlaygroundRepository {
     suspend fun uploadMedia(file: java.io.File): Result<com.example.moveup.data.remote.dto.MediaUploadResponseDto>
 
     suspend fun createPlayground(token: String, params: Map<String, okhttp3.RequestBody>): Result<com.example.moveup.data.remote.dto.MediaUploadResponseDto>
+
+    fun getReviews(
+        page: Int,
+        limit: Int = 15,
+        reviewableType: String = "playground",
+        reviewableId: Int? = null,
+        userId: Int? = null
+    ): Flow<Result<com.example.moveup.domain.model.PaginatedReviews>>
+
+    fun getUpcomingMatches(
+        playgroundId: String,
+        page: Int,
+        limit: Int = 5
+    ): Flow<Result<com.example.moveup.domain.model.PaginatedMatches>>
 }

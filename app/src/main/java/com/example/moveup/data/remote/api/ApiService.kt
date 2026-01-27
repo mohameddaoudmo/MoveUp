@@ -28,6 +28,7 @@ interface ApiService {
     @GET("matches/index")
     suspend fun getAllMatches(
         @Query("page") page: Int = 1,
+        @Query("query") query: String? = null,
         @Query("sortby") sortBy: String? = null,
         @Query("sort_order") sortOrder: String? = null,
         @Query("players_per_side") playersPerSide: Int? = null,
@@ -41,6 +42,13 @@ interface ApiService {
     suspend fun getMatchDetails(
         @Path("id") id: String
     ): MatchDetailsResponseDto
+
+    @GET("matches/upcommingmatches/{id}")
+    suspend fun getUpcomingMatchesForPlayground(
+        @Path("id") playgroundId: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 5
+    ): PaginatedMatchResponseDto
     
     @GET("playground/nearest")
     suspend fun getNearbyPlaygrounds(
@@ -171,6 +179,15 @@ interface ApiService {
         @retrofit2.http.PartMap params: Map<String, @JvmSuppressWildcards okhttp3.RequestBody>
     ): com.example.moveup.data.remote.dto.MediaUploadResponseDto // Reusing response if similar (status, message) or CreatePlaygroundResponse
 
+
+    @retrofit2.http.GET("reviews/index")
+    suspend fun getReviews(
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 15,
+        @Query("reviewable_type") reviewableType: String = "playground",
+        @Query("reviewable_id") reviewableId: Int? = null,
+        @Query("user_id") userId: Int? = null
+    ): com.example.moveup.data.remote.dto.PaginatedReviewResponseDto
 
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"

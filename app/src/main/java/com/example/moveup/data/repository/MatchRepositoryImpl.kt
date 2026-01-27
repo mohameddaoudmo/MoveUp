@@ -85,6 +85,7 @@ class MatchRepositoryImpl @Inject constructor(
             // For paginated data, we fetch from network directly
             val response = apiService.getAllMatches(
                 page = page,
+                query = filters.query,
                 sortBy = filters.sortBy,
                 sortOrder = filters.sortOrder,
                 playersPerSide = filters.playersPerSide,

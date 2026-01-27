@@ -11,6 +11,7 @@ sealed class Result<out T> {
 }
 
 data class MatchFilters(
+    val query: String? = null,
     val sortBy: String? = null,
     val sortOrder: String? = null,
     val playersPerSide: Int? = null,

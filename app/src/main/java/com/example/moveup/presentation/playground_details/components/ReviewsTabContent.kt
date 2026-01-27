@@ -17,44 +17,100 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ReviewsTabContent() {
-    val reviews = listOf(
-        ReviewData("Duha Osama", "Midfielder", 5, "Great player! Always focused..."),
-        ReviewData("Ahmed Emam", "Midfielder", 5, "Very skilled and super cooperative..."),
-        ReviewData("Nasr", "Midfielder", 2, "Good effort, but needs to improve...")
-    )
+fun ReviewsTabContent(
+    reviews: com.example.moveup.domain.model.PaginatedReviews?,
+    onPageChange: (Int) -> Unit
+) {
+    if (reviews == null) {
+        Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+             androidx.compose.material3.CircularProgressIndicator()
+        }
+        return
+    }
+
+    if (reviews.reviews.isEmpty()) {
+        Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+            Text("No reviews yet.", color = Color.Gray)
+        }
+        return
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        reviews.forEach { ReviewItem(it) }
+        reviews.reviews.forEach { review ->
+            ReviewItem(review)
+        }
+        
+        // Pagination Controls
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val pagination = reviews.pagination
+            if (pagination.prevPageUrl != null || pagination.nextPageUrl != null) {
+                androidx.compose.material3.Button(
+                    onClick = { onPageChange(pagination.currentPage - 1) },
+                    enabled = pagination.prevPageUrl != null,
+                    modifier = Modifier.padding(end = 8.dp)
+                ) {
+                    Text("Prev")
+                }
+                
+                Text(
+                    "Page ${pagination.currentPage} of ${pagination.totalPages}",
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+
+                androidx.compose.material3.Button(
+                    onClick = { onPageChange(pagination.currentPage + 1) },
+                    enabled = pagination.nextPageUrl != null,
+                    modifier = Modifier.padding(start = 8.dp)
+                ) {
+                    Text("Next")
+                }
+            }
+        }
     }
 }
 
-data class ReviewData(val name: String, val pos: String, val rating: Int, val text: String)
-
 @Composable
-fun ReviewItem(data: ReviewData) {
+fun ReviewItem(review: com.example.moveup.domain.model.Review) {
     Column {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(40.dp).background(Color.LightGray, CircleShape))
+                // User Image or Placeholder
+                val imageModifier = Modifier.size(40.dp).background(Color.LightGray, CircleShape)
+                Box(modifier = imageModifier)
+                // For now just placeholder as discussed, since we don't have AsyncImage setup confirmed or imported here.
+                // If we want to use AsyncImage, we'd need coil import.
+                
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
-                    Text(data.name, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(data.pos, color = Color(0xFF4CD964), fontSize = 12.sp)
+                    Text(review.user.name, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(review.user.role, color = Color(0xFF4CD964), fontSize = 12.sp)
                 }
             }
             Row {
                 repeat(5) { i ->
-                    Icon(Icons.Default.Star, null, tint = if(i < data.rating) Color(0xFFFFCC00) else Color.LightGray, modifier = Modifier.size(18.dp))
+                    val rating = review.rating ?: 0
+                    Icon(
+                        imageVector = Icons.Default.Star, 
+                        contentDescription = null, 
+                        tint = if(i < rating) Color(0xFFFFCC00) else Color.LightGray, 
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
         }
-        Text(
-            "\"${data.text}\"",
-            modifier = Modifier.padding(top = 8.dp),
-            fontSize = 13.sp,
-            color = Color.DarkGray,
-            lineHeight = 18.sp
-        )
+        if (!review.comment.isNullOrEmpty()) {
+            Text(
+                "\"${review.comment}\"",
+                modifier = Modifier.padding(top = 8.dp),
+                fontSize = 13.sp,
+                color = Color.DarkGray,
+                lineHeight = 18.sp
+            )
+        }
         Divider(modifier = Modifier.padding(top = 16.dp), color = Color(0xFFF1F1F1))
     }
 }

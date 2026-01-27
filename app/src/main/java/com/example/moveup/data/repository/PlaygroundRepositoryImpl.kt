@@ -44,27 +44,19 @@ class PlaygroundRepositoryImpl @Inject constructor(
         emit(Result.Loading)
         
         try {
-            // If query is present, use the search endpoint
-            val response = if (!filters.query.isNullOrBlank()) {
-                apiService.searchPlaygrounds(
-                    query = filters.query,
-                    page = page,
-                    limit = limit
-                )
-            } else {
-                // Otherwise use the standard filter endpoint
-                apiService.getAllPlaygrounds(
-                    page = page,
-                    limit = limit,
-                    name = null, // Search endpoint handles name/query
-                    address = filters.address,
-                    city = filters.city,
-                    categoryId = filters.categoryId,
-                    ownerId = filters.ownerId,
-                    accessibility = filters.accessibility,
-                    sortOrder = filters.sortOrder
-                )
-            }
+            // Use getAllPlaygrounds for all filtering including name search to support combined filters
+            // filters.query maps to 'name' parameter in getAllPlaygrounds
+            val response = apiService.getAllPlaygrounds(
+                page = page,
+                limit = limit,
+                name = filters.query,
+                address = filters.address,
+                city = filters.city,
+                categoryId = filters.categoryId,
+                ownerId = filters.ownerId,
+                accessibility = filters.accessibility,
+                sortOrder = filters.sortOrder
+            )
             
             if (response.status == 200) {
                 val playgrounds = response.data.data.map { it.toDomain() }
@@ -150,6 +142,101 @@ class PlaygroundRepositoryImpl @Inject constructor(
             }
         } catch (e: Exception) {
             Result.Error(e)
+        }
+    }
+
+    override fun getReviews(
+        page: Int,
+        limit: Int,
+        reviewableType: String,
+        reviewableId: Int?,
+        userId: Int?
+    ): Flow<Result<com.example.moveup.domain.model.PaginatedReviews>> = flow {
+        emit(Result.Loading)
+        try {
+            val response = apiService.getReviews(
+                page = page,
+                limit = limit,
+                reviewableType = reviewableType,
+                reviewableId = reviewableId,
+                userId = userId
+            )
+            
+            if (response.status == 200) {
+                val reviews = response.data.reviews.map { it.toDomain() }
+                val paginationDto = response.pagination
+                
+                val pagination = Pagination(
+                    total = paginationDto.total,
+                    lastPage = paginationDto.lastPage,
+                    totalPages = paginationDto.totalPages,
+                    perPage = paginationDto.perPage,
+                    currentPage = paginationDto.currentPage,
+                    nextPageUrl = paginationDto.nextPageUrl,
+                    prevPageUrl = paginationDto.prevPageUrl
+                )
+                
+                emit(Result.Success(com.example.moveup.domain.model.PaginatedReviews(reviews, pagination)))
+            } else {
+                emit(Result.Error(Exception("Failed to fetch reviews: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+
+    override fun getUpcomingMatches(
+        playgroundId: String,
+        page: Int,
+        limit: Int
+    ): Flow<Result<com.example.moveup.domain.model.PaginatedMatches>> = flow {
+        emit(Result.Loading)
+        try {
+            val response = apiService.getUpcomingMatchesForPlayground(
+                playgroundId = playgroundId,
+                page = page,
+                limit = limit
+            )
+            
+            if (response.status == 200) {
+                val matches = response.data.data.map { it.toDomain() }
+                val paginationDto = response.data.pagination 
+                
+                // PaginationDto is nullable in PaginatedDataDto? Actually let's check MatchDto.kt again.
+                // In MatchDto.kt: 
+                // data class PaginatedDataDto(
+                //    @SerializedName("data") val data: List<MatchDto>,
+                //    @SerializedName("pagination") val pagination: PaginationDto?
+                // )
+                
+                val pagination = if (paginationDto != null) {
+                    Pagination(
+                        total = paginationDto.total,
+                        lastPage = paginationDto.lastPage,
+                        totalPages = paginationDto.totalPages,
+                        perPage = paginationDto.perPage,
+                        currentPage = paginationDto.currentPage,
+                        nextPageUrl = paginationDto.nextPageUrl,
+                        prevPageUrl = paginationDto.prevPageUrl
+                    )
+                } else {
+                     Pagination(
+                        total = matches.size,
+                        lastPage = 1,
+                        totalPages = 1,
+                        perPage = matches.size,
+                        currentPage = page,
+                        nextPageUrl = null,
+                        prevPageUrl = null
+                    )
+                }
+                
+                emit(Result.Success(com.example.moveup.domain.model.PaginatedMatches(matches, pagination)))
+            } else {
+                 emit(Result.Error(Exception("Failed to fetch upcoming matches: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
         }
     }
 }

@@ -19,16 +19,69 @@ val ErrorRed = Color(0xFFFF3B30)
 val StarYellow = Color(0xFFFFCC00)
 
 @Composable
-fun UpcomingTabContent() {
+fun UpcomingTabContent(
+    upcomingMatches: com.example.moveup.domain.model.PaginatedMatches?,
+    onPageChange: (Int) -> Unit
+) {
+    if (upcomingMatches == null) {
+        Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+             CircularProgressIndicator()
+        }
+        return
+    }
+
+    if (upcomingMatches.matches.isEmpty()) {
+        Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+            Text("No upcoming matches found.", color = Color.Gray)
+        }
+        return
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        UpcomingCard("Approved", SuccessGreen)
-        UpcomingCard("Not Completed", ErrorRed)
-        UpcomingCard("Approved", SuccessGreen)
+        upcomingMatches.matches.forEach { match ->
+            // Determine status color based on status (e.g., "open" -> Green, "closed" -> Red)
+            val statusColor = if (match.status.equals("open", ignoreCase = true)) SuccessGreen else ErrorRed
+            UpcomingCard(
+                match = match,
+                statusColor = statusColor
+            )
+        }
+        
+        // Pagination Controls
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val pagination = upcomingMatches.pagination
+            if (pagination.prevPageUrl != null || pagination.nextPageUrl != null) {
+                Button(
+                    onClick = { onPageChange(pagination.currentPage - 1) },
+                    enabled = pagination.prevPageUrl != null,
+                    modifier = Modifier.padding(end = 8.dp)
+                ) {
+                    Text("Prev")
+                }
+                
+                Text(
+                    "Page ${pagination.currentPage} of ${pagination.totalPages}",
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+
+                Button(
+                    onClick = { onPageChange(pagination.currentPage + 1) },
+                    enabled = pagination.nextPageUrl != null,
+                    modifier = Modifier.padding(start = 8.dp)
+                ) {
+                    Text("Next")
+                }
+            }
+        }
     }
 }
 
 @Composable
-fun UpcomingCard(status: String, statusColor: Color) {
+fun UpcomingCard(match: com.example.moveup.domain.model.Match, statusColor: Color) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -37,21 +90,24 @@ fun UpcomingCard(status: String, statusColor: Color) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Friday Night League", fontWeight = FontWeight.Bold)
+                Text(match.name, fontWeight = FontWeight.Bold)
                 Surface(color = statusColor.copy(0.1f), shape = RoundedCornerShape(20.dp)) {
-                    Text(status, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = statusColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(match.status, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = statusColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.AccessTime, null, Modifier.size(16.dp), Color.Gray)
-                Text(" Apr 5, 2024 , 2:00 PM", color = Color.Gray, fontSize = 13.sp)
+                // Combine date and time
+                Text(" ${match.date}, ${match.startTime}", color = Color.Gray, fontSize = 13.sp)
                 Spacer(modifier = Modifier.weight(1f))
-                Text("$12", color = StarYellow, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
+             Spacer(modifier = Modifier.height(4.dp))
+             Text("Price: ${match.price}", color = StarYellow, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+
             Spacer(modifier = Modifier.height(12.dp))
             OutlinedButton(onClick = {}, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
-                Text("View Playground", color = Color.Black)
+                Text("View Match", color = Color.Black)
             }
         }
     }

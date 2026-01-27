@@ -41,9 +41,45 @@ class PlaygroundDetailsViewModel @Inject constructor(
                     }
                     is Result.Success -> {
                         _state.value = PlaygroundDetailsState.Success(result.data)
+                        // Load upcoming matches after successfully loading playground details
+                        loadUpcomingMatches(id)
+                        // Load reviews after successfully loading playground details
+                        loadReviews(id)
                     }
                     is Result.Error -> {
                         _state.value = PlaygroundDetailsState.Error(result.exception.message ?: "Unknown error")
+                    }
+                }
+            }
+        }
+    }
+
+    fun loadUpcomingMatches(playgroundId: String, page: Int = 1) {
+        viewModelScope.launch {
+            val currentState = _state.value
+            if (currentState is PlaygroundDetailsState.Success) {
+                playgroundRepository.getUpcomingMatches(playgroundId, page).collect { result ->
+                    if (result is Result.Success) {
+                        _state.value = currentState.copy(upcomingMatches = result.data)
+                    }
+                    // Handle error or loading if necessary
+                }
+            }
+        }
+    }
+
+    fun loadReviews(playgroundId: String, page: Int = 1) {
+        viewModelScope.launch {
+            val currentState = _state.value
+            if (currentState is PlaygroundDetailsState.Success) {
+                // Call getReviews with reviewableType = "playground" and reviewableId = playgroundId
+                playgroundRepository.getReviews(
+                    page = page,
+                    reviewableType = "playground",
+                    reviewableId = playgroundId.toIntOrNull()
+                ).collect { result ->
+                    if (result is Result.Success) {
+                        _state.value = currentState.copy(reviews = result.data)
                     }
                 }
             }
@@ -53,6 +89,10 @@ class PlaygroundDetailsViewModel @Inject constructor(
 
 sealed class PlaygroundDetailsState {
     object Loading : PlaygroundDetailsState()
-    data class Success(val playground: Playground) : PlaygroundDetailsState()
+    data class Success(
+        val playground: Playground,
+        val upcomingMatches: com.example.moveup.domain.model.PaginatedMatches? = null,
+        val reviews: com.example.moveup.domain.model.PaginatedReviews? = null
+    ) : PlaygroundDetailsState()
     data class Error(val message: String) : PlaygroundDetailsState()
 }

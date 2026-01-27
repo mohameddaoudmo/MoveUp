@@ -16,6 +16,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -47,9 +49,30 @@ class SearchViewModel @Inject constructor(
     private val _allPlaygrounds = mutableListOf<Playground>()
     private var isPlaygroundLoadingMore = false
 
+    // --- SEARCH STATE ---
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
     init {
         loadMatches()
         loadPlaygrounds()
+    }
+
+    // --- UNIFIED SEARCH ---
+    private fun performUnifiedSearch(query: String) {
+        // Update filters with search query and trigger new API calls
+        val trimmedQuery = query.trim()
+        val matchFilters = _matchFilters.value.copy(query = trimmedQuery.ifBlank { null })
+        val playgroundFilters = _playgroundFilters.value.copy(query = trimmedQuery.ifBlank { null })
+        
+        // Load both matches and playgrounds with updated query
+        loadMatches(page = 1, filters = matchFilters)
+        loadPlaygrounds(page = 1, filters = playgroundFilters)
+    }
+
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
+        performUnifiedSearch(query)
     }
 
     // --- MATCHES LOGIC ---
