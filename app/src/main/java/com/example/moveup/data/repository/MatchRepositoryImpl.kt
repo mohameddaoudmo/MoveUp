@@ -219,10 +219,28 @@ class MatchRepositoryImpl @Inject constructor(
             if (response.status == 200) {
                 emit(Result.Success(response.data.toDomain()))
             } else {
-                emit(Result.Error(Exception("Failed to join match: ${response.message}")))
+                // Parse error message from response
+                val errorMessage = when {
+                    response.message.contains("match_is_closed_or_already_started", ignoreCase = true) -> 
+                        "This match is closed or already started. You cannot join at this time."
+                    response.message.contains("Invalid credentials", ignoreCase = true) ||
+                    response.message.contains("بيانات الاعتماد غير صالحة") -> 
+                        "Authentication failed. Please login again."
+                    response.message.contains("match is full", ignoreCase = true) ->
+                        "This match is already full."
+                    else -> response.message.ifEmpty { "Failed to join match. Please try again." }
+                }
+                emit(Result.Error(Exception(errorMessage)))
             }
         } catch (e: Exception) {
-            emit(Result.Error(e))
+            val friendlyMessage = when {
+                e.message?.contains("No authentication token") == true -> 
+                    "Please login to join matches."
+                e.message?.contains("timeout", ignoreCase = true) == true -> 
+                    "Connection timeout. Please check your internet and try again."
+                else -> e.message ?: "An error occurred. Please try again."
+            }
+            emit(Result.Error(Exception(friendlyMessage)))
         }
     }.onStart {
         emit(Result.Loading)

@@ -49,6 +49,8 @@ class PlaygroundRepositoryImpl @Inject constructor(
             val response = apiService.getAllPlaygrounds(
                 page = page,
                 limit = limit,
+                longitude = filters.longitude,
+                latitude = filters.latitude,
                 name = filters.query,
                 address = filters.address,
                 city = filters.city,

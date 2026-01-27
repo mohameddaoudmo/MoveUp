@@ -18,13 +18,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val matchRepository: MatchRepository,
-    private val playgroundRepository: PlaygroundRepository
+    private val playgroundRepository: PlaygroundRepository,
+    private val userPreferencesManager: com.example.moveup.data.local.UserPreferencesManager,
+    private val apiService: com.example.moveup.data.remote.api.ApiService
 ) : ViewModel() {
 
     // --- MATCHES STATE ---
@@ -54,8 +57,29 @@ class SearchViewModel @Inject constructor(
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
     init {
+        loadUserLocation()
         loadMatches()
         loadPlaygrounds()
+    }
+    
+    private fun loadUserLocation() {
+        viewModelScope.launch {
+            val token = userPreferencesManager.authToken.first()
+            if (!token.isNullOrBlank()) {
+                try {
+                    val response = apiService.getProfile("Bearer $token")
+                    if (response.status == 200) {
+                        val lat = response.data.user.latitude?.toDoubleOrNull()
+                        val lng = response.data.user.longitude?.toDoubleOrNull()
+                        if (lat != null && lng != null) {
+                            updateLocation(lat, lng)
+                        }
+                    }
+                } catch (e: Exception) {
+                    // Ignore error, fallback to default or guest params if provided externally
+                }
+            }
+        }
     }
 
     // --- UNIFIED SEARCH ---
@@ -73,6 +97,19 @@ class SearchViewModel @Inject constructor(
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
         performUnifiedSearch(query)
+    }
+    
+    fun updateLocation(latitude: Double, longitude: Double) {
+        val currentFilters = _playgroundFilters.value
+        // Only update calls if location actually changed to avoid loop
+        if (currentFilters.latitude != latitude || currentFilters.longitude != longitude) {
+            val updatedFilters = currentFilters.copy(
+                latitude = latitude,
+                longitude = longitude
+            )
+            _playgroundFilters.value = updatedFilters
+            loadPlaygrounds(page = 1, filters = updatedFilters)
+        }
     }
 
     // --- MATCHES LOGIC ---

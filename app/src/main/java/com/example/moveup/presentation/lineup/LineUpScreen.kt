@@ -3,6 +3,7 @@ package com.example.moveup.presentation.lineup
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -129,15 +130,13 @@ fun LineUpScreen(
     val userProfile by viewModel.userProfile.collectAsState()
     
     var showLoginDialog by remember { mutableStateOf(false) }
-    var showPositionPicker by remember { mutableStateOf(false) }
     var showSuccessDialog by remember { mutableStateOf(false) }
     var showErrorDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
     
-    // Selected slot info
+    // Selected slot info (preview before join)
     var selectedTeam by remember { mutableStateOf<TeamColor?>(null) }
     var selectedSlotIndex by remember { mutableStateOf<Int?>(null) }
-    var selectedPosition by remember { mutableStateOf("") }
     
     // Initial Load
     LaunchedEffect(matchId) {
@@ -177,20 +176,12 @@ fun LineUpScreen(
         )
     }
     
-    // Position Picker Dialog
-    if (showPositionPicker && selectedTeam != null) {
-        PositionPickerDialog(
-            onDismiss = {
-                showPositionPicker = false
-                selectedTeam = null
-                selectedSlotIndex = null
-            },
-            onPositionSelected = { position ->
-                selectedPosition = position
-                showPositionPicker = false
-                // Position selected, user can now join
-            }
-        )
+    // Clear selection on success
+    LaunchedEffect(showSuccessDialog) {
+        if (showSuccessDialog) {
+            selectedTeam = null
+            selectedSlotIndex = null
+        }
     }
     
     // Success Dialog  
@@ -240,15 +231,20 @@ fun LineUpScreen(
         bottomBar = {
              val price = (lineUpState as? LineUpUiState.Success)?.match?.price?.toString() ?: "0"
             val currentMatch = (lineUpState as? LineUpUiState.Success)?.match
+            val currentUserId = userProfile?.id
+            val isUserJoined = currentMatch?.players?.any { it.id == currentUserId } == true
+            val hasSlotSelected = selectedTeam != null && selectedSlotIndex != null
             
             JoinMatchBottomBar(
                 price = "$$price",
+                isJoined = isUserJoined,
+                isEnabled = !isUserJoined && hasSlotSelected,
                 onJoinClick = {
                     if (isGuest) {
                         showLoginDialog = true
-                    } else {
-                        // Join match with selected team and position
-                        if (currentMatch != null && selectedTeam != null && selectedPosition.isNotEmpty()) {
+                    } else if (!isUserJoined && selectedTeam != null) {
+                        // Join match with selected team
+                        if (currentMatch != null) {
                             val teamSide = if (selectedTeam == TeamColor.RED) "White" else "Dark"
                             viewModel.joinMatch(currentMatch.id, teamSide)
                         }
@@ -336,15 +332,24 @@ fun LineUpScreen(
                             teamSize = apiTeamSize,
                             redTeamPlayers = redTeamState,
                             blueTeamPlayers = blueTeamState,
+                            selectedTeam = selectedTeam,
+                            selectedSlotIndex = selectedSlotIndex,
+                            previewUser = userProfile,
                             onSlotClick = { team, index ->
-                                if (!isGuest && userProfile != null) {
+                                val currentUserProfile = userProfile // Store in local variable for smart cast
+                                if (!isGuest && currentUserProfile != null) {
+                                    // Check if user already joined
+                                    val isUserAlreadyJoined = match.players.any { it.id == currentUserProfile.id }
+                                    if (isUserAlreadyJoined) {
+                                        return@SportsFieldCard // User already joined, can't select another slot
+                                    }
+                                    
                                     // Check if slot is empty
                                     val players = if (team == TeamColor.RED) redTeamState else blueTeamState
                                     if (!players.containsKey(index)) {
-                                        // Empty slot - show position picker
+                                        // Empty slot - select it for preview
                                         selectedTeam = team
                                         selectedSlotIndex = index
-                                        showPositionPicker = true
                                     }
                                 }
                             }
@@ -368,6 +373,9 @@ fun SportsFieldCard(
     teamSize: Int,
     redTeamPlayers: Map<Int, Player>,
     blueTeamPlayers: Map<Int, Player>,
+    selectedTeam: TeamColor?,
+    selectedSlotIndex: Int?,
+    previewUser: UserProfile?,
     onSlotClick: (TeamColor, Int) -> Unit
 ) {
     // Height Calculation
@@ -404,6 +412,8 @@ fun SportsFieldCard(
                 teamColor = TeamColor.RED, // Logical Red -> Visual White
                 teamSize = teamSize,
                 playersMap = redTeamPlayers,
+                selectedSlotIndex = if (selectedTeam == TeamColor.RED) selectedSlotIndex else null,
+                previewUser = previewUser,
                 onSlotClick = onSlotClick
             )
             TeamColumn(
@@ -412,6 +422,8 @@ fun SportsFieldCard(
                 teamColor = TeamColor.BLUE, // Logical Blue -> Visual Black
                 teamSize = teamSize,
                 playersMap = blueTeamPlayers,
+                selectedSlotIndex = if (selectedTeam == TeamColor.BLUE) selectedSlotIndex else null,
+                previewUser = previewUser,
                 onSlotClick = onSlotClick
             )
         }
@@ -669,6 +681,8 @@ fun TeamColumn(
     teamColor: TeamColor,
     teamSize: Int,
     playersMap: Map<Int, Player>,
+    selectedSlotIndex: Int?,
+    previewUser: UserProfile?,
     onSlotClick: (TeamColor, Int) -> Unit
 ) {
     val isBlue = teamColor == TeamColor.BLUE
@@ -705,6 +719,7 @@ fun TeamColumn(
         ) {
             repeat(teamSize) { index ->
                 val player = playersMap[index]
+                val isSelectedSlot = selectedSlotIndex == index
 
                 Box(
                     modifier = Modifier
@@ -713,8 +728,11 @@ fun TeamColumn(
                 ) {
                     if (player != null) {
                         PlayerItem(player, teamColor, index, onSlotClick = onSlotClick)
+                    } else if (isSelectedSlot && previewUser != null) {
+                        // Show preview of user's image with gray overlay
+                        PreviewPlayerSlot(previewUser, teamColor, index, onSlotClick = onSlotClick)
                     } else {
-                        EmptyPlayerSlot( teamColor, index, onSlotClick = onSlotClick)
+                        EmptyPlayerSlot(teamColor, index, onSlotClick = onSlotClick)
                     }
                 }
             }
@@ -745,6 +763,49 @@ fun PlayerItem(player: Player, teamColor: TeamColor,index:Int   ,onSlotClick: (T
         )
     }
 }
+
+@Composable
+fun PreviewPlayerSlot(
+    user: UserProfile,
+    teamColor: TeamColor,
+    index: Int,
+    onSlotClick: (TeamColor, Int) -> Unit
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier.size(56.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            // User's image
+            AsyncImage(
+                model = user.image,
+                contentDescription = user.firstName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .border(2.dp, Color.White, CircleShape)
+                    .clickable { onSlotClick(teamColor, index) }
+            )
+            // Gray overlay
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(Color.Gray.copy(alpha = 0.6f))
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "Preview",
+            style = MaterialTheme.typography.labelMedium.copy(
+                color = Color.White,
+                fontWeight = FontWeight.Bold
+            )
+        )
+    }
+}
+
 
 @Composable
 fun EmptyPlayerSlot( teamColor: TeamColor,index:Int   ,onSlotClick: (TeamColor, Int) -> Unit) {
@@ -784,6 +845,8 @@ fun EmptyPlayerSlot( teamColor: TeamColor,index:Int   ,onSlotClick: (TeamColor, 
 @Composable
 fun JoinMatchBottomBar(
     price: String,
+    isJoined: Boolean,
+    isEnabled: Boolean,
     onJoinClick: () -> Unit
 ) {
     Surface(
@@ -808,61 +871,21 @@ fun JoinMatchBottomBar(
             Button(
                 onClick = onJoinClick,
                 modifier = Modifier.width(160.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
+                enabled = isEnabled && !isJoined,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isJoined) Color.Gray else PrimaryBlue,
+                    disabledContainerColor = Color.Gray
+                ),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Join Match", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(
+                    text = if (isJoined) "Joined Match" else "Join Match",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
             }
         }
     }
-}
-
-@Composable
-fun PositionPickerDialog(
-    onDismiss: () -> Unit,
-    onPositionSelected: (String) -> Unit
-) {
-    val positions = listOf("Striker", "Midfielder", "Defender", "Goalkeeper")
-    
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { 
-            Text(
-                "Select Your Position",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                positions.forEach { position ->
-                    Surface(
-                        onClick = { onPositionSelected(position) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, PrimaryBlue),
-                        color = Color.White
-                    ) {
-                        Text(
-                            text = position,
-                            modifier = Modifier.padding(16.dp),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
 }
 
 //@Preview(showBackground = true)

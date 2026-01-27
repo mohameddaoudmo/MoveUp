@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.Flow
 
 data class PlaygroundFilters(
     val query: String? = null,
+    val longitude: Double? = null,
+    val latitude: Double? = null,
     val address: String? = null,
     val city: String? = null,
     val categoryId: Int? = null,

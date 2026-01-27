@@ -22,5 +22,7 @@ data class UserProfileDto(
     // Adding other fields from JSON just in case, though image is priority
     @SerializedName("self_Ranking") val selfRanking: String?,
     val balance: String?,
-    val currency: String?
+    val currency: String?,
+    val latitude: String?,
+    val longitude: String?
 )

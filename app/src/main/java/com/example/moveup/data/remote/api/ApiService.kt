@@ -61,6 +61,8 @@ interface ApiService {
     suspend fun getAllPlaygrounds(
         @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 20,
+        @Query("longitude") longitude: Double? = null,
+        @Query("latitude") latitude: Double? = null,
         @Query("name") name: String? = null,
         @Query("address") address: String? = null,
         @Query("city") city: String? = null,
@@ -73,6 +75,8 @@ interface ApiService {
     @GET("playground/search")
     suspend fun searchPlaygrounds(
         @Query("query") query: String,
+        @Query("longitude") longitude: Double? = null,
+        @Query("latitude") latitude: Double? = null,
         @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 20
     ): PaginatedPlaygroundResponseDto

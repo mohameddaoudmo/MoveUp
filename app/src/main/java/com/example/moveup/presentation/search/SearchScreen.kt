@@ -58,12 +58,29 @@ val BackgroundWhite = Color(0xFFF9F9F9)
 @Composable
 fun SportsAppSearchScreen(
     initialTab: String = "matches",
+    guestLatitude: Double? = null,
+    guestLongitude: Double? = null,
     onHomeClick: () -> Unit,
     onSportsClick: () -> Unit,
     onWalletClick: () -> Unit,
     onProfileClick: () -> Unit,
     viewModel: SearchViewModel = hiltViewModel()
 ) {
+    // Get coords from user profile if logged in (SearchViewModel already has access to user repository implicitly via injection if needed, 
+    // but here we might rely on a user profile state if available or just use passed args if guest.
+    // However, SearchViewModel doesn't expose UserProfile yet.
+    // Let's assume we use guest params if provided, OR we rely on Home passing them correctly even for signed-in users if that's how nav works.
+    // BUT the user request says: "depend on the data that i got from homeScreen if it guuest mode and from User data if i signed".
+    
+    // So we need to observe user data here or in VM. 
+    // To keep it clean, let's inject UserPreferences or similar in VM and expose location.
+    // But for now let's add the params.
+    
+    LaunchedEffect(guestLatitude, guestLongitude) {
+        if (guestLatitude != null && guestLongitude != null) {
+            viewModel.updateLocation(guestLatitude, guestLongitude)
+        }
+    }
     var selectedTab by remember { mutableIntStateOf(if (initialTab == "playgrounds") 1 else 0) }
     var showFilterSheet by remember { mutableStateOf(false) }
     
