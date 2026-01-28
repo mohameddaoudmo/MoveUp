@@ -178,7 +178,7 @@ fun PlayerHomeScreen(
                 onSportsClick = onNavigateToPickSport,
                 onSearchClick = onNavigateToSearch,
                 onWalletClick = onNavigateToWallet,
-                isSearchEnabled = false,
+                isSearchEnabled = true,
                 isSportsEnabled = false,
                 isWalletEnabled = false,
                 isProfileEnabled = false

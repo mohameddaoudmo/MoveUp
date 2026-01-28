@@ -711,6 +711,7 @@ fun Step1Where(
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     Button(
+                        modifier = Modifier.height(120.dp).fillMaxWidth().padding(25.dp),
                         onClick = onAddPlaygroundClick,
                         colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
                         shape = RoundedCornerShape(8.dp)

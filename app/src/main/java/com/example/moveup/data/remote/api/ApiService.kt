@@ -189,7 +189,7 @@ interface ApiService {
         @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 15,
         @Query("reviewable_type") reviewableType: String = "playground",
-        @Query("reviewable_id") reviewableId: Int? = null,
+        @Query("reviewable_id") reviewableId: String? = null,
         @Query("user_id") userId: Int? = null
     ): com.example.moveup.data.remote.dto.PaginatedReviewResponseDto
 

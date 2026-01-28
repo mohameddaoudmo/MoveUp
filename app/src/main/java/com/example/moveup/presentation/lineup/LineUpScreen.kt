@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.moveup.R
+import com.example.moveup.presentation.lineup.components.LineupResultDialog
 
 fun String.toSportType(): SportType {
     return when (this) {
@@ -186,29 +187,19 @@ fun LineUpScreen(
     
     // Success Dialog  
     if (showSuccessDialog) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showSuccessDialog = false },
-            title = { Text("Success!") },
-            text = { Text("You have successfully joined the match!") },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { showSuccessDialog = false }) {
-                    Text("OK")
-                }
-            }
+        LineupResultDialog(
+            onDismiss = { showSuccessDialog = false },
+            isSuccess = true,
+            message = "You have successfully joined the match!"
         )
     }
     
     // Error Dialog
     if (showErrorDialog) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showErrorDialog = false },
-            title = { Text("Error") },
-            text = { Text(errorMessage) },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { showErrorDialog = false }) {
-                    Text("OK")
-                }
-            }
+        LineupResultDialog(
+            onDismiss = { showErrorDialog = false },
+            isSuccess = false,
+            message = errorMessage
         )
     }
 
@@ -239,6 +230,7 @@ fun LineUpScreen(
                 price = "$$price",
                 isJoined = isUserJoined,
                 isEnabled = !isUserJoined && hasSlotSelected,
+                isLoading = joinMatchState is JoinMatchState.Loading,
                 onJoinClick = {
                     if (isGuest) {
                         showLoginDialog = true
@@ -847,6 +839,7 @@ fun JoinMatchBottomBar(
     price: String,
     isJoined: Boolean,
     isEnabled: Boolean,
+    isLoading: Boolean = false,
     onJoinClick: () -> Unit
 ) {
     Surface(
@@ -871,18 +864,26 @@ fun JoinMatchBottomBar(
             Button(
                 onClick = onJoinClick,
                 modifier = Modifier.width(160.dp),
-                enabled = isEnabled && !isJoined,
+                enabled = isEnabled && !isJoined && !isLoading,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isJoined) Color.Gray else PrimaryBlue,
                     disabledContainerColor = Color.Gray
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text(
-                    text = if (isJoined) "Joined Match" else "Join Match",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = if (isJoined) "Joined Match" else "Join Match",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+                }
             }
         }
     }

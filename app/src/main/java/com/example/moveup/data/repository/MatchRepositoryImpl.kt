@@ -233,16 +233,50 @@ class MatchRepositoryImpl @Inject constructor(
                 emit(Result.Error(Exception(errorMessage)))
             }
         } catch (e: Exception) {
-            val friendlyMessage = when {
-                e.message?.contains("No authentication token") == true -> 
-                    "Please login to join matches."
-                e.message?.contains("timeout", ignoreCase = true) == true -> 
-                    "Connection timeout. Please check your internet and try again."
-                else -> e.message ?: "An error occurred. Please try again."
+            val errorMessage = if (e is retrofit2.HttpException) {
+                parseErrorBody(e)
+            } else {
+                 when {
+                    e.message?.contains("No authentication token") == true -> 
+                        "Please login to join matches."
+                    e.message?.contains("timeout", ignoreCase = true) == true -> 
+                        "Connection timeout. Please check your internet and try again."
+                    else -> e.message ?: "An error occurred. Please try again."
+                }
             }
-            emit(Result.Error(Exception(friendlyMessage)))
+            emit(Result.Error(Exception(errorMessage)))
         }
     }.onStart {
         emit(Result.Loading)
+    }
+
+
+    private fun parseErrorBody(e: retrofit2.HttpException): String {
+        return try {
+            val errorBody = e.response()?.errorBody()?.string()
+            if (errorBody != null) {
+                val jsonObject = org.json.JSONObject(errorBody)
+                // Try to get "error" array or string
+                val error = jsonObject.opt("error")
+                val message = when (error) {
+                    is org.json.JSONArray -> error.optString(0) // Get first error message
+                    is String -> error
+                    else -> jsonObject.optString("message") // Fallback to message
+                }
+                
+                // Translate known error keys if needed
+                if (message.contains("match_is_closed_or_already_started")) {
+                    "This match is closed or already started."
+                } else if (message.contains("match is full")) {
+                    "This match is already full."
+                } else {
+                     message.ifEmpty { "An unexpected error occurred." }
+                }
+            } else {
+                e.message() ?: "An unexpected error occurred."
+            }
+        } catch (ex: Exception) {
+            e.message() ?: "An error occurred."
+        }
     }
 }

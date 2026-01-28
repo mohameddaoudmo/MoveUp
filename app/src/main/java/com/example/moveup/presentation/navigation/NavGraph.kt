@@ -361,6 +361,10 @@ fun NavGraph(
                     navController.navigate(Screen.PlayerHome.route) {
                         popUpTo(Screen.PlayerHome.route) { inclusive = true }
                     }
+                },
+                navController = navController,
+                onNavigateToMap = {
+                    navController.navigate(Screen.Map.route)
                 }
             )
         }

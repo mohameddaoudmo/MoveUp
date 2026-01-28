@@ -41,7 +41,7 @@ interface PlaygroundRepository {
         page: Int,
         limit: Int = 15,
         reviewableType: String = "playground",
-        reviewableId: Int? = null,
+        reviewableId: String? = null,
         userId: Int? = null
     ): Flow<Result<com.example.moveup.domain.model.PaginatedReviews>>
 

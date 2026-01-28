@@ -79,6 +79,7 @@ fun MatchDetailsScreen(
     onNavigateToSignUp: () -> Unit = {}
 ) {
     val matchDetailsState by viewModel.matchDetailsState.collectAsState()
+    var showLoginDialog by remember { mutableStateOf(false) }
 
     
     // Load match details when screen opens
@@ -120,11 +121,29 @@ fun MatchDetailsScreen(
             BottomJoinBar(
                 price = price,
                 onJoinClick = {
-                onJoinMatchClick()
+                    if (isGuest) {
+                        showLoginDialog = true
+                    } else {
+                        onJoinMatchClick()
+                    }
             })
         },
+
         containerColor = Color.White
     ) { paddingValues ->
+        if (showLoginDialog) {
+            com.example.moveup.presentation.common.LoginDialog(
+                onDismiss = { showLoginDialog = false },
+                onLoginClick = {
+                    showLoginDialog = false
+                    onNavigateToLogin()
+                },
+                onSignUpClick = {
+                    showLoginDialog = false
+                    onNavigateToSignUp()
+                }
+            )
+        }
         when (val state = matchDetailsState) {
             is MatchDetailsUiState.Loading -> {
                 Box(

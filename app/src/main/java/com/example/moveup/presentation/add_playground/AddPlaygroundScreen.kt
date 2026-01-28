@@ -36,6 +36,16 @@ import com.example.moveup.R
 import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.moveup.domain.repository.Result
+import com.example.moveup.presentation.auth.components.CountryPickerBottomSheet
+import com.example.moveup.core.util.CountryHelper
+import com.example.moveup.core.util.Country
+import coil.compose.rememberAsyncImagePainter
+import coil.decode.SvgDecoder
+import coil.request.ImageRequest
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+
 
 // --- Colors & Data (Matching AddNewMatchScreen) ---
 val BrandBlue = Color(0xFF007AFF)
@@ -53,6 +63,7 @@ data class PlaygroundFormData(
     val address: String = "",
     val city: String = "",
     val phone: String = "",
+    val countryCode: String = "+20",
     val email: String = "",
     // Facilities
     val selectedPlayers: String = "5 a side",
@@ -60,9 +71,22 @@ data class PlaygroundFormData(
     val accessType: String = "Public",
     // Accessibility
     val accessibilityFeatures: Map<String, Boolean> = emptyMap(),
-    // Media
+    // Media & Location
     val locationName: String = "October Greens, Giza, Egypt",
-    val imageUris: List<Uri> = emptyList()
+    val locationAddress: String = "",
+    val locationLatitude: Double? = null,
+    val locationLongitude: Double? = null,
+    val imageUris: List<Uri> = emptyList(),
+
+    // Validation Errors
+    val nameError: String? = null,
+    val ownerError: String? = null,
+    val addressError: String? = null,
+    val cityError: String? = null,
+    val phoneError: String? = null,
+    val emailError: String? = null,
+    val grassError: String? = null,
+    val playersError: String? = null
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,16 +94,29 @@ data class PlaygroundFormData(
 fun AddPlaygroundScreen(
     onNavigateBack: () -> Unit,
     onNavigateHome: () -> Unit,
-    viewModel: AddPlaygroundViewModel = hiltViewModel()
+    viewModel: AddPlaygroundViewModel = hiltViewModel(),
+    navController: androidx.navigation.NavController? = null,
+    onNavigateToMap: () -> Unit = {}
 ) {
     val currentStepState = remember { mutableIntStateOf(0) }
     var currentStep by currentStepState
     // var currentStep by remember { mutableIntStateOf(0) } // 0: Intro, 1-4: Form, 5: Success
-    var formData by remember { mutableStateOf(PlaygroundFormData()) }
+    val formData by viewModel.formData.collectAsState()
     val mediaItems by viewModel.mediaItems.collectAsState()
     val submissionState by viewModel.submissionState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    // Observe Location Result
+    val savedStateHandle = navController?.currentBackStackEntry?.savedStateHandle
+    LaunchedEffect(savedStateHandle) {
+        savedStateHandle?.getLiveData<String>("location_result")?.observeForever { result ->
+            if (result.isNotEmpty()) {
+                viewModel.updateLocation(result)
+                savedStateHandle.remove<String>("location_result")
+            }
+        }
+    }
 
     LaunchedEffect(submissionState) {
         when (val state = submissionState) {
@@ -156,18 +193,16 @@ fun AddPlaygroundScreen(
                             var isValidStep = true
                             when (currentStep) {
                                 1 -> { // Basic Info Validation
-                                    if (formData.name.isBlank() || formData.owner.isBlank() || 
-                                        formData.address.isBlank() || formData.city.isBlank() ||
-                                        formData.phone.isBlank() || formData.email.isBlank()) {
-                                        isValidStep = false
+                                    isValidStep = viewModel.validateStep1()
+                                    if (!isValidStep) {
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Please fill in all basic information fields")
+                                            snackbarHostState.showSnackbar("Please check the errors")
                                         }
                                     }
                                 }
                                 2 -> { // Facilities Validation
-                                    if (formData.selectedPlayers.isBlank() || formData.grassType.isBlank()) {
-                                        isValidStep = false
+                                    isValidStep = viewModel.validateStep2()
+                                    if (!isValidStep) {
                                         scope.launch {
                                             snackbarHostState.showSnackbar("Please select player count and grass type")
                                         }
@@ -232,29 +267,32 @@ fun AddPlaygroundScreen(
                     0 -> IntroStep(onStart = { currentStep = 1 })
                     1 -> Step1BasicInfo(
                         data = formData,
-                        onUpdate = { formData = it }
+                        onUpdate = { viewModel.updateFormData(it) }
                     )
                     2 -> Step2Facilities(
                         data = formData,
-                        onUpdate = { formData = it }
+                        onUpdate = { viewModel.updateFormData(it) }
                     )
                     3 -> Step3Accessibility(
                         data = formData,
-                        onUpdate = { formData = it }
+                        onUpdate = { viewModel.updateFormData(it) }
                     )
                     4 -> Step4Media(
                         locationName = formData.locationName,
                         mediaItems = mediaItems,
                         onAddImage = { viewModel.addImage(it) },
-                        onRemoveImage = { viewModel.removeImage(it) }
+                        onRemoveImage = { viewModel.removeImage(it) },
+                        onNavigateToMap = onNavigateToMap
                     )
+
                     5 -> SuccessStep(
                         onHome = onNavigateHome,
                         onAddAnother = {
                             currentStep = 0
-                            formData = PlaygroundFormData()
+                            viewModel.updateFormData(PlaygroundFormData())
                         }
                     )
+
                 }
             }
         }
@@ -349,7 +387,7 @@ fun Stepper(currentStep: Int, onStepClick: (Int) -> Unit) {
 
 @Composable
 fun IntroStep(onStart: () -> Unit) {
-    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.footballplayer))
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.add_new_playground))
     val progress by animateLottieCompositionAsState(composition, iterations = LottieConstants.IterateForever)
 
     Column(
@@ -402,76 +440,124 @@ fun Step1BasicInfo(
     data: PlaygroundFormData,
     onUpdate: (PlaygroundFormData) -> Unit
 ) {
+    var showCountryPickerSheet by remember { mutableStateOf(false) }
+    // Default country if code is empty or find by code
+    val selectedCountry = remember(data.countryCode) {
+        CountryHelper.getCountries().find { it.dialCode == data.countryCode } 
+            ?: Country("Egypt", "EG", "🇪🇬", "+20")
+    }
+
     Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         Text("Basic Information", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
         Text("Essential details about the playground", fontSize = 14.sp, color = Color.Gray)
         Spacer(modifier = Modifier.height(24.dp))
 
-        StyledTextField(
+        LabeledTextField(
             label = "Playground Name",
             value = data.name,
             placeholder = "Enter name",
-            onValueChange = { onUpdate(data.copy(name = it)) }
+            onValueChange = { onUpdate(data.copy(name = it)) },
+            error = data.nameError
         )
-        StyledTextField(
+        LabeledTextField(
             label = "Owner / Organization",
             value = data.owner,
             placeholder = "Enter owner",
-            onValueChange = { onUpdate(data.copy(owner = it)) }
+            onValueChange = { onUpdate(data.copy(owner = it)) },
+            error = data.ownerError
         )
-        StyledTextField(
+        LabeledTextField(
             label = "Address",
             value = data.address,
             placeholder = "Enter address",
-            onValueChange = { onUpdate(data.copy(address = it)) }
+            onValueChange = { onUpdate(data.copy(address = it)) },
+            error = data.addressError
         )
-        StyledTextField(
+        LabeledTextField(
             label = "City",
             value = data.city,
             placeholder = "Enter city",
-            onValueChange = { onUpdate(data.copy(city = it)) }
+            onValueChange = { onUpdate(data.copy(city = it)) },
+            error = data.cityError
         )
         
-        // Phone
+        // Phone with Country Picker
         Text("Playground Number", fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp), color = Color.Black)
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .width(80.dp)
-                    .height(56.dp)
-                    .background(Color(0xFFE9ECEF), RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp))
-                    .border(1.dp, BorderGray, RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp)),
-                contentAlignment = Alignment.Center
-            ) { Text("+20", fontWeight = FontWeight.Bold, color = Color.Black) }
-            
-            OutlinedTextField(
-                value = data.phone,
-                onValueChange = { onUpdate(data.copy(phone = it)) },
-                placeholder = { Text("Enter phone number", color = Color.Gray) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = BorderGray,
-                    focusedBorderColor = BrandBlue,
-                    unfocusedContainerColor = Color.White,
-                    focusedContainerColor = Color.White
-                )
+        
+        OutlinedTextField(
+            value = data.phone,
+            onValueChange = { onUpdate(data.copy(phone = it)) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            placeholder = { Text("Enter phone number", color = Color.Gray) },
+            isError = data.phoneError != null,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Color(0xFF007AFF),
+                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                errorBorderColor = MaterialTheme.colorScheme.error,
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White
+            ),
+            leadingIcon = {
+                Row(
+                    modifier = Modifier
+                        .height(56.dp)
+                        .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))
+                        .background(Color(0xFFF0F0F0))
+                        .clickable { showCountryPickerSheet = true }
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = selectedCountry.dialCode,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.Black
+                    )
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = "Select Country",
+                        tint = Color.Gray,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        )
+        if (data.phoneError != null) {
+            Text(
+                text = data.phoneError,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp)
             )
         }
+
+        if (showCountryPickerSheet) {
+            CountryPickerBottomSheet(
+                onDismiss = { showCountryPickerSheet = false },
+                showDialCode = true,
+                onCountrySelected = { country ->
+                    onUpdate(data.copy(countryCode = country.dialCode))
+                    showCountryPickerSheet = false
+                }
+            )
+        }
+        
         Spacer(modifier = Modifier.height(16.dp))
 
-        StyledTextField(
+        LabeledTextField(
             label = "E-mail Address",
             value = data.email,
             placeholder = "Enter email",
             onValueChange = { onUpdate(data.copy(email = it)) },
-            keyboardType = KeyboardType.Email
+            keyboardType = KeyboardType.Email,
+            error = data.emailError
         )
     }
 }
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -661,7 +747,8 @@ fun Step4Media(
     locationName: String,
     mediaItems: List<MediaItem>,
     onAddImage: (Uri) -> Unit,
-    onRemoveImage: (MediaItem) -> Unit
+    onRemoveImage: (MediaItem) -> Unit,
+    onNavigateToMap: () -> Unit
 ) {
     val launcher = rememberLauncherForActivityResult(contract = ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let { onAddImage(it) }
@@ -672,13 +759,11 @@ fun Step4Media(
         Text("Photos and location details", fontSize = 14.sp, color = Color.Gray)
         Spacer(modifier = Modifier.height(24.dp))
 
-        StyledTextField(
+        LabeledReadOnlyField(
             label = "Location",
-            value = locationName,
-            placeholder = "",
-            onValueChange = {},
-            readOnly = true,
-            trailingIcon = { Icon(Icons.Default.LocationOn, null, tint = BrandBlue) }
+            value = locationName.ifEmpty { "Select Location on Map" },
+            trailingContent = { Icon(Icons.Default.LocationOn, null, tint = BrandBlue) },
+            onClick = onNavigateToMap
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -814,34 +899,98 @@ fun SuccessStep(
 }
 
 @Composable
-fun StyledTextField(
+fun LabeledTextField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
     readOnly: Boolean = false,
     trailingIcon: @Composable (() -> Unit)? = null,
-    keyboardType: KeyboardType = KeyboardType.Text
+    leadingIcon: @Composable (() -> Unit)? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    error: String? = null,
+    onClick: (() -> Unit)? = null
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+
     Column(modifier = Modifier.padding(bottom = 16.dp)) {
         Text(label, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp), color = Color.Black)
+        
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
             readOnly = readOnly,
             placeholder = { Text(placeholder, color = Color.Gray) },
             trailingIcon = trailingIcon,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
+            leadingIcon = leadingIcon,
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
+            shape = RoundedCornerShape(12.dp),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            singleLine = true,
+            isError = error != null,
+            enabled = onClick == null, // Disable direct typing if it's a click-only field
+            interactionSource = interactionSource,
             colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = BorderGray,
-                focusedBorderColor = BrandBlue,
+                focusedContainerColor = Color.White, 
                 unfocusedContainerColor = Color.White,
-                focusedContainerColor = Color.White,
-                cursorColor = BrandBlue
+                disabledContainerColor = Color.White,
+                focusedBorderColor = Color(0xFF007AFF), 
+                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                disabledBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                errorBorderColor = MaterialTheme.colorScheme.error,
+                cursorColor = Color(0xFF007AFF),
+                disabledTextColor = Color.Black
             )
         )
+        if (error != null) {
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun LabeledReadOnlyField(
+    label: String, 
+    value: String, 
+    trailingContent: (@Composable () -> Unit)? = null,
+    error: String? = null, 
+    leadingContent: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit
+) {
+     Column(modifier = Modifier.padding(bottom = 16.dp)) {
+        Text(label, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp), color = Color.Black)
+        OutlinedTextField(
+            value = value, onValueChange = {},
+            readOnly = true,
+            trailingIcon = trailingContent,
+            leadingIcon= leadingContent,
+            modifier = Modifier.fillMaxWidth().clickable { onClick() },
+            enabled = false, // Disable typing, handle click on modifier
+            shape = RoundedCornerShape(12.dp),
+            isError = error != null,
+            colors = OutlinedTextFieldDefaults.colors(
+                disabledContainerColor = Color.White, 
+                disabledBorderColor = Color.LightGray.copy(alpha = 0.5f),
+                disabledTextColor = Color.Black,
+                errorBorderColor = MaterialTheme.colorScheme.error
+            )
+        )
+        if (error != null) {
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+            )
+        }
     }
 }
 

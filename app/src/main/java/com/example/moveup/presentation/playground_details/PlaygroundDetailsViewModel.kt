@@ -59,10 +59,22 @@ class PlaygroundDetailsViewModel @Inject constructor(
             val currentState = _state.value
             if (currentState is PlaygroundDetailsState.Success) {
                 playgroundRepository.getUpcomingMatches(playgroundId, page).collect { result ->
-                    if (result is Result.Success) {
-                        _state.value = currentState.copy(upcomingMatches = result.data)
+                    when (result) {
+                        is Result.Loading -> {
+                            // Optional
+                        }
+                        is Result.Success -> {
+                            _state.value = currentState.copy(upcomingMatches = result.data)
+                        }
+                        is Result.Error -> {
+                            // Fail-safe: set empty matches to stop spinner
+                            val emptyMatches = com.example.moveup.domain.model.PaginatedMatches(
+                                matches = emptyList(),
+                                pagination = com.example.moveup.domain.model.Pagination(0, 1, 1, 5, 1, null, null)
+                            )
+                            _state.value = currentState.copy(upcomingMatches = emptyMatches)
+                        }
                     }
-                    // Handle error or loading if necessary
                 }
             }
         }
@@ -76,10 +88,32 @@ class PlaygroundDetailsViewModel @Inject constructor(
                 playgroundRepository.getReviews(
                     page = page,
                     reviewableType = "playground",
-                    reviewableId = playgroundId.toIntOrNull()
+                    reviewableId = playgroundId
                 ).collect { result ->
-                    if (result is Result.Success) {
-                        _state.value = currentState.copy(reviews = result.data)
+                    when (result) {
+                         is Result.Loading -> {
+                             // Optional: indicate reviews loading
+                         }
+                         is Result.Success -> {
+                             _state.value = currentState.copy(reviews = result.data)
+                         }
+                         is Result.Error -> {
+                             // Handle error - maybe set reviews to empty or specific error state
+                             // For now, if it fails, let's at least not leave it null if it's causing infinite loading.
+                             // But we can't easily put an empty PaginatedReviews without hacking.
+                             // Best approach: If error, maybe we can assume empty reviews to stop spinner?
+                             // Or better, let's log it.
+                             // But failure fixes: The spinner is shown if reviews == null. 
+                             // So if this fails, we must set reviews to something not null.
+                             
+                             // Let's create an empty result if it fails so the spinner stops.
+                             // This is a "fail-safe" for the UI.
+                             val emptyReviews = com.example.moveup.domain.model.PaginatedReviews(
+                                 reviews = emptyList(),
+                                 pagination = com.example.moveup.domain.model.Pagination(0, 1, 1, 15, 1, null, null)
+                             )
+                             _state.value = currentState.copy(reviews = emptyReviews)
+                         }
                     }
                 }
             }

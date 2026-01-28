@@ -151,7 +151,7 @@ class PlaygroundRepositoryImpl @Inject constructor(
         page: Int,
         limit: Int,
         reviewableType: String,
-        reviewableId: Int?,
+        reviewableId: String?,
         userId: Int?
     ): Flow<Result<com.example.moveup.domain.model.PaginatedReviews>> = flow {
         emit(Result.Loading)

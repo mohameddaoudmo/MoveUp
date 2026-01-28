@@ -39,6 +39,94 @@ class AddPlaygroundViewModel @Inject constructor(
     private val _mediaItems = MutableStateFlow<List<MediaItem>>(emptyList())
     val mediaItems = _mediaItems.asStateFlow()
 
+    private val _formData = MutableStateFlow(PlaygroundFormData())
+    val formData = _formData.asStateFlow()
+
+    fun updateFormData(newData: PlaygroundFormData) {
+        _formData.value = newData
+    }
+
+    fun validateStep1(): Boolean {
+        val currentData = _formData.value
+        var isValid = true
+        var nameError: String? = null
+        var ownerError: String? = null
+        var addressError: String? = null
+        var cityError: String? = null
+        var phoneError: String? = null
+        var emailError: String? = null
+
+        if (currentData.name.isBlank()) {
+            nameError = "Playground Name is required"
+            isValid = false
+        }
+        if (currentData.owner.isBlank()) {
+            ownerError = "Owner Name is required"
+            isValid = false
+        }
+        if (currentData.address.isBlank()) {
+            addressError = "Address is required"
+            isValid = false
+        }
+        if (currentData.city.isBlank()) {
+            cityError = "City is required"
+            isValid = false
+        }
+        if (currentData.phone.isBlank()) {
+            phoneError = "Phone Number is required"
+            isValid = false
+        }
+        if (currentData.email.isBlank()) {
+            emailError = "Email is required"
+            isValid = false
+        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(currentData.email).matches()) {
+            emailError = "Invalid Email Address"
+            isValid = false
+        }
+
+        _formData.value = currentData.copy(
+            nameError = nameError,
+            ownerError = ownerError,
+            addressError = addressError,
+            cityError = cityError,
+            phoneError = phoneError,
+            emailError = emailError
+        )
+        return isValid
+    }
+
+    fun validateStep2(): Boolean {
+        val currentData = _formData.value
+        var isValid = true
+        var grassError: String? = null
+        var playersError: String? = null
+
+        if (currentData.selectedPlayers.isBlank()) {
+            playersError = "Please select number of players"
+            isValid = false
+        }
+        if (currentData.grassType.isBlank()) {
+            grassError = "Please select grass type"
+            isValid = false
+        }
+
+        _formData.value = currentData.copy(
+            grassError = grassError,
+            playersError = playersError
+        )
+        return isValid
+    }
+
+    fun updateLocation(locationString: String) {
+        // Assuming locationString format is "Name, Address" or just "Address" or handled by map result
+        // For now, let's just use it as locationName or Address
+        // Ideally map result is structured or just a string
+        _formData.value = _formData.value.copy(
+            locationName = locationString,
+            locationAddress = locationString // Simplified for now
+        )
+    }
+
     fun addImage(uri: Uri) {
         val newItem = MediaItem(uri = uri, isLoading = true)
         _mediaItems.update { it + newItem }
