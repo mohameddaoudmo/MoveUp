@@ -735,6 +735,7 @@ fun Step1Where(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .padding(top = 10.dp, end = 10.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(if (isSelected) BrandBlue else Color.Transparent)
                                     .clickable { 
@@ -798,7 +799,8 @@ fun Step1Where(
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .offset(x = 6.dp, y = (-6).dp)
+                                        .align(Alignment.TopEnd)
+                                        // Removed offset to keep it inside bounds, margin on card provides the overlap effect
                                         .size(24.dp)
                                         .background(Color(0xFFFFC107), CircleShape) // Yellow
                                         .border(2.dp, Color.White, CircleShape),
