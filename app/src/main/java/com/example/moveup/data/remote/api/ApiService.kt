@@ -35,8 +35,19 @@ interface ApiService {
         @Query("price") price: String? = null,
         @Query("start_time") startTime: String? = null,
         @Query("end_time") endTime: String? = null,
-        @Query("limit") limit: Int? = null
+        @Query("limit") limit: Int? = null,
+        @Query("lat") latitude: Double? = null,
+        @Query("lng") longitude: Double? = null
     ): PaginatedMatchResponseDto
+    
+    @GET("matches/search")
+    suspend fun searchMatches(
+        @Query("query") query: String,
+        @Query("latitude") latitude: Double? = null,
+        @Query("longitude") longitude: Double? = null,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int? = null
+    ): com.example.moveup.data.remote.dto.SearchMatchResponseDto
     
     @GET("matches/show/{id}")
     suspend fun getMatchDetails(

@@ -72,6 +72,7 @@ class AddPlaygroundViewModel @Inject constructor(
             cityError = "City is required"
             isValid = false
         }
+        // City validation restored
         if (currentData.phone.isBlank()) {
             phoneError = "Phone Number is required"
             isValid = false
@@ -101,7 +102,7 @@ class AddPlaygroundViewModel @Inject constructor(
         var grassError: String? = null
         var playersError: String? = null
 
-        if (currentData.selectedPlayers.isBlank()) {
+        if (currentData.selectedPlayers.isEmpty()) {
             playersError = "Please select number of players"
             isValid = false
         }
@@ -113,6 +114,22 @@ class AddPlaygroundViewModel @Inject constructor(
         _formData.value = currentData.copy(
             grassError = grassError,
             playersError = playersError
+        )
+        return isValid
+    }
+
+    fun validateStep4(): Boolean {
+        val currentData = _formData.value
+        var isValid = true
+        var locationError: String? = null
+
+        if (currentData.locationName.isBlank()) {
+            locationError = "Location is required"
+            isValid = false
+        }
+
+        _formData.value = currentData.copy(
+            locationError = locationError
         )
         return isValid
     }
@@ -245,7 +262,9 @@ class AddPlaygroundViewModel @Inject constructor(
                     "Activity Areas" to "disability_activity_areas",
                     "Social Areas" to "disability_social_areas",
                     "Spectator Areas" to "disability_spectator_areas",
-                    "Reception Area" to "disability_reception_area"
+                    "Reception Area" to "disability_reception_area",
+                    "Changing Facilities" to "disability_changing_facilities",
+                    "Toilets" to "disability_toilets"
                     // Add others if needed
                 )
                 
@@ -267,11 +286,10 @@ class AddPlaygroundViewModel @Inject constructor(
                 }
 
                 // Slots
-                // selectedPlayers is e.g. "5 a side". 
-                // Screenshot shows slots[0]=5, slots[1]=7... 
-                // We will just send the selected one as slots[0]
-                val players = data.selectedPlayers.split(" ").firstOrNull() ?: "5"
-                params["slots[0]"] = createPart(players)
+                data.selectedPlayers.forEachIndexed { index, playerStr ->
+                     val num = playerStr.split(" ").firstOrNull() ?: "5"
+                     params["slots[$index]"] = createPart(num)
+                }
                 
                 // Lat/Lng (Hardcoded or Mocked as we don't have map picker yet)
                 params["latitude"] = createPart("46.14") 

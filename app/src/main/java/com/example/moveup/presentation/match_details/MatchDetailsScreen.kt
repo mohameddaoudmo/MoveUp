@@ -3,6 +3,7 @@ package com.example.moveup.presentation.match_details
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -76,7 +77,8 @@ fun MatchDetailsScreen(
     onBackClick: () -> Unit = {},
     onJoinMatchClick: () -> Unit = {},
     onNavigateToLogin: () -> Unit = {},
-    onNavigateToSignUp: () -> Unit = {}
+    onNavigateToSignUp: () -> Unit = {},
+    onNavigateToPlayground: (String) -> Unit = {}
 ) {
     val matchDetailsState by viewModel.matchDetailsState.collectAsState()
     var showLoginDialog by remember { mutableStateOf(false) }
@@ -158,7 +160,8 @@ fun MatchDetailsScreen(
                 MatchDetailsContent(
                     match = state.match,
                     gameId = gameId,
-                    paddingValues = paddingValues
+                    paddingValues = paddingValues,
+                    onNavigateToPlayground = onNavigateToPlayground
                 )
             }
             is MatchDetailsUiState.Error -> {
@@ -196,7 +199,8 @@ fun MatchDetailsScreen(
 fun MatchDetailsContent(
     match: Match,
     gameId: String,
-    paddingValues: PaddingValues
+    paddingValues: PaddingValues,
+    onNavigateToPlayground: (String) -> Unit
 ) {
     // Use media array if available, fallback to images
     val playgroundMedia = if (match.playground.media.isNotEmpty()) {
@@ -335,7 +339,8 @@ fun MatchDetailsContent(
                 iconBg = LightBlueBg,
                 title = match.playground.name,
                 subtitle = match.playground.address,
-                hasArrow = true
+                hasArrow = true,
+                onClick = { onNavigateToPlayground(match.playground.id.toString()) }
             )
             InfoItem(
                 icon = Icons.Default.SportsSoccer,
@@ -681,7 +686,7 @@ fun ExpandableAboutSection(about: String? = null) {
     var expanded by remember { mutableStateOf(false) }
     val text = about ?: ""
 
-    Column {
+    Column(modifier = Modifier.animateContentSize()) {
         Text("About Match", fontWeight = FontWeight.Bold, fontSize = 18.sp)
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -711,11 +716,13 @@ fun InfoItem(
     iconBg: Color,
     title: String,
     subtitle: String,
-    hasArrow: Boolean = false
+    hasArrow: Boolean = false,
+    onClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(enabled = onClick != null) { onClick?.invoke() }
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

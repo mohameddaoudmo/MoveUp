@@ -332,6 +332,9 @@ fun NavGraph(
                         navController.navigate(Screen.SignUp.route) {
                             popUpTo(Screen.MatchDetails.route) { inclusive = true }
                         }
+                    },
+                    onNavigateToPlayground = { playgroundId ->
+                        navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
                     }
                 )
             }
@@ -450,6 +453,9 @@ fun NavGraph(
                 },
                 onProfileClick = {
                     navController.navigate(Screen.Settings.route)
+                },
+                onPlaygroundClick = { playgroundId ->
+                    navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
                 }
             )
         }

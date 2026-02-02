@@ -7,14 +7,18 @@ import com.example.moveup.domain.model.Pagination
 import com.example.moveup.domain.model.Playground
 import com.example.moveup.domain.repository.PlaygroundRepository
 import com.example.moveup.domain.repository.Result
+import com.example.moveup.util.LocationHelper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import javax.inject.Inject
 
 class PlaygroundRepositoryImpl @Inject constructor(
-    private val apiService: ApiService
-) : PlaygroundRepository {
+    private val apiService: ApiService,
+    private val locationHelper: LocationHelper,
+
+    ) : PlaygroundRepository {
 
     override fun getNearbyPlaygrounds(
         latitude: Double,
@@ -41,16 +45,22 @@ class PlaygroundRepositoryImpl @Inject constructor(
         limit: Int,
         filters: com.example.moveup.domain.repository.PlaygroundFilters
     ): Flow<Result<PaginatedPlaygrounds>> = flow {
+
+        val location = if (locationHelper.hasLocationPermission()) {
+            locationHelper.getCurrentLocation() ?: locationHelper.getDefaultLocation()
+        } else {
+            locationHelper.getDefaultLocation()
+        }
         emit(Result.Loading)
-        
+
         try {
             // Use getAllPlaygrounds for all filtering including name search to support combined filters
             // filters.query maps to 'name' parameter in getAllPlaygrounds
             val response = apiService.getAllPlaygrounds(
                 page = page,
                 limit = limit,
-                longitude = filters.longitude,
-                latitude = filters.latitude,
+                longitude = location.longitude,
+                latitude = location.latitude,
                 name = filters.query,
                 address = filters.address,
                 city = filters.city,
@@ -96,6 +106,66 @@ class PlaygroundRepositoryImpl @Inject constructor(
                 emit(Result.Success(paginatedPlaygrounds))
             } else {
                 emit(Result.Error(Exception("Failed to fetch playgrounds: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+
+    override fun searchPlaygrounds(
+        query: String,
+        page: Int,
+        limit: Int
+    ): Flow<Result<PaginatedPlaygrounds>> = flow {
+        val location = if (locationHelper.hasLocationPermission()) {
+            locationHelper.getCurrentLocation() ?: locationHelper.getDefaultLocation()
+        } else {
+            locationHelper.getDefaultLocation()
+        }
+        emit(Result.Loading)
+        try {
+            val response = apiService.searchPlaygrounds(
+                query = query,
+                longitude =location.longitude ,
+                latitude =location.latitude ,
+                page = page,
+                limit = limit
+            )
+
+            if (response.status == 200) {
+                val playgrounds = response.data.data.map { it.toDomain() }
+                val paginationDto = response.pagination
+
+                val pagination = if (paginationDto != null) {
+                    Pagination(
+                        total = paginationDto.total,
+                        lastPage = paginationDto.lastPage,
+                        totalPages = paginationDto.totalPages,
+                        perPage = paginationDto.perPage,
+                        currentPage = paginationDto.currentPage,
+                        nextPageUrl = paginationDto.nextPageUrl,
+                        prevPageUrl = paginationDto.prevPageUrl
+                    )
+                } else {
+                    Pagination(
+                        total = playgrounds.size,
+                        lastPage = 1,
+                        totalPages = 1,
+                        perPage = playgrounds.size,
+                        currentPage = page,
+                        nextPageUrl = null,
+                        prevPageUrl = null
+                    )
+                }
+
+                val paginatedPlaygrounds = PaginatedPlaygrounds(
+                    playgrounds = playgrounds,
+                    pagination = pagination
+                )
+
+                emit(Result.Success(paginatedPlaygrounds))
+            } else {
+                emit(Result.Error(Exception("Failed to search playgrounds: ${response.message}")))
             }
         } catch (e: Exception) {
             emit(Result.Error(e))
@@ -192,6 +262,7 @@ class PlaygroundRepositoryImpl @Inject constructor(
         page: Int,
         limit: Int
     ): Flow<Result<com.example.moveup.domain.model.PaginatedMatches>> = flow {
+
         emit(Result.Loading)
         try {
             val response = apiService.getUpcomingMatchesForPlayground(

@@ -52,15 +52,19 @@ class PlayerHomeViewModel @Inject constructor(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
+    private var userLocation: com.example.moveup.util.LocationCoordinates? = null
+
     init {
         loadData()
     }
 
     private fun loadData() {
         viewModelScope.launch {
+            // Start observing profile immediately to get location ASAP
+            launch { observeUserProfile() }
+            // Fetch initial data (will likely use device location first if profile not ready)
             fetchNearbyMatches()
             fetchNearbyPlaygrounds()
-            observeUserProfile()
         }
     }
 
@@ -86,6 +90,17 @@ class PlayerHomeViewModel @Inject constructor(
                     val user = result.data?.data?.user
                     _userProfileImage.value = user?.image
                     _userName.value = "${user?.firstName} ${user?.lastName}"
+                    
+                    // Update user location from profile
+                    if (user?.latitude != null && user.longitude != null) {
+                        try {
+                            val lat = user.latitude.toDouble()
+                            val lng = user.longitude.toDouble()
+                            userLocation = com.example.moveup.util.LocationCoordinates(lat, lng)
+                        } catch (e: Exception) {
+                            // User has invalid coordinates
+                        }
+                    }
                 }
                 _isProfileLoading.value = false
             }
@@ -103,11 +118,32 @@ class PlayerHomeViewModel @Inject constructor(
                         val user = result.data?.data?.user
                         _userProfileImage.value = user?.image
                         _userName.value = "${user?.firstName} ${user?.lastName}"
+                        
+                        // Update user location from profile
+                        var newLocation: com.example.moveup.util.LocationCoordinates? = null
+                        if (user?.latitude != null && user.longitude != null) {
+                            try {
+                                val lat = user.latitude.toDouble()
+                                val lng = user.longitude.toDouble()
+                                newLocation = com.example.moveup.util.LocationCoordinates(lat, lng)
+                            } catch (e: Exception) {
+                                // Ignore
+                            }
+                        }
+                        
+                        // If we found a user location and it's different or we didn't have one, refresh data
+                        if (newLocation != null && newLocation != userLocation) {
+                            userLocation = newLocation
+                            // Refresh data with new location
+                            fetchNearbyMatches()
+                            fetchNearbyPlaygrounds()
+                        }
                     }
                     _isProfileLoading.value = false
                 }
             } else {
                 _isProfileLoading.value = false
+                userLocation = null // Reset if logged out
             }
         }
     }
@@ -117,8 +153,8 @@ class PlayerHomeViewModel @Inject constructor(
     }
 
     private suspend fun fetchNearbyMatches() {
-        // Get real location or fallback to default
-        val location = if (locationHelper.hasLocationPermission()) {
+        // Use user location if available, otherwise get device location
+        val location = userLocation ?: if (locationHelper.hasLocationPermission()) {
             locationHelper.getCurrentLocation() ?: locationHelper.getDefaultLocation()
         } else {
             locationHelper.getDefaultLocation()
@@ -149,8 +185,8 @@ class PlayerHomeViewModel @Inject constructor(
     }
 
     private suspend fun fetchNearbyPlaygrounds() {
-        // Get real location or fallback to default
-        val location = if (locationHelper.hasLocationPermission()) {
+        // Use user location if available, otherwise get device location
+        val location = userLocation ?: if (locationHelper.hasLocationPermission()) {
             locationHelper.getCurrentLocation() ?: locationHelper.getDefaultLocation()
         } else {
             locationHelper.getDefaultLocation()

@@ -12,6 +12,9 @@ data class PlaygroundFilters(
     val city: String? = null,
     val categoryId: Int? = null,
     val ownerId: Int? = null,
+    val radius: String? = null,
+    val surfaceType: String? = null,
+    val playersPerSide: Int? = null,
     val accessibility: String? = null,
     val sortOrder: String? = null
 )
@@ -27,6 +30,12 @@ interface PlaygroundRepository {
         page: Int,
         limit: Int = 20,
         filters: PlaygroundFilters = PlaygroundFilters()
+    ): Flow<Result<PaginatedPlaygrounds>>
+
+    fun searchPlaygrounds(
+        query: String,
+        page: Int = 1,
+        limit: Int = 20
     ): Flow<Result<PaginatedPlaygrounds>>
 
     fun getPlaygroundDetails(

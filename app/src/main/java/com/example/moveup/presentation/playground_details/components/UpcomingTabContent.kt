@@ -1,10 +1,13 @@
 package com.example.moveup.presentation.playground_details.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,12 +42,7 @@ fun UpcomingTabContent(
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         upcomingMatches.matches.forEach { match ->
-            // Determine status color based on status (e.g., "open" -> Green, "closed" -> Red)
-            val statusColor = if (match.status.equals("open", ignoreCase = true)) SuccessGreen else ErrorRed
-            UpcomingCard(
-                match = match,
-                statusColor = statusColor
-            )
+            MatchCardItem(match = match)
         }
         
         // Pagination Controls
@@ -81,33 +79,131 @@ fun UpcomingTabContent(
 }
 
 @Composable
-fun UpcomingCard(match: com.example.moveup.domain.model.Match, statusColor: Color) {
+fun MatchCardItem(match: com.example.moveup.domain.model.Match) {
+    // Custom Colors based on the image
+    val BadgeGreen = Color(0xFF3DD56D) // Bright green for "Approved"
+    val PriceGold = Color(0xFFFFC400) // Gold/Yellow for price
+    val TextGrey = Color(0xFF9E9E9E) // Standard grey for secondary text
+    val CardBackground = Color.White
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, Color(0xFFF1F1F1))
+        modifier = Modifier
+            .fillMaxWidth()
+            // Removed outer padding 16.dp to let the parent List control spacing if needed, 
+            // but preserving internal look. Parent uses SpacedBy(16.dp).
+            ,
+        shape = RoundedCornerShape(16.dp), // Rounded corners
+        colors = CardDefaults.cardColors(containerColor = CardBackground),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(match.name, fontWeight = FontWeight.Bold)
-                Surface(color = statusColor.copy(0.1f), shape = RoundedCornerShape(20.dp)) {
-                    Text(match.status, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = statusColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Column(
+            modifier = Modifier
+                .padding(16.dp) // Inner content padding
+        ) {
+            // --- Top Row: Title and Badge ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = match.name,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
+                )
+
+                // Approved Badge (Using status)
+                Box(
+                    modifier = Modifier
+                        .background(color = BadgeGreen, shape = RoundedCornerShape(50))
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = match.status.capitalize(),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.AccessTime, null, Modifier.size(16.dp), Color.Gray)
-                // Combine date and time
-                Text(" ${match.date}, ${match.startTime}", color = Color.Gray, fontSize = 13.sp)
-                Spacer(modifier = Modifier.weight(1f))
-            }
-             Spacer(modifier = Modifier.height(4.dp))
-             Text("Price: ${match.price}", color = StarYellow, fontWeight = FontWeight.Bold, fontSize = 16.sp)
 
             Spacer(modifier = Modifier.height(12.dp))
-            OutlinedButton(onClick = {}, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
-                Text("View Match", color = Color.Black)
+
+            // --- Middle Row 1: Date and Price ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Outlined.Schedule,
+                    contentDescription = "Time",
+                    tint = TextGrey,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                // Format: Apr 5, 2024 , 2:00 PM : 3:00 PM
+                // We have date YYYY-MM-DD and time HH:MM:SS.
+                // For simplicity displaying as is or we can parse. 
+                // Displaying raw string from model for now as provided in example format.
+                Text(
+                    text = "${match.date} , ${match.startTime} : ${match.endTime}",
+                    fontSize = 13.sp,
+                    color = TextGrey,
+                    modifier = Modifier.weight(1f) // Push price to the end
+                )
+                // Format price with currency (e.g. USD12 or 12 USD or EGP 12)
+                // Use match.currency if available or default
+                // Example request: "USD12"
+                Text(
+                    text = "${"USD"}${match.price}",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PriceGold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // --- Middle Row 2: Organizer Info ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Outlined.Person,
+                    contentDescription = "Person",
+                    tint = TextGrey,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                // "5 a side @Mohamed alaa"
+                Text(
+                    text = "${match.playersPerSide} a side @${match.organizer.firstName} ${match.organizer.lastName}",
+                    fontSize = 13.sp,
+                    color = TextGrey
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // --- Bottom Row: Button ---
+            OutlinedButton(
+                onClick = { /* Handle Click */ },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, Color(0xFFE0E0E0)), // Light grey border
+                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color.Black
+                )
+            ) {
+                Text(
+                    text = "View Match",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }

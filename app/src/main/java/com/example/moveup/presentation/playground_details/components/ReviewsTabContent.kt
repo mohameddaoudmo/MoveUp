@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,7 +38,7 @@ fun ReviewsTabContent(
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         reviews.reviews.forEach { review ->
-            ReviewItem(review)
+            PlayerReviewCard(review)
         }
         
         // Pagination Controls
@@ -74,43 +75,84 @@ fun ReviewsTabContent(
 }
 
 @Composable
-fun ReviewItem(review: com.example.moveup.domain.model.Review) {
-    Column {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // User Image or Placeholder
-                val imageModifier = Modifier.size(40.dp).background(Color.LightGray, CircleShape)
-                Box(modifier = imageModifier)
-                // For now just placeholder as discussed, since we don't have AsyncImage setup confirmed or imported here.
-                // If we want to use AsyncImage, we'd need coil import.
-                
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(review.user.name, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(review.user.role, color = Color(0xFF4CD964), fontSize = 12.sp)
-                }
+fun PlayerReviewCard(review: com.example.moveup.domain.model.Review) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White)
+            .padding(16.dp)
+    ) {
+        // --- Header Row (Image, Name/Role, Stars) ---
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // 1. Profile Image
+            coil.compose.AsyncImage(
+                model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
+                    .data(review.user.image)
+                    .crossfade(true)
+                    .placeholder(com.example.moveup.R.drawable.profileguest)
+                    .error(com.example.moveup.R.drawable.profileguest)
+                    .build(),
+                contentDescription = "Profile Picture",
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(Color.LightGray)
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // 2. Name and Role Column
+            Column {
+                Text(
+                    text = review.user.name,
+                    color = Color.Black,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                )
+                Text(
+                    text = review.user.role, 
+                    color = Color(0xFF2ECC71), // The specific green color
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
-            Row {
+
+            Spacer(modifier = Modifier.weight(1f)) // Pushes stars to the right
+
+            // 3. Stars Row
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp) // Spacing between stars
+            ) {
                 repeat(5) { i ->
                     val rating = review.rating ?: 0
                     Icon(
-                        imageVector = Icons.Default.Star, 
-                        contentDescription = null, 
-                        tint = if(i < rating) Color(0xFFFFCC00) else Color.LightGray, 
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = if (i < rating) Color(0xFFFFC107) else Color.LightGray, // The specific yellow/gold color
                         modifier = Modifier.size(18.dp)
                     )
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // --- Review Text ---
         if (!review.comment.isNullOrEmpty()) {
             Text(
-                "\"${review.comment}\"",
-                modifier = Modifier.padding(top = 8.dp),
+                text = "“${review.comment}”",
+                color = Color(0xFF666666), // Dark gray color
                 fontSize = 13.sp,
-                color = Color.DarkGray,
-                lineHeight = 18.sp
+                lineHeight = 20.sp // Adds spacing between lines of text
             )
         }
+        
+        // Optional Divider if you want separation between list items inside the column parent
         Divider(modifier = Modifier.padding(top = 16.dp), color = Color(0xFFF1F1F1))
     }
 }

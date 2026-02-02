@@ -9,7 +9,9 @@ data class UserEntity(
     @PrimaryKey val id: Int,
     val name: String,
     val email: String,
-    val role: String
+    val role: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )
 
 fun UserEntity.toDomain(): User {
@@ -17,7 +19,9 @@ fun UserEntity.toDomain(): User {
         id = id,
         name = name,
         email = email,
-        role = role
+        role = role,
+        latitude = latitude,
+        longitude = longitude
     )
 }
 
@@ -26,6 +30,8 @@ fun User.toEntity(): UserEntity {
         id = id,
         name = name,
         email = email,
-        role = role
+        role = role,
+        latitude = latitude,
+        longitude = longitude
     )
 }

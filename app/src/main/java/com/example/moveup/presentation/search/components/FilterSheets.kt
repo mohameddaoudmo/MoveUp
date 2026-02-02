@@ -43,21 +43,27 @@ fun FilterMatchesSheetContent(
 ) {
     // State initialization
     var selectedPlayers by remember { 
-        mutableStateOf(emptySet<String>()) 
+        mutableStateOf(initialFilters.playersPerSide?.let { setOf("$it a side") } ?: emptySet()) 
     }
     var priceRange by remember { 
         val endPrice = initialFilters.price?.toFloatOrNull() ?: 20f
         mutableStateOf(0f..endPrice.coerceAtLeast(10f)) 
     }
-    var selectedGender by remember { mutableStateOf("Male") }
+    var selectedGender by remember { mutableStateOf(initialFilters.gender ?: "Male") }
 
     // Date and Time State
     val calendarState = rememberUseCaseState()
-    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
+    val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy")
+    var selectedDate by remember { 
+        mutableStateOf<LocalDate?>(
+             initialFilters.date?.let { 
+                 try { LocalDate.parse(it, dateFormatter) } catch (e: Exception) { null } 
+             }
+        ) 
+    }
     var startTime by remember { mutableStateOf(initialFilters.startTime ?: "--:-- --") }
     var endTime by remember { mutableStateOf(initialFilters.endTime ?: "--:-- --") }
     
-    val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy")
 
     // Helper function to handle time updates from "--:-- --" state
     fun updateTimeOrInitialize(currentTime: String, updateLogic: () -> String): String {
@@ -249,8 +255,7 @@ fun FilterMatchesSheetContent(
             }
         )
 
-        SectionTitle("City")
-        OutlinedTextField(value = "", onValueChange = {}, placeholder = { Text("Enter your city") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
+        // City filter removed
 
         SectionTitle("Gender")
         Row {
@@ -272,8 +277,9 @@ fun FilterMatchesSheetContent(
                       playersPerSide = players,
                       price = priceRange.endInclusive.toInt().toString(),
                       startTime = startTime,
-                      endTime = endTime
-                      // Map other fields as needed
+                      endTime = endTime,
+                      gender = selectedGender,
+                      date = selectedDate?.format(dateFormatter)
                   ))
             },
             modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp).height(56.dp),
@@ -315,12 +321,15 @@ fun FilterPlaygroundsSheetContent(
     onReset: () -> Unit
 ) {
     var name by remember { mutableStateOf(initialFilters.query ?: "") }
-    var address by remember { mutableStateOf(initialFilters.address ?: "") }
-    var selectedNearby by remember { mutableStateOf(setOf("1km")) }
-    var selectedPlayers by remember { mutableStateOf(setOf("5 a side")) }
+    // Address and City variables removed
+    var selectedNearby by remember { mutableStateOf(initialFilters.radius?.let { setOf(it) } ?: setOf("1km")) }
+    var selectedPlayers by remember { 
+        mutableStateOf(initialFilters.playersPerSide?.let { setOf("$it a side") } ?: setOf("5 a side")) 
+    }
     var isPublic by remember { mutableStateOf(initialFilters.accessibility == "Public access" || initialFilters.accessibility == null) }
-    var city by remember { mutableStateOf(initialFilters.city ?: "") }
-    var grassType by remember { mutableStateOf("") }
+    
+    // Initialize grass type from filters if possible, or empty
+    var selectedGrassType by remember { mutableStateOf(initialFilters.surfaceType?.let { setOf(it) } ?: emptySet()) }
 
     Column(
         modifier = Modifier
@@ -340,38 +349,16 @@ fun FilterPlaygroundsSheetContent(
             )
         }
 
-
-
-        SectionTitle("Address")
-        OutlinedTextField(
-            value = address, 
-            onValueChange = { address = it }, 
-            placeholder = { Text("Enter address") }, 
-            modifier = Modifier.fillMaxWidth(), 
-            shape = RoundedCornerShape(12.dp)
-        )
+        Spacer(modifier = Modifier.height(16.dp))
 
         SectionTitle("Nearby")
         MultiSelectChipGroup(
             options = listOf("1km", "4km", "8km", "12km", "16km", "20km"), 
             selectedOptions = selectedNearby,
             onOptionToggled = { option ->
-                // Multi-select behavior for nearby
-                selectedNearby = if (selectedNearby.contains(option)) {
-                    selectedNearby - option
-                } else {
-                    selectedNearby + option
-                }
+                // Single selection behavior
+                selectedNearby = setOf(option)
             }
-        )
-
-        SectionTitle("City")
-        OutlinedTextField(
-            value = city, 
-            onValueChange = { city = it }, 
-            placeholder = { Text("Enter your city") }, 
-            modifier = Modifier.fillMaxWidth(), 
-            shape = RoundedCornerShape(12.dp)
         )
 
         SectionTitle("Player per side")
@@ -389,12 +376,17 @@ fun FilterPlaygroundsSheetContent(
         )
 
         SectionTitle("Grass Type")
-        OutlinedTextField(
-            value = grassType, onValueChange = { grassType = it },
-            placeholder = { Text("Enter Grass Type") },
-            modifier = Modifier.fillMaxWidth(),
-            trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) },
-            shape = RoundedCornerShape(12.dp)
+        MultiSelectChipGroup(
+            options = listOf("Artificial Grass Pitch", "Grass Pitches", "Sports Hall"),
+            selectedOptions = selectedGrassType,
+            onOptionToggled = { option ->
+                 // Multi-select behavior for types
+                selectedGrassType = if (selectedGrassType.contains(option)) {
+                    selectedGrassType - option
+                } else {
+                    selectedGrassType + option
+                }
+            }
         )
 
         SectionTitle("Accessibility (General)")
@@ -412,11 +404,15 @@ fun FilterPlaygroundsSheetContent(
 
         Button(
             onClick = {
+                val players = selectedPlayers.firstOrNull()?.substringBefore(" ")?.toIntOrNull()
                 onApply(initialFilters.copy(
                     query = name.ifBlank { null },
-                    address = address.ifBlank { null },
-                    city = city.ifBlank { null },
-                    accessibility = if (isPublic) "Public access" else "Private"
+                    address = null, // Removed field
+                    city = null,    // Removed field
+                    accessibility = if (isPublic) "Public access" else "Private",
+                    radius = selectedNearby.firstOrNull(),
+                    surfaceType = selectedGrassType.joinToString(","), // Passing comma separated if multi, or single
+                    playersPerSide = players
                 ))
             },
             modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp).height(56.dp),

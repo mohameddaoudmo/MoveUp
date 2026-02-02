@@ -203,6 +203,7 @@ fun ContactRow(icon: ImageVector, label: String, value: String) {
 }
 
 @Composable
+
 fun AccessibilityFeatures(playground: Playground) {
     val features = listOf(
         "Disability Parking" to playground.disabilityParking, 
@@ -213,22 +214,55 @@ fun AccessibilityFeatures(playground: Playground) {
         "Reception" to playground.disabilityReceptionArea,
         "Emergency Exits" to playground.disabilityEmergencyExits, 
         "Activity" to playground.disabilityActivityAreas
-    )
-    Row(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.weight(1f)) {
-            features.take(4).forEach { FeatureRow(it.first, it.second) }
-        }
-        Column(Modifier.weight(1f)) {
-            features.drop(4).forEach { FeatureRow(it.first, it.second) }
+    ).filter { it.second } // Filter to keep only existing features
+
+    if (features.isEmpty()) {
+        Text("No specific accessibility features listed.", color = Color.Gray, fontSize = 13.sp)
+    } else {
+        // Simple Grid Layout manually
+        val columns = 2
+        val rows = (features.size + columns - 1) / columns
+        
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (i in 0 until rows) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    val firstIndex = i * columns
+                    val secondIndex = firstIndex + 1
+                    
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (firstIndex < features.size) {
+                            FeatureRow(features[firstIndex].first)
+                        }
+                    }
+                    
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (secondIndex < features.size) {
+                            FeatureRow(features[secondIndex].first)
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-fun FeatureRow(name: String, active: Boolean) {
-    Row(modifier = Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = Modifier.size(4.dp).background(PrimaryBlue, CircleShape))
-        Text(" $name ", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PrimaryBlue)
-        Text(if(active) "/ Yes" else "/ No", fontSize = 11.sp, color = Color.Gray)
+fun FeatureRow(name: String) {
+    Row(
+        modifier = Modifier.padding(vertical = 4.dp), 
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(id = com.example.moveup.R.drawable.checked),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = name, 
+            fontSize = 12.sp, 
+            fontWeight = FontWeight.SemiBold, 
+            color = PrimaryBlue
+        )
     }
 }

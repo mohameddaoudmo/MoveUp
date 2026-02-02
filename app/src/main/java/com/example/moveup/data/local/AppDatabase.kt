@@ -10,7 +10,7 @@ import com.example.moveup.data.local.entity.UserEntity
 
 @Database(
     entities = [UserEntity::class, MatchEntity::class],
-    version = 4,  // Incremented to clear old cache
+    version = 5,  // Incremented to include UserEntity location fields
     exportSchema = false
 )
 @TypeConverters(Converters::class)

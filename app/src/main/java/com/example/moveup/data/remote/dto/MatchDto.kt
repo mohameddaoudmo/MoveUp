@@ -252,6 +252,23 @@ data class PaginationDto(
     val prevPageUrl: String?
 )
 
+// New DTO for Search Endpoint
+data class SearchMatchResponseDto(
+    @SerializedName("status")
+    val status: Int,
+    @SerializedName("message")
+    val message: String,
+    @SerializedName("data")
+    val data: SearchMatchDataDto,
+    @SerializedName("pagination")
+    val pagination: PaginationDto?
+)
+
+data class SearchMatchDataDto(
+    @SerializedName("data")
+    val data: List<MatchDto>
+)
+
 // Mapper functions
 fun MatchDto.toDomain(): Match {
     return Match(

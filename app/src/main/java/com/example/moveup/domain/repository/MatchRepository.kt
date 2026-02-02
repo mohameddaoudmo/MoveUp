@@ -18,7 +18,11 @@ data class MatchFilters(
     val price: String? = null,
     val startTime: String? = null,
     val endTime: String? = null,
-    val limit: Int? = null
+    val limit: Int? = null,
+    val gender: String? = null,
+    val date: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )
 
 interface MatchRepository {

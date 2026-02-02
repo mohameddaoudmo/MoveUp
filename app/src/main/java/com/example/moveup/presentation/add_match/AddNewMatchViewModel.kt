@@ -71,14 +71,10 @@ class AddNewMatchViewModel @Inject constructor(
         if (query.isBlank()) return
         viewModelScope.launch {
             _searchPlaygroundsState.value = UiState.Loading
-            playgroundRepository.getAllPlaygrounds(
+            playgroundRepository.searchPlaygrounds(
+                query = query,
                 page = 1,
-                limit = 5,
-                filters = com.example.moveup.domain.repository.PlaygroundFilters(
-                    query = query,
-                    accessibility = "Public access",
-                    sortOrder = "asc"
-                )
+                limit = 10
             ).collect { result ->
                 when (result) {
                     is Result.Loading -> _searchPlaygroundsState.value = UiState.Loading

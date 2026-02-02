@@ -56,23 +56,23 @@ class PlaygroundDetailsViewModel @Inject constructor(
 
     fun loadUpcomingMatches(playgroundId: String, page: Int = 1) {
         viewModelScope.launch {
-            val currentState = _state.value
-            if (currentState is PlaygroundDetailsState.Success) {
-                playgroundRepository.getUpcomingMatches(playgroundId, page).collect { result ->
+            playgroundRepository.getUpcomingMatches(playgroundId, page).collect { result ->
+                // Re-read state to avoid race condition
+                val current = _state.value
+                if (current is PlaygroundDetailsState.Success) {
                     when (result) {
                         is Result.Loading -> {
                             // Optional
                         }
                         is Result.Success -> {
-                            _state.value = currentState.copy(upcomingMatches = result.data)
+                            _state.value = current.copy(upcomingMatches = result.data)
                         }
                         is Result.Error -> {
-                            // Fail-safe: set empty matches to stop spinner
                             val emptyMatches = com.example.moveup.domain.model.PaginatedMatches(
                                 matches = emptyList(),
                                 pagination = com.example.moveup.domain.model.Pagination(0, 1, 1, 5, 1, null, null)
                             )
-                            _state.value = currentState.copy(upcomingMatches = emptyMatches)
+                            _state.value = current.copy(upcomingMatches = emptyMatches)
                         }
                     }
                 }
@@ -82,37 +82,28 @@ class PlaygroundDetailsViewModel @Inject constructor(
 
     fun loadReviews(playgroundId: String, page: Int = 1) {
         viewModelScope.launch {
-            val currentState = _state.value
-            if (currentState is PlaygroundDetailsState.Success) {
-                // Call getReviews with reviewableType = "playground" and reviewableId = playgroundId
-                playgroundRepository.getReviews(
-                    page = page,
-                    reviewableType = "playground",
-                    reviewableId = playgroundId
-                ).collect { result ->
+            // Call getReviews with reviewableType = "playground" and reviewableId = playgroundId
+            playgroundRepository.getReviews(
+                page = page,
+                reviewableType = "playground",
+                reviewableId = playgroundId
+            ).collect { result ->
+                // Re-read state to avoid race condition
+                val current = _state.value
+                if (current is PlaygroundDetailsState.Success) {
                     when (result) {
                          is Result.Loading -> {
                              // Optional: indicate reviews loading
                          }
                          is Result.Success -> {
-                             _state.value = currentState.copy(reviews = result.data)
+                             _state.value = current.copy(reviews = result.data)
                          }
                          is Result.Error -> {
-                             // Handle error - maybe set reviews to empty or specific error state
-                             // For now, if it fails, let's at least not leave it null if it's causing infinite loading.
-                             // But we can't easily put an empty PaginatedReviews without hacking.
-                             // Best approach: If error, maybe we can assume empty reviews to stop spinner?
-                             // Or better, let's log it.
-                             // But failure fixes: The spinner is shown if reviews == null. 
-                             // So if this fails, we must set reviews to something not null.
-                             
-                             // Let's create an empty result if it fails so the spinner stops.
-                             // This is a "fail-safe" for the UI.
                              val emptyReviews = com.example.moveup.domain.model.PaginatedReviews(
                                  reviews = emptyList(),
                                  pagination = com.example.moveup.domain.model.Pagination(0, 1, 1, 15, 1, null, null)
                              )
-                             _state.value = currentState.copy(reviews = emptyReviews)
+                             _state.value = current.copy(reviews = emptyReviews)
                          }
                     }
                 }

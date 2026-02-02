@@ -22,7 +22,11 @@ data class UserDto(
     @SerializedName("status")
     val status: Boolean?,
     @SerializedName("image")
-    val image: String?
+    val image: String?,
+    @SerializedName("latitude")
+    val latitude: String?,
+    @SerializedName("longitude")
+    val longitude: String?
 )
 
 data class RoleDto(
@@ -38,6 +42,8 @@ fun UserDto.toDomain(): User {
         name = firstName ?: name ?: "", // Fallback to name or empty
         email = email,
         role = role?.name ?: "player", // Default to player if missing
-        image = image
+        image = image,
+        latitude = latitude?.toDoubleOrNull(),
+        longitude = longitude?.toDoubleOrNull()
     )
 }

@@ -82,55 +82,92 @@ class MatchRepositoryImpl @Inject constructor(
         emit(Result.Loading)
         
         try {
-            // For paginated data, we fetch from network directly
-            val response = apiService.getAllMatches(
-                page = page,
-                query = filters.query,
-                sortBy = filters.sortBy,
-                sortOrder = filters.sortOrder,
-                playersPerSide = filters.playersPerSide,
-                price = filters.price,
-                startTime = filters.startTime,
-                endTime = filters.endTime,
-                limit = filters.limit
-            )
-            
-            if (response.status == 200) {
-                val matches = response.data.data.map { it.toDomain() }
-                val paginationDto = response.data.pagination
-                
-                // Map pagination from DTO, or use defaults if null
-                val pagination = if (paginationDto != null) {
-                    Pagination(
-                        total = paginationDto.total,
-                        lastPage = paginationDto.lastPage,
-                        totalPages = paginationDto.totalPages,
-                        perPage = paginationDto.perPage,
-                        currentPage = paginationDto.currentPage,
-                        nextPageUrl = paginationDto.nextPageUrl,
-                        prevPageUrl = paginationDto.prevPageUrl
-                    )
+            if (!filters.query.isNullOrBlank()) {
+                // Use new search endpoint
+                val response = apiService.searchMatches(
+                    query = filters.query,
+                    latitude = filters.latitude,
+                    longitude = filters.longitude,
+                    page = page,
+                    limit = filters.limit
+                )
+
+                if (response.status == 200) {
+                    val matches = response.data.data.map { it.toDomain() }
+                    val paginationDto = response.pagination
+                    
+                    val pagination = if (paginationDto != null) {
+                        Pagination(
+                            total = paginationDto.total,
+                            lastPage = paginationDto.lastPage,
+                            totalPages = paginationDto.totalPages,
+                            perPage = paginationDto.perPage,
+                            currentPage = paginationDto.currentPage,
+                            nextPageUrl = paginationDto.nextPageUrl,
+                            prevPageUrl = paginationDto.prevPageUrl
+                        )
+                    } else {
+                        Pagination(
+                            total = matches.size,
+                            lastPage = 1,
+                            totalPages = 1,
+                            perPage = matches.size,
+                            currentPage = page,
+                            nextPageUrl = null,
+                            prevPageUrl = null
+                        )
+                    }
+                    
+                    emit(Result.Success(PaginatedMatches(matches, pagination)))
                 } else {
-                    // Fallback pagination if API doesn't provide it
-                    Pagination(
-                        total = matches.size,
-                        lastPage = 1,
-                        totalPages = 1,
-                        perPage = matches.size,
-                        currentPage = page,
-                        nextPageUrl = null,
-                        prevPageUrl = null
-                    )
+                    emit(Result.Error(Exception("Failed to search matches: ${response.message}")))
                 }
-                
-                val paginatedMatches = PaginatedMatches(
-                    matches = matches,
-                    pagination = pagination
+            } else {
+                // Use standard index endpoint
+                val response = apiService.getAllMatches(
+                    page = page,
+                    query = filters.query,
+                    sortBy = filters.sortBy,
+                    sortOrder = filters.sortOrder,
+                    playersPerSide = filters.playersPerSide,
+                    price = filters.price,
+                    startTime = filters.startTime,
+                    endTime = filters.endTime,
+                    limit = filters.limit,
+                    latitude = filters.latitude,
+                    longitude = filters.longitude
                 )
                 
-                emit(Result.Success(paginatedMatches))
-            } else {
-                emit(Result.Error(Exception("Failed to fetch matches: ${response.message}")))
+                if (response.status == 200) {
+                    val matches = response.data.data.map { it.toDomain() }
+                    val paginationDto = response.data.pagination
+                    
+                    val pagination = if (paginationDto != null) {
+                        Pagination(
+                            total = paginationDto.total,
+                            lastPage = paginationDto.lastPage,
+                            totalPages = paginationDto.totalPages,
+                            perPage = paginationDto.perPage,
+                            currentPage = paginationDto.currentPage,
+                            nextPageUrl = paginationDto.nextPageUrl,
+                            prevPageUrl = paginationDto.prevPageUrl
+                        )
+                    } else {
+                        Pagination(
+                            total = matches.size,
+                            lastPage = 1,
+                            totalPages = 1,
+                            perPage = matches.size,
+                            currentPage = page,
+                            nextPageUrl = null,
+                            prevPageUrl = null
+                        )
+                    }
+                    
+                    emit(Result.Success(PaginatedMatches(matches, pagination)))
+                } else {
+                    emit(Result.Error(Exception("Failed to fetch matches: ${response.message}")))
+                }
             }
         } catch (e: Exception) {
             emit(Result.Error(e))

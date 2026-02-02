@@ -64,6 +64,7 @@ fun SportsAppSearchScreen(
     onSportsClick: () -> Unit,
     onWalletClick: () -> Unit,
     onProfileClick: () -> Unit,
+    onPlaygroundClick: (String) -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     // Get coords from user profile if logged in (SearchViewModel already has access to user repository implicitly via injection if needed, 
@@ -104,31 +105,8 @@ fun SportsAppSearchScreen(
     }
     val listState = rememberLazyListState()
     
-    // Track search bar visibility based on scroll direction
-    var isSearchVisible by remember { mutableStateOf(true) }
+    // Track search bar visibility based on scroll direction logic removed
     
-    LaunchedEffect(listState) {
-        var previousIndex = listState.firstVisibleItemIndex
-        var previousOffset = listState.firstVisibleItemScrollOffset
-        
-        snapshotFlow { 
-            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset 
-        }.collect { (currentIndex, currentOffset) ->
-            // Determine scroll direction
-            val isScrollingUp = when {
-                currentIndex < previousIndex -> true
-                currentIndex > previousIndex -> false
-                else -> currentOffset < previousOffset
-            }
-            
-            // Show search bar when scrolling up or at the very top
-            isSearchVisible = isScrollingUp || (currentIndex == 0 && currentOffset == 0)
-            
-            previousIndex = currentIndex
-            previousOffset = currentOffset
-        }
-    }
-
     // Pagination detection logic
     LaunchedEffect(listState) {
         snapshotFlow { listState.layoutInfo }
@@ -166,20 +144,54 @@ fun SportsAppSearchScreen(
                 .fillMaxSize()
                 .background(BackgroundWhite)
         ) {
-            // LazyColumn with content only
+            // LazyColumn with content including header
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    // Dynamic padding: only add space when search/tabs/title are visible
-                    top = if (isSearchVisible) 180.dp else 0.dp,
-                    bottom = 16.dp
-                ),
+                contentPadding = PaddingValues(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                // Header Item (Search, Title, Tabs)
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(BackgroundWhite)
+                    ) {
+                        SearchBarSection(
+                            query = searchQuery,
+                            onQueryChange = { newQuery ->
+                                searchQuery = newQuery
+                                // Update ViewModel to trigger unified search on both tabs
+                                viewModel.updateSearchQuery(newQuery)
+                            },
+                            onSearch = { 
+                                // Hide keyboard, force search
+                            },
+                            onClear = {
+                                searchQuery = ""
+                                // Clear search in ViewModel
+                                viewModel.updateSearchQuery("")
+                            }
+                        )
+                        
+                        // Section Title
+                        Text(
+                            text = if (selectedTab == 0) "Matches" else "Playgrounds",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = DarkText,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                        
+                        // TabSwitcher
+                        TabSwitcher(selectedTab) { selectedTab = it }
+                    }
+                }
+
                 // Spacer for visual breathing room
                 item {
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(8.dp))
                 }
 
                 // Content Items (Based on selected tab)
@@ -193,51 +205,8 @@ fun SportsAppSearchScreen(
                     playgroundsListItems(
                         playgroundsState = playgroundsState,
                         onRetry = { viewModel.loadPlaygrounds() },
-                        onPlaygroundClick = { /* Navigate to details */ }
+                        onPlaygroundClick = onPlaygroundClick
                     )
-                }
-            }
-            
-            // Overlaid Search, Title, and Tabs with AnimatedVisibility
-            AnimatedVisibility(
-                visible = isSearchVisible,
-                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(BackgroundWhite)
-                ) {
-                    SearchBarSection(
-                        query = searchQuery,
-                        onQueryChange = { newQuery ->
-                            searchQuery = newQuery
-                            // Update ViewModel to trigger unified search on both tabs
-                            viewModel.updateSearchQuery(newQuery)
-                        },
-                        onSearch = { 
-                            // Hide keyboard, force search
-                        },
-                        onClear = {
-                            searchQuery = ""
-                            // Clear search in ViewModel
-                            viewModel.updateSearchQuery("")
-                        }
-                    )
-                    
-                    // Section Title
-                    Text(
-                        text = if (selectedTab == 0) "Matches" else "Playgrounds",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = DarkText,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-                    
-                    // TabSwitcher
-                    TabSwitcher(selectedTab) { selectedTab = it }
                 }
             }
         }
@@ -305,7 +274,7 @@ fun LazyListScope.matchesListItems(
                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                         GameCardItem(
                             gameId = match.id.toString(),
-                            title = match.playground.name,
+                            title = match.name,
                             hostName = "${match.organizer.firstName} ${match.organizer.lastName}",
                             distance = match.distance?.let { String.format("%.1f Km", it / 1000) } ?: "N/A",
                             players = "${match.playersCount}/${match.playersPerSide * 2}",

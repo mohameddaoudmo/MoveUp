@@ -103,12 +103,21 @@ class SearchViewModel @Inject constructor(
         val currentFilters = _playgroundFilters.value
         // Only update calls if location actually changed to avoid loop
         if (currentFilters.latitude != latitude || currentFilters.longitude != longitude) {
-            val updatedFilters = currentFilters.copy(
+            val updatedPlaygroundFilters = currentFilters.copy(
                 latitude = latitude,
                 longitude = longitude
             )
-            _playgroundFilters.value = updatedFilters
-            loadPlaygrounds(page = 1, filters = updatedFilters)
+            _playgroundFilters.value = updatedPlaygroundFilters
+            loadPlaygrounds(page = 1, filters = updatedPlaygroundFilters)
+            
+            // Also update match filters
+            val currentMatchFilters = _matchFilters.value
+            val updatedMatchFilters = currentMatchFilters.copy(
+                latitude = latitude,
+                longitude = longitude
+            )
+            _matchFilters.value = updatedMatchFilters
+            loadMatches(page = 1, filters = updatedMatchFilters)
         }
     }
 

@@ -182,7 +182,8 @@ fun PlaygroundCardItem(
                 com.example.moveup.presentation.common.MediaDisplay(
                     media = firstMedia,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    enableZoom = false
                 )
             } else {
                 // Fallback to old image field for backward compatibility

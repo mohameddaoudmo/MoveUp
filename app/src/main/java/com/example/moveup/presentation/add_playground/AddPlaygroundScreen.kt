@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,13 +67,13 @@ data class PlaygroundFormData(
     val countryCode: String = "+20",
     val email: String = "",
     // Facilities
-    val selectedPlayers: String = "5 a side",
+    val selectedPlayers: Set<String> = setOf("5 a side"),
     val grassType: String = "",
     val accessType: String = "Public",
     // Accessibility
     val accessibilityFeatures: Map<String, Boolean> = emptyMap(),
     // Media & Location
-    val locationName: String = "October Greens, Giza, Egypt",
+    val locationName: String = "",
     val locationAddress: String = "",
     val locationLatitude: Double? = null,
     val locationLongitude: Double? = null,
@@ -86,7 +87,8 @@ data class PlaygroundFormData(
     val phoneError: String? = null,
     val emailError: String? = null,
     val grassError: String? = null,
-    val playersError: String? = null
+    val playersError: String? = null,
+    val locationError: String? = null
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,8 +100,7 @@ fun AddPlaygroundScreen(
     navController: androidx.navigation.NavController? = null,
     onNavigateToMap: () -> Unit = {}
 ) {
-    val currentStepState = remember { mutableIntStateOf(0) }
-    var currentStep by currentStepState
+    var currentStep by rememberSaveable { mutableIntStateOf(0) }
     // var currentStep by remember { mutableIntStateOf(0) } // 0: Intro, 1-4: Form, 5: Success
     val formData by viewModel.formData.collectAsState()
     val mediaItems by viewModel.mediaItems.collectAsState()
@@ -210,7 +211,12 @@ fun AddPlaygroundScreen(
                                 }
                                 3 -> {}
                                 4 -> {
-                                    /* Media Validation Optional */
+                                    isValidStep = viewModel.validateStep4()
+                                    if (!isValidStep) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("Please select a location")
+                                        }
+                                    }
                                 }
                             }
 
@@ -279,6 +285,7 @@ fun AddPlaygroundScreen(
                     )
                     4 -> Step4Media(
                         locationName = formData.locationName,
+                        locationError = formData.locationError,
                         mediaItems = mediaItems,
                         onAddImage = { viewModel.addImage(it) },
                         onRemoveImage = { viewModel.removeImage(it) },
@@ -567,7 +574,7 @@ fun Step2Facilities(
 ) {
     var showGrassSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
-    val grassTypes = listOf("Natural Grass", "Artificial Turf (3G/4G)", "Hybrid Grass", "Concrete / Hard Court", "Rubber / Tartan", "Sand")
+    val grassTypes = listOf("Artificial Grass Pitch", "Grass Pitches", "Sports Hall")
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         Text("Facilities & Surface", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
@@ -580,9 +587,16 @@ fun Step2Facilities(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf("5 a side", "7 a side", "9 a side", "11 a side", "13 a side").forEach { type ->
-                val isSelected = data.selectedPlayers == type
+                val isSelected = data.selectedPlayers.contains(type)
                 Surface(
-                    onClick = { onUpdate(data.copy(selectedPlayers = type)) },
+                    onClick = { 
+                        val newSelection = if (isSelected) {
+                            data.selectedPlayers - type
+                        } else {
+                            data.selectedPlayers + type
+                        }
+                        onUpdate(data.copy(selectedPlayers = newSelection)) 
+                    },
                     shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, if (isSelected) BrandBlue else BorderGray),
                     color = if (isSelected) BrandBlue else Color.White,
@@ -643,25 +657,10 @@ fun Step2Facilities(
                 )
             }
         }
-
+        
         Spacer(modifier = Modifier.height(24.dp))
-
-        Text("Access Type", fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 12.dp), color = Color.Black)
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            listOf("Public", "Private").forEach { type ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { onUpdate(data.copy(accessType = type)) }
-                ) {
-                    RadioButton(
-                        selected = data.accessType == type,
-                        onClick = { onUpdate(data.copy(accessType = type)) },
-                        colors = RadioButtonDefaults.colors(selectedColor = BrandBlue)
-                    )
-                    Text(type, color = Color.Black)
-                }
-            }
-        }
+        
+        // Access Type hidden as requested
     }
 }
 
@@ -691,6 +690,19 @@ fun Step3Accessibility(
         FeatureGroup(
             title = "Social & Activity Areas",
             features = listOf("Activity Areas", "Social Areas", "Spectator Areas"),
+            selectedFeatures = data.accessibilityFeatures,
+            onToggle = { key, value ->
+                val newFeatures = data.accessibilityFeatures.toMutableMap()
+                newFeatures[key] = value
+                onUpdate(data.copy(accessibilityFeatures = newFeatures))
+            }
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        FeatureGroup(
+            title = "Facilities",
+            features = listOf("Changing Facilities", "Toilets"),
             selectedFeatures = data.accessibilityFeatures,
             onToggle = { key, value ->
                 val newFeatures = data.accessibilityFeatures.toMutableMap()
@@ -745,6 +757,7 @@ fun FeatureGroup(
 @Composable
 fun Step4Media(
     locationName: String,
+    locationError: String?, // Added param
     mediaItems: List<MediaItem>,
     onAddImage: (Uri) -> Unit,
     onRemoveImage: (MediaItem) -> Unit,
@@ -761,8 +774,9 @@ fun Step4Media(
 
         LabeledReadOnlyField(
             label = "Location",
-            value = locationName.ifEmpty { "Select Location on Map" },
+            value = locationName.ifEmpty { "Press to select location" },
             trailingContent = { Icon(Icons.Default.LocationOn, null, tint = BrandBlue) },
+            error = locationError,
             onClick = onNavigateToMap
         )
 

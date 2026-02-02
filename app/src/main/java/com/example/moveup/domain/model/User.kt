@@ -5,5 +5,7 @@ data class User(
     val name: String,
     val email: String,
     val role: String,
-    val image: String? = null
+    val image: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )
