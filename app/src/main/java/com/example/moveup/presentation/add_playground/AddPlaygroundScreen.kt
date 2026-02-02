@@ -296,7 +296,7 @@ fun AddPlaygroundScreen(
                     )
 
                     5 -> SuccessStep(
-                        onHome = onNavigateHome,
+                        onHome = onNavigateBack,
                         onAddAnother = {
                             currentStep = 0
                             viewModel.updateFormData(PlaygroundFormData())
@@ -927,7 +927,7 @@ fun SuccessStep(
             colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
             shape = RoundedCornerShape(8.dp)
         ) {
-            Text("Back to Homepage", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("Back to Add Match", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(modifier = Modifier.height(16.dp))
         OutlinedButton(
