@@ -65,6 +65,7 @@ fun SportsAppSearchScreen(
     onWalletClick: () -> Unit,
     onProfileClick: () -> Unit,
     onPlaygroundClick: (String) -> Unit = {},
+    onMatchClick: (String) -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     // Get coords from user profile if logged in (SearchViewModel already has access to user repository implicitly via injection if needed, 
@@ -190,16 +191,16 @@ fun SportsAppSearchScreen(
                 }
 
                 // Spacer for visual breathing room
-                item {
-                    Spacer(Modifier.height(8.dp))
-                }
+                // item {
+                //    Spacer(Modifier.height(8.dp))
+                // }
 
                 // Content Items (Based on selected tab)
                 if (selectedTab == 0) {
                     matchesListItems(
                         matchesState = matchesState,
                         onRetry = { viewModel.loadMatches() },
-                        onClaimSpot = { /* Navigate to details */ }
+                        onClaimSpot = onMatchClick
                     )
                 } else {
                     playgroundsListItems(
@@ -407,7 +408,7 @@ fun SearchBarSection(
 fun TabSwitcher(selectedTab: Int, onTabSelected: (Int) -> Unit) {
     Row(
         modifier = Modifier
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
             .fillMaxWidth()
             .height(45.dp)
             .clip(RoundedCornerShape(12.dp))

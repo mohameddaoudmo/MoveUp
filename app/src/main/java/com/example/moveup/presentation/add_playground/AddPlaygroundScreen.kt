@@ -676,7 +676,7 @@ fun Step3Accessibility(
 
         FeatureGroup(
             title = "Parking & Entrance",
-            features = listOf("Parking", "Finding Entrance", "Reception Area"),
+            features = listOf("Parking", "Finding & Reaching Entrance", "Reception Area", "Doorways", "Emergency Exits"),
             selectedFeatures = data.accessibilityFeatures,
             onToggle = { key, value ->
                 val newFeatures = data.accessibilityFeatures.toMutableMap()

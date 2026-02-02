@@ -456,6 +456,9 @@ fun NavGraph(
                 },
                 onPlaygroundClick = { playgroundId ->
                     navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
+                },
+                onMatchClick = { gameId ->
+                    navController.navigate(Screen.MatchDetails.createRoute(gameId, isGuest = false))
                 }
             )
         }

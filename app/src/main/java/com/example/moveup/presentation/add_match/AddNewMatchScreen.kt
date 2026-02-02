@@ -81,6 +81,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
@@ -689,34 +690,61 @@ fun Step1Where(
                 }
             }
             showNoResults -> {
-                val composition by rememberLottieComposition(
-                    LottieCompositionSpec.RawRes(R.raw.footballplayer)
-                )
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 32.dp),
+                        .fillMaxSize()
+                        .background(Color.Black),
+                    verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    LottieAnimation(
+                    val composition by rememberLottieComposition(
+                        LottieCompositionSpec.RawRes(R.raw.footballplayer)
+                    )
+                    val progress by animateLottieCompositionAsState(
                         composition = composition,
                         iterations = LottieConstants.IterateForever,
-                        modifier = Modifier.size(200.dp)
+                        isPlaying = true,
+                        speed = 1f,
+                        restartOnPlay = false
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = "No locations found",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.Gray
+
+                    LottieAnimation(
+                        composition = composition,
+                        progress = { progress },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(top = 64.dp)
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+
                     Button(
-                        modifier = Modifier.height(120.dp).fillMaxWidth().padding(25.dp),
                         onClick = onAddPlaygroundClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                            .height(56.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
-                        shape = RoundedCornerShape(8.dp)
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp, vertical = 16.dp)
                     ) {
-                        Text("Start Add Playground")
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = "Start Adding Playground",
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = "Arrow Forward",
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
                 }
             }
