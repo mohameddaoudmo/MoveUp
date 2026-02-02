@@ -653,59 +653,75 @@ fun UpcomingMatchSection() {
             color = TextBlack,
             modifier = Modifier.padding(bottom = 12.dp)
         )
+        // Main container for the card + image pop-out effect
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp) // Increased height for better pop-out
-
+                .height(200.dp) // Total height including potential pop-out space
         ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter) // Align to bottom so head can pop out top
-
-                .fillMaxWidth()
-                .height(160.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(CardYellow)
-        )
-        {
+            // The Card Container (Blue base + Yellow body)
             Column(
                 modifier = Modifier
-                    .padding(start = 15.dp, top = 22.dp)
-                    .fillMaxWidth(0.6f)
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(160.dp) // Card height
+                    .clip(RoundedCornerShape(24.dp)) // Updated corner radius
+                    .background(Color(0xFF007AFF)) // Blue base color
             ) {
-                Spacer(modifier = Modifier.height(30.dp))
-                Text(
-                    "Ready To Play",
-                    color = Color.White,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    "#MOVEUP_SQUAD",
-                    color = PrimaryBlue,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                Button(
-                    onClick = {},
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333)),
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                    modifier = Modifier.height(36.dp)
+                // Main Yellow Area with Content
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .background(Color(0xFFF9B800)) // Yellow body color
                 ) {
-                    Text(
-                        "View Details ↗",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White
-                    )
+                    // Content Column
+                    Column(
+                        modifier = Modifier
+                            .padding(start = 15.dp, top = 22.dp)
+                            .fillMaxWidth(0.6f)
+                    ) {
+                        Spacer(modifier = Modifier.height(30.dp))
+                        Text(
+                            "Ready To Play",
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            "#MOVEUP_SQUAD",
+                            color = PrimaryBlue,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        
+                        Button(
+                            onClick = {},
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333)),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier.height(36.dp)
+                        ) {
+                            Text(
+                                "View Details ↗",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White
+                            )
+                        }
+                    }
+
+                    // Date Ribbon
+                    DateRibbon(modifier = Modifier.align(Alignment.TopStart).padding(start = 10.dp), date = "", time = "")
                 }
+
+                // Thin Blue Bottom Strip
+                Spacer(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                )
             }
 
-
-            
-            DateRibbon(modifier = Modifier.align(Alignment.TopStart).padding(start = 10.dp), date = "",time="")
-        }
+            // Pop-out Image
             val rotation = rememberInfiniteTransition().animateFloat(
                 initialValue = 0f,
                 targetValue = 15f,
@@ -721,12 +737,10 @@ fun UpcomingMatchSection() {
                 modifier = Modifier
                     .graphicsLayer {
                         scaleX = -1f   // Flip horizontally
-
                         rotationZ = rotation.value
                     }
                     .align(Alignment.BottomEnd)
                     .fillMaxHeight()
-                    .padding(bottom = 0.dp)
             )
         }
     }
@@ -852,7 +866,7 @@ fun GameCardItem(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(title, style = MaterialTheme.typography.titleMedium, color = Color.Black)
-                    Text(price, style = MaterialTheme.typography.titleMedium, color = CardYellow)
+                    Text(price, style = MaterialTheme.typography.titleMedium, color = CardYellow, fontWeight = FontWeight.Bold)
                 }
                 
                 Spacer(modifier = Modifier.height(8.dp))

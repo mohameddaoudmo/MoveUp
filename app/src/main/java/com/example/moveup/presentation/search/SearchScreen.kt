@@ -281,6 +281,8 @@ fun LazyListScope.matchesListItems(
                             players = "${match.playersCount}/${match.playersPerSide * 2}",
                             price = "$${match.price}",
                             imageUrl = match.playground.image,
+                            date = match.date,
+                            time = match.startTime,
                             onClaimSpot = onClaimSpot
                         )
                     }

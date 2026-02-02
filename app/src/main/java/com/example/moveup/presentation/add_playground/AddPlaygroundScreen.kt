@@ -78,6 +78,7 @@ data class PlaygroundFormData(
     val locationLatitude: Double? = null,
     val locationLongitude: Double? = null,
     val imageUris: List<Uri> = emptyList(),
+    val notes: String = "",
 
     // Validation Errors
     val nameError: String? = null,
@@ -289,7 +290,9 @@ fun AddPlaygroundScreen(
                         mediaItems = mediaItems,
                         onAddImage = { viewModel.addImage(it) },
                         onRemoveImage = { viewModel.removeImage(it) },
-                        onNavigateToMap = onNavigateToMap
+                        onNavigateToMap = onNavigateToMap,
+                        notes = formData.notes,
+                        onNotesChange = { viewModel.updateFormData(formData.copy(notes = it)) }
                     )
 
                     5 -> SuccessStep(
@@ -407,7 +410,7 @@ fun IntroStep(onStart: () -> Unit) {
         LottieAnimation(
             composition = composition,
             progress = { progress },
-            modifier = Modifier.size(200.dp)
+            modifier = Modifier.size(300.dp)
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -761,7 +764,9 @@ fun Step4Media(
     mediaItems: List<MediaItem>,
     onAddImage: (Uri) -> Unit,
     onRemoveImage: (MediaItem) -> Unit,
-    onNavigateToMap: () -> Unit
+    onNavigateToMap: () -> Unit,
+    notes: String,
+    onNotesChange: (String) -> Unit
 ) {
     val launcher = rememberLauncherForActivityResult(contract = ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let { onAddImage(it) }
@@ -855,6 +860,31 @@ fun Step4Media(
                      if (rowItems.size == 1) { Spacer(modifier = Modifier.weight(1f)) }
                 }
              }
+        }
+        
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Notes Section
+        Card(
+             modifier = Modifier.fillMaxWidth().height(150.dp),
+             shape = RoundedCornerShape(12.dp),
+             colors = CardDefaults.cardColors(containerColor = Color.White),
+             border = BorderStroke(1.dp, BorderGray)
+        ) {
+            Box(modifier = Modifier.padding(16.dp)) {
+                if (notes.isEmpty()) {
+                    Text("Your Notes", color = Color.Gray, fontSize = 14.sp)
+                }
+                androidx.compose.foundation.text.BasicTextField(
+                    value = notes,
+                    onValueChange = onNotesChange,
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        color = Color.Black,
+                        fontSize = 14.sp
+                    ),
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
     }
 }

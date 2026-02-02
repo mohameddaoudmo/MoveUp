@@ -560,7 +560,25 @@ fun WizardStepper(currentStep: Int) {
         }
     }
 }
-
+@Composable
+fun NoResultsText() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "No results found. Try Adding\na Playgrounds",
+            color = Color.Black,
+            fontSize = 24.sp,           // Adjust size to match your screen needs
+            fontWeight = FontWeight.Bold, // Matches the heavy weight in your image
+            textAlign = TextAlign.Center, // Centers both lines of text
+            lineHeight = 32.sp           // Adjusts the vertical gap between lines
+        )
+    }
+}
 // --- Step 0: Intro ---
 @Composable
 fun IntroStep() {
@@ -693,12 +711,12 @@ fun Step1Where(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black),
+                        .background(Color.Transparent),
                     verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     val composition by rememberLottieComposition(
-                        LottieCompositionSpec.RawRes(R.raw.footballplayer)
+                        LottieCompositionSpec.RawRes(R.raw.lottie_continue_to_login)
                     )
                     val progress by animateLottieCompositionAsState(
                         composition = composition,
@@ -716,7 +734,7 @@ fun Step1Where(
                             .fillMaxWidth()
                             .padding(top = 64.dp)
                     )
-
+                    NoResultsText()
                     Button(
                         onClick = onAddPlaygroundClick,
                         modifier = Modifier
