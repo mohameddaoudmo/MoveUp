@@ -339,14 +339,24 @@ fun FilterPlaygroundsSheetContent(
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Text("Filters Playgrounds", modifier = Modifier.align(Alignment.Center), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF003366))
-            Icon(
-                Icons.Default.Refresh, 
-                contentDescription = "Reset", 
-                tint = AppBlue, 
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .clickable { onReset() }
-            )
+            Box(modifier = Modifier.size(48.dp).align(Alignment.CenterEnd).clickable {
+                // Reset local state
+                name = ""
+                selectedNearby = setOf("1km")
+                selectedPlayers = setOf("5 a side")
+                isPublic = false // Default or whatever initial is, likely false or true depending on requirements. 
+                // Wait, initial logic was: initialFilters.accessibility == "Public access" || initialFilters.accessibility == null (so true default).
+                // Let's reset to Default (true/Public) if that's the standard.
+                isPublic = true 
+                selectedGrassType = emptySet()
+                onReset()
+            }, contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Default.Refresh, 
+                    contentDescription = "Reset", 
+                    tint = AppBlue
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))

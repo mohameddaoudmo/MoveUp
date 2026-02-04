@@ -124,9 +124,24 @@ fun SportsAppSearchScreen(
             }
     }
 
+    val isMatchFilterActive = matchFilters.let {
+        it.playersPerSide != null || it.price != null || it.startTime != null || 
+        it.endTime != null || it.gender != null || it.date != null
+    }
+
+    val isPlaygroundFilterActive = playgroundFilters.let {
+        it.accessibility != null || it.radius != null || it.surfaceType != null || 
+        it.playersPerSide != null
+    }
+
     Scaffold(
         modifier = Modifier.systemBarsPadding().background(BackgroundWhite),
-        topBar = { SearchTopBar(onFilterClick = { showFilterSheet = true }) },
+        topBar = { 
+            SearchTopBar(
+                onFilterClick = { showFilterSheet = true },
+                isFilterActive = if (selectedTab == 0) isMatchFilterActive else isPlaygroundFilterActive
+            ) 
+        },
         bottomBar = {
             HomeBottomNavigation(
                 currentRoute = "search",
@@ -350,7 +365,7 @@ fun LazyListScope.playgroundsListItems(
 // --- Top Components ---
 
 @Composable
-fun SearchTopBar(onFilterClick: () -> Unit) {
+fun SearchTopBar(onFilterClick: () -> Unit, isFilterActive: Boolean = false) {
     Row(
         modifier = Modifier.background(BackgroundWhite)
             .fillMaxWidth()
@@ -360,8 +375,19 @@ fun SearchTopBar(onFilterClick: () -> Unit) {
     ) {
          Spacer(modifier = Modifier.size(24.dp)) // Placeholder for centering title if needed
         Text("Search", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DarkText)
-        IconButton(onClick = onFilterClick) {
-            Icon(Icons.Default.Tune, contentDescription = null, tint = BrandGold)
+        Box(modifier = Modifier.clickable { onFilterClick() }) {
+            IconButton(onClick = onFilterClick) {
+                Icon(Icons.Default.Tune, contentDescription = null, tint = BrandGold)
+            }
+            if (isFilterActive) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 10.dp, end = 10.dp)
+                        .size(8.dp)
+                        .background(Color.Red, CircleShape)
+                )
+            }
         }
     }
 }
