@@ -123,6 +123,7 @@ fun LineUpScreen(
     onBackClick: () -> Unit,
     onNavigateToLogin: () -> Unit = {},
     onNavigateToSignUp: () -> Unit = {},
+    onNavigateToPlayerProfile: (Int, String, String?) -> Unit = { _, _, _ -> },
     viewModel: LineUpViewModel = hiltViewModel()
 ) {
     // --- STATE ---
@@ -327,6 +328,7 @@ fun LineUpScreen(
                             selectedTeam = selectedTeam,
                             selectedSlotIndex = selectedSlotIndex,
                             previewUser = userProfile,
+                            onNavigateToPlayerProfile = onNavigateToPlayerProfile,
                             onSlotClick = { team, index ->
                                 val currentUserProfile = userProfile // Store in local variable for smart cast
                                 if (!isGuest && currentUserProfile != null) {
@@ -368,6 +370,7 @@ fun SportsFieldCard(
     selectedTeam: TeamColor?,
     selectedSlotIndex: Int?,
     previewUser: UserProfile?,
+    onNavigateToPlayerProfile: (Int, String, String?) -> Unit,
     onSlotClick: (TeamColor, Int) -> Unit
 ) {
     // Height Calculation
@@ -406,6 +409,7 @@ fun SportsFieldCard(
                 playersMap = redTeamPlayers,
                 selectedSlotIndex = if (selectedTeam == TeamColor.RED) selectedSlotIndex else null,
                 previewUser = previewUser,
+                onNavigateToPlayerProfile = onNavigateToPlayerProfile,
                 onSlotClick = onSlotClick
             )
             TeamColumn(
@@ -416,6 +420,7 @@ fun SportsFieldCard(
                 playersMap = blueTeamPlayers,
                 selectedSlotIndex = if (selectedTeam == TeamColor.BLUE) selectedSlotIndex else null,
                 previewUser = previewUser,
+                onNavigateToPlayerProfile = onNavigateToPlayerProfile,
                 onSlotClick = onSlotClick
             )
         }
@@ -675,6 +680,7 @@ fun TeamColumn(
     playersMap: Map<Int, Player>,
     selectedSlotIndex: Int?,
     previewUser: UserProfile?,
+    onNavigateToPlayerProfile: (Int, String, String?) -> Unit,
     onSlotClick: (TeamColor, Int) -> Unit
 ) {
     val isBlue = teamColor == TeamColor.BLUE
@@ -719,7 +725,7 @@ fun TeamColumn(
 
                 ) {
                     if (player != null) {
-                        PlayerItem(player, teamColor, index, onSlotClick = onSlotClick)
+                        PlayerItem(player, teamColor, index, onNavigateToPlayerProfile = onNavigateToPlayerProfile, onSlotClick = onSlotClick)
                     } else if (isSelectedSlot && previewUser != null) {
                         // Show preview of user's image with gray overlay
                         PreviewPlayerSlot(previewUser, teamColor, index, onSlotClick = onSlotClick)
@@ -733,7 +739,7 @@ fun TeamColumn(
 }
 
 @Composable
-fun PlayerItem(player: Player, teamColor: TeamColor,index:Int   ,onSlotClick: (TeamColor, Int) -> Unit
+fun PlayerItem(player: Player, teamColor: TeamColor, index:Int, onNavigateToPlayerProfile: (Int, String, String?) -> Unit, onSlotClick: (TeamColor, Int) -> Unit
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         AsyncImage(
@@ -743,7 +749,10 @@ fun PlayerItem(player: Player, teamColor: TeamColor,index:Int   ,onSlotClick: (T
             modifier = Modifier
                 .size(56.dp)
                 .clip(CircleShape)
-                .border(2.dp, Color.White, CircleShape)  .clickable { onSlotClick(teamColor, index) }
+                .border(2.dp, Color.White, CircleShape)
+                .clickable { 
+                    onNavigateToPlayerProfile(player.id, player.name, player.imageUrl)
+                }
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(

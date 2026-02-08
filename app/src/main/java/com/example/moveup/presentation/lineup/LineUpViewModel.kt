@@ -87,8 +87,8 @@ class LineUpViewModel @Inject constructor(
                         if (response.status == 200) {
                              _userProfile.value = UserProfile(
                                 id = response.data.user.id,
-                                firstName = response.data.user.firstName,
-                                lastName = response.data.user.lastName,
+                                firstName = response.data.user.firstName ?: "",
+                                lastName = response.data.user.lastName ?: "",
                                 image = response.data.user.image
                             )
                         }

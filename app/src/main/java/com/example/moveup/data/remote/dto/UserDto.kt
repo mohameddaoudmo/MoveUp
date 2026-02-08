@@ -11,14 +11,14 @@ data class UserDto(
     val firstName: String?, 
     @SerializedName("LastName")
     val lastName: String?,
-    @SerializedName("name") // Keep for backward compatibility if needed, or remove if not in JSON
+    @SerializedName("name") 
     val name: String?,
     @SerializedName("email")
     val email: String,
     @SerializedName("role_id")
     val roleId: Int?,
     @SerializedName("role")
-    val role: RoleDto?,
+    val role: RoleDto?, // Keep RoleDto as distinct from String if possible, or just use it
     @SerializedName("status")
     val status: Boolean?,
     @SerializedName("image")
@@ -26,7 +26,35 @@ data class UserDto(
     @SerializedName("latitude")
     val latitude: String?,
     @SerializedName("longitude")
-    val longitude: String?
+    val longitude: String?,
+    
+    // Profile Fields
+    @SerializedName("phone")
+    val phone: String?,
+    @SerializedName("Date_Of_Birth")
+    val dateOfBirth: String?,
+    @SerializedName("gender")
+    val gender: String?,
+    @SerializedName("balance")
+    val balance: String?,
+    @SerializedName("currency")
+    val currency: String?,
+    @SerializedName("self_Ranking")
+    val selfRanking: String?,
+    @SerializedName("Nationality")
+    val nationality: String?,
+    @SerializedName("Bio")
+    val bio: String?,
+    @SerializedName("Games_Played")
+    val gamesPlayed: Int?,
+    @SerializedName("reliability_score")
+    val reliabilityScore: Int?,
+    
+    @SerializedName("location")
+    val location: LocationItemDto?, // Reusing LocationItemDto from LocationsResponseDto or defining here if not imported
+    
+    @SerializedName("category")
+    val category: CategoryDto? // Reusing CategoryDto
 )
 
 data class RoleDto(
@@ -39,11 +67,23 @@ data class RoleDto(
 fun UserDto.toDomain(): User {
     return User(
         id = id,
-        name = firstName ?: name ?: "", // Fallback to name or empty
+        name = firstName ?: name ?: "", 
         email = email,
-        role = role?.name ?: "player", // Default to player if missing
+        role = role?.name ?: "player",
         image = image,
         latitude = latitude?.toDoubleOrNull(),
-        longitude = longitude?.toDoubleOrNull()
+        longitude = longitude?.toDoubleOrNull(),
+        phone = phone,
+        dateOfBirth = dateOfBirth,
+        gender = gender,
+        balance = balance,
+        currency = currency,
+        selfRanking = selfRanking,
+        gamesPlayed = gamesPlayed,
+        reliabilityScore = reliabilityScore,
+        bio = bio,
+        nationality = nationality,
+        location = location?.name,
+        category = category?.name
     )
 }

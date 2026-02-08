@@ -181,6 +181,126 @@ class UserRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getAverageRating(token: String): Flow<Resource<com.example.moveup.data.remote.dto.AverageRatingResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.getAverageRating(token)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Validation Error",
+                data = null
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
+    override suspend fun getSettings(): Flow<Resource<com.example.moveup.data.remote.dto.SettingsResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.getSettings()
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Validation Error",
+                data = null
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
+    override suspend fun getUserReviews(userId: Int): Flow<Resource<com.example.moveup.data.remote.dto.UserReviewsResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.getReviews(reviewableId = userId)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Validation Error",
+                data = null
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
+    override suspend fun getUpcomingMatches(userId: Int): Flow<Resource<com.example.moveup.data.remote.dto.SearchMatchResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.getUpcomingMatches(userId = userId)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Something went wrong",
+                data = null
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
+    override suspend fun getPlayedMatches(userId: Int): Flow<Resource<com.example.moveup.data.remote.dto.SearchMatchResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.getPlayedMatches(userId = userId)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Something went wrong",
+                data = null
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
     override suspend fun login(email: String, password: String): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>> = flow {
         emit(Resource.Loading())
         try {
@@ -353,6 +473,54 @@ class UserRepositoryImpl @Inject constructor(
             }
             emit(Resource.Error(
                 message = errorData?.message ?: "Validation Error",
+                data = errorData
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+    
+    override suspend fun getProfileById(userId: Int): Flow<Resource<com.example.moveup.data.remote.dto.ProfileByIdResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.getProfileById(userId)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.ProfileByIdResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Failed to load profile",
+                data = errorData
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+    
+    override suspend fun getAverageRatingById(userId: Int): Flow<Resource<com.example.moveup.data.remote.dto.AverageRatingByIdResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.getAverageRatingById(userId)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AverageRatingByIdResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Failed to load rating",
                 data = errorData
             ))
         } catch (e: IOException) {

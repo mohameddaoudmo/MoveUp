@@ -63,6 +63,11 @@ class UserPreferencesManager(private val context: Context) {
         val TOKEN = stringPreferencesKey("auth_token")
     }
 
+    // Global Settings
+    private object SettingsKeys {
+        val CURRENCY = stringPreferencesKey("currency")
+    }
+
     // --- SAVE METHODS ---
     
     // Save SignUp Data (Step 1)
@@ -171,6 +176,13 @@ class UserPreferencesManager(private val context: Context) {
     val isOnboardingCompleted: Flow<Boolean> = context.dataStore.data.map { it[OnboardingKeys.COMPLETED] ?: false }
     
     val authToken: Flow<String?> = context.dataStore.data.map { it[AuthKeys.TOKEN] }
+    val currency: Flow<String?> = context.dataStore.data.map { it[SettingsKeys.CURRENCY] }
+
+    suspend fun saveCurrency(currency: String) {
+        context.dataStore.edit { preferences ->
+            preferences[SettingsKeys.CURRENCY] = currency
+        }
+    }
     
     // --- CLEAR METHODS ---
     

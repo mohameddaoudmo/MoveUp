@@ -62,9 +62,23 @@ class PlayerHomeViewModel @Inject constructor(
         viewModelScope.launch {
             // Start observing profile immediately to get location ASAP
             launch { observeUserProfile() }
+            launch { fetchSettings() }
             // Fetch initial data (will likely use device location first if profile not ready)
             fetchNearbyMatches()
             fetchNearbyPlaygrounds()
+        }
+    }
+    
+    private suspend fun fetchSettings() {
+        userRepository.getSettings().collect { result ->
+            if (result is com.example.moveup.core.util.Resource.Success) {
+                val settingsList = result.data?.data?.data ?: emptyList()
+                val currencySetting = settingsList.find { it.key == "currency" }
+                if (currencySetting != null) {
+                    val currencyValue = currencySetting.value?.toString() ?: "EGP"
+                    userPreferencesManager.saveCurrency(currencyValue)
+                }
+            }
         }
     }
 

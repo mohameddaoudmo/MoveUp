@@ -9,7 +9,7 @@ data class ProfileResponseDto(
 )
 
 data class ProfileData(
-    val user: UserProfileDto
+    val user: UserDto
 )
 
 data class UserProfileDto(

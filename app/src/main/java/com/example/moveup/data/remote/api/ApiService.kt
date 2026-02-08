@@ -110,6 +110,21 @@ interface ApiService {
     @retrofit2.http.GET("locations")
     suspend fun getLocations(): com.example.moveup.data.remote.dto.LocationsResponseDto
     
+    @retrofit2.http.GET("auth/average-rating")
+    suspend fun getAverageRating(
+        @retrofit2.http.Header("Authorization") token: String
+    ): com.example.moveup.data.remote.dto.AverageRatingResponseDto
+    
+    @retrofit2.http.GET("auth/profile_by_id/{userId}")
+    suspend fun getProfileById(
+        @retrofit2.http.Path("userId") userId: Int
+    ): com.example.moveup.data.remote.dto.ProfileByIdResponseDto
+    
+    @retrofit2.http.GET("auth/average_rating_by_id/{userId}")
+    suspend fun getAverageRatingById(
+        @retrofit2.http.Path("userId") userId: Int
+    ): com.example.moveup.data.remote.dto.AverageRatingByIdResponseDto
+    
     @retrofit2.http.Multipart
     @retrofit2.http.POST("auth/signupplayer")
     suspend fun signupPlayer(
@@ -139,6 +154,28 @@ interface ApiService {
         @Query("refund") refund: Int,
         @Query("About") about: String
     ): MatchDetailsResponseDto
+
+    @retrofit2.http.GET("settings")
+    suspend fun getSettings(): com.example.moveup.data.remote.dto.SettingsResponseDto
+
+    @retrofit2.http.GET("auth/upcomming-matches/{userId}")
+    suspend fun getUpcomingMatches(
+        @retrofit2.http.Path("userId") userId: Int,
+        @retrofit2.http.Query("limit") limit: Int = 4
+    ): com.example.moveup.data.remote.dto.SearchMatchResponseDto
+
+    @retrofit2.http.GET("auth/played-matches/{userId}")
+    suspend fun getPlayedMatches(
+        @retrofit2.http.Path("userId") userId: Int,
+        @retrofit2.http.Query("limit") limit: Int = 10,
+        @retrofit2.http.Query("page") page: Int = 1
+    ): com.example.moveup.data.remote.dto.SearchMatchResponseDto
+
+    @retrofit2.http.GET("reviews/index")
+    suspend fun getReviews(
+        @retrofit2.http.Query("reviewable_id") reviewableId: Int,
+        @retrofit2.http.Query("reviewable_type") reviewableType: String = "user"
+    ): com.example.moveup.data.remote.dto.UserReviewsResponseDto
 
     @retrofit2.http.POST("auth/login")
     suspend fun login(

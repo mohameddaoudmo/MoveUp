@@ -21,7 +21,20 @@ fun UserEntity.toDomain(): User {
         email = email,
         role = role,
         latitude = latitude,
-        longitude = longitude
+        longitude = longitude,
+        // Entity doesn't store these details yet
+        phone = null,
+        dateOfBirth = null,
+        gender = null,
+        balance = null,
+        currency = null,
+        selfRanking = null,
+        gamesPlayed = null,
+        reliabilityScore = null,
+        bio = null,
+        nationality = null,
+        location = null,
+        category = null
     )
 }
 

@@ -256,7 +256,7 @@ fun PlayerHomeScreen(
 
                     // Nearby Games Content
                     when (val state = nearbyMatchesState) {
-                        UiState.Loading -> {
+                        UiState.Loading, UiState.Idle -> {
                             item {
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     repeat(2) {
@@ -314,9 +314,7 @@ fun PlayerHomeScreen(
                                 }
                             }
                         }
-                        UiState.Idle -> {
-                            // Initial state - do nothing
-                        }
+
                     }
 
                     // 5. Featured Playgrounds
@@ -348,7 +346,7 @@ fun PlayerHomeScreen(
 
                     // Featured Playgrounds Content
                     when (val state = nearbyPlaygroundsState) {
-                        UiState.Loading -> {
+                        UiState.Loading, UiState.Idle -> {
                             item {
                                 com.example.moveup.presentation.common.PlaygroundCarouselShimmer()
                             }
@@ -403,9 +401,7 @@ fun PlayerHomeScreen(
                                 }
                             }
                         }
-                        UiState.Idle -> {
-                            // Initial state - do nothing
-                        }
+
                     }
                     
                     item {

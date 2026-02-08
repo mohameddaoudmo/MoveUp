@@ -430,6 +430,9 @@ fun NavGraph(
                     navController.navigate(Screen.SignUp.route) {
                         popUpTo(Screen.LineUp.route) { inclusive = true }
                     }
+                },
+                onNavigateToPlayerProfile = { userId, name, image ->
+                    navController.navigate(Screen.PlayerProfile.createRoute(name, image, userId))
                 }
             )
         }

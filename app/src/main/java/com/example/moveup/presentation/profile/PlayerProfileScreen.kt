@@ -70,6 +70,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moveup.R
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import coil.compose.rememberAsyncImagePainter
 import coil.compose.AsyncImage
@@ -85,22 +89,45 @@ val WarningYellow = Color(0xFFFFC107) // For Stars/Badges
 val DangerRed = Color(0xFFFF5252)     // For "Cancelled"
 val LightBlueBg = Color(0xFFE3F2FD)
 
+
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PlayerProfileScreen(
     name: String = "",
     profileImage: String? = null,
-    onBackClick: () -> Unit = {}
+    onBackClick: () -> Unit = {},
+    viewModel: ProfileViewModel = hiltViewModel()
 ) {
+    // Collect UI State
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val user = uiState.user
+    val averageRating = uiState.averageRating
+
+    // Use user data if available, otherwise fallback to params
+    val currentName = user?.name?.ifEmpty { user.name } ?: name
+    val currentImage = user?.image ?: profileImage
+    val bio = user?.bio
+    val gamesPlayed = user?.gamesPlayed ?: 0
+    val reliability = user?.reliabilityScore ?: 100
+    val postion = user?.location
+    // Formatting Rating: limit to 1 decimal place if it has many decimals
+    val formattedRating = averageRating?.let {
+        try {
+            String.format("%.1f", it.toDouble())
+        } catch (e: Exception) {
+            it
+        }
+    } ?: "88" // Default fallback
+    
     // Scroll State
     val listState = rememberLazyListState()
     
     // Show TopBar Profile when header is scrolled completely out of view
     val showTopBarProfile by remember {
         derivedStateOf {
-            // The header is the first item (index 0). 
-            // We want to show the top bar profile ONLY when the header is no longer the first visible item.
-            listState.firstVisibleItemIndex > 0
+            // The header is the second item (index 1) after the sticky tabs (index 0).
+            // We want to show the top bar profile ONLY when the header is no longer visible.
+            listState.firstVisibleItemIndex > 1
         }
     }
 
@@ -140,53 +167,49 @@ fun PlayerProfileScreen(
                     )
                     
                     Spacer(modifier = Modifier.weight(1f))
-
-                    AnimatedVisibility(
-                        visible = showTopBarProfile,
-                        enter = fadeIn() + expandHorizontally(),
-                        exit = fadeOut() + shrinkHorizontally()
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.profileofplayer),
-                            contentDescription = "Profile Small",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .border(1.dp, Color.LightGray, CircleShape)
-                        )
-                    }
                 }
             }
         },
         containerColor = Color.White,
         contentColor = Color.Black
     ) { padding ->
+        if (uiState.isLoading) {
+             Box(modifier = Modifier.padding(padding)) {
+                 ProfileShimmer()
+             }
+             return@Scaffold
+        }
+
         Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
-            // Background Decoration Image - Behind everything
-            Image(
-                painter = painterResource(id = R.drawable.shape), // Change to your decoration image
-                contentDescription = "Background Decoration",
-                contentScale = ContentScale.FillBounds,
+            // Background Decoration
+             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .align(Alignment.Center),
-                alpha = 0.15f // Make it subtle
+                    .fillMaxWidth()
+                    .height(250.dp)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                BrandBlue.copy(alpha = 0.05f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            ) {}
+
+            Image(
+                painter = painterResource(id = R.drawable.shape), 
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.FillBounds,
+                alpha = 0.15f 
             )
 
-            // Content on top of background
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .padding(top = padding.calculateTopPadding())
                     .fillMaxSize()
             ) {
-                // 1. Header Section (Avatar, Bio, Wave Background)
-                item {
-                    ProfileHeader(name, profileImage)
-                }
-
-                // 2. Tab Row (Sticky Header)
                 stickyHeader {
                     TabRow(
                         selectedTabIndex = selectedTab,
@@ -215,6 +238,16 @@ fun PlayerProfileScreen(
                     }
                 }
 
+                // 2. Header Section (Avatar, Bio, Wave Background) - Now Second
+                if(selectedTab!=   2 ){
+                item {
+                    ProfileHeader(
+                        name = currentName, 
+                        profileImage = currentImage,
+                        bio = bio
+                    )
+                }}
+
                 // 3. Tab Content
                 // We use a background wrapper for the content area look if needed, 
                 // but since items are direct children of LazyColumn, we can't easily wrap them all in a background Box 
@@ -225,12 +258,21 @@ fun PlayerProfileScreen(
                 // For simplicity and performance, we'll let them sit on the main white background or add a background modifier to the items.
                 
                 when (selectedTab) {
-                    0 -> ProfileOverviewSection()
+                    0 -> ProfileOverviewSection(
+                        gamesPlayed = gamesPlayed,
+                        postion =postion,
+                        reliability = reliability,
+                        user = user,
+                        averageRating = formattedRating
+                    )
                     1 -> ActivitySection(
                         selectedOption = activitySelectedOption,
-                        onOptionSelected = { activitySelectedOption = it }
+                        onOptionSelected = { activitySelectedOption = it },
+                        upcomingMatches = uiState.upcomingMatches,
+                        playedMatches = uiState.playedMatches,
+                        currency = uiState.currency
                     )
-                    2 -> ReviewsSection(name, profileImage)
+                    2 -> ReviewsSection(currentName, currentImage, formattedRating, user, uiState.reviews)
                 }
                 
                 // Bottom padding to ensure content isn't cut off
@@ -246,11 +288,11 @@ fun PlayerProfileScreen(
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ProfileHeader(name: String, profileImage: String?) {
+fun ProfileHeader(name: String, profileImage: String?, bio: String? = null) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 16.dp),
+            .padding(bottom = 16.dp, top = 10.dp),
         contentAlignment = Alignment.Center
     ) {
 //        // Background Wave Pattern (Simplified decoration)
@@ -329,18 +371,39 @@ fun ProfileHeader(name: String, profileImage: String?) {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Passionate midfielder with 5+ years of experience. Always ready for the next challenge on the field.",
+                text = bio ?: "",
                 textAlign = TextAlign.Center,
                 color = TextGray,
                 style = MaterialTheme.typography.bodyMedium,
                 lineHeight = 20.sp,
                 modifier = Modifier.padding(horizontal = 32.dp)
             )
-        }
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            bio.let {
+            // Gradient Line
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.3f)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xFF007AFF), // BrandBlue
+                                Color(0xFF00BCD4), // Cyan
+                                Color(0xFF4CAF50), // Green
+                                Color(0xFFFFEB3B), // Yellow
+                                Color(0xFFFFA000)  // Amber
+                            )
+                        )
+                    )
+            )
+        } }
     }
 }
 @Composable
-fun StatsCard() {
+fun StatsCard(gamesPlayed: Int, reliability: Int) {
     // Define colors from your design
     val SuccessGreen = Color(0xFF22C55E) // Vivid Green
     val TextDark = Color(0xFF111111)
@@ -409,7 +472,7 @@ fun StatsCard() {
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("5", style = MaterialTheme.typography.headlineMedium, color = TextDark)
+                    Text("$gamesPlayed", style = MaterialTheme.typography.headlineMedium, color = TextDark)
                     Text("This Season", style = MaterialTheme.typography.labelSmall, color = TextGray)
                 }
 
@@ -443,7 +506,7 @@ fun StatsCard() {
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text("100", style = MaterialTheme.typography.headlineMedium, color = animatedColor)
+                        Text("$reliability", style = MaterialTheme.typography.headlineMedium, color = animatedColor)
                         Text(" %", style = MaterialTheme.typography.titleMedium, color = animatedColor, modifier = Modifier.padding(bottom = 3.dp))
                     }
                     Text("Perfect Score", style = MaterialTheme.typography.labelSmall, color = TextGray)
@@ -453,8 +516,9 @@ fun StatsCard() {
             Spacer(modifier = Modifier.height(20.dp))
 
             // --- Middle Section: Progress Bar with Animation ---
+            val reliabilityProgress = reliability / 100f
             LinearProgressIndicator(
-                progress = { animatedProgress }, // Use animated value
+                progress = { animatedProgress * reliabilityProgress }, // Use animated value scaled by reliability
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp) // Thicker bar
@@ -480,67 +544,113 @@ fun StatsCard() {
 }
 // --- TAB 1: Profile Overview ---
 
-fun LazyListScope.ProfileOverviewSection() {
+fun LazyListScope.ProfileOverviewSection(
+    gamesPlayed: Int,
+    postion: String?,
+    reliability: Int,
+    user: com.example.moveup.domain.model.User?,
+    averageRating: String?
+) {
     item {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            StatsCard()
-            Spacer(modifier = Modifier.height(24.dp))
+            StatsCard(gamesPlayed, reliability)
 
-            Button(
-                onClick = {},
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Icon(Icons.Default.BarChart, contentDescription = null, tint = Color.White)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("View Full Stats", color = Color.White, style = MaterialTheme.typography.labelLarge)
-            }
 
             Spacer(modifier = Modifier.height(24.dp))
-            Text("About", style = MaterialTheme.typography.titleLarge, color = TextDark)
-            Spacer(modifier = Modifier.height(16.dp))
+            
+            // --- NEW ABOUT SECTION ---
+            Text(
+                text = "About",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.Black,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
 
-            // Info Rows
-            InfoRow(icon = Icons.Outlined.LocationOn, title = "Location", subtitle = "Egypt")
-            InfoRow(icon = Icons.Outlined.Person, title = "Position", subtitle = "Midfielder")
-            InfoRow(icon = Icons.Outlined.DateRange, title = "Age", subtitle = "26 Years Old")
-            InfoRow(icon = Icons.Default.Star, title = "Playing Style", subtitle = "Attacking, Technical")
+            // 1. Self Ranking
+            val ranking = user?.selfRanking?.let { "#$it / 10" } ?: "#7 / 10"
+            AboutItem(
+                icon = Icons.Default.EmojiEvents, 
+                label = "Self Ranking",
+                value = ranking
+            )
+            
+            Spacer(modifier = Modifier.height(12.dp))
+
+            AboutItem(
+                icon = Icons.Default.LocationOn, // Using LocationOn as a placeholder/closest for Position if no better icon
+                label = "Position",
+                value = postion ?:""
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 3. Average Rating
+            val avg = averageRating?.let { "$it AVG" } ?: "88 AVG"
+            AboutItem(
+                icon = Icons.Default.Star, 
+                label = "Average Rating",
+                value = avg
+            )
         }
     }
 }
 
 @Composable
-fun InfoRow(icon: ImageVector, title: String, subtitle: String) {
+fun AboutItem(icon: ImageVector, label: String, value: String) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Icon Container (The light grey box)
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .background(Color(0xFFF5F5F5), RoundedCornerShape(12.dp)),
+                .background(Color(0xFFF3F4F6), shape = RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = TextDark)
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color(0xFF4B5563), // Dark grey icon color
+                modifier = Modifier.size(24.dp)
+            )
         }
+
         Spacer(modifier = Modifier.width(16.dp))
+
+        // Text Content
         Column {
-            Text(title, style = MaterialTheme.typography.bodySmall, color = TextGray)
-            Text(subtitle, style = MaterialTheme.typography.titleSmall, color = TextDark)
+            Text(
+                text = label,
+                fontSize = 14.sp,
+                color = Color.Gray,
+                fontWeight = FontWeight.Normal
+            )
+            Text(
+                text = value,
+                fontSize = 16.sp,
+                color = Color.Black,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
 
 // --- TAB 2: Activity ---
 
+// --- TAB 2: Activity ---
+
 fun LazyListScope.ActivitySection(
     selectedOption: String,
-    onOptionSelected: (String) -> Unit
+    onOptionSelected: (String) -> Unit,
+    upcomingMatches: List<com.example.moveup.domain.model.Match>,
+    playedMatches: List<com.example.moveup.domain.model.Match>,
+    currency: String
 ) {
     item {
         // Custom Segmented Control
@@ -561,22 +671,28 @@ fun LazyListScope.ActivitySection(
     }
 
     // Match Items
-    if (selectedOption == "Upcoming") {
-        item { 
-           Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-               MatchCard(status = "Approved", price = "$12", color = SuccessGreen) 
-           }
-        }
-        item { 
-           Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-               MatchCard(status = "Cancelled", price = "$9", color = DangerRed) 
-           }
+    val matches = if (selectedOption == "Upcoming") upcomingMatches else playedMatches
+    
+    if (matches.isEmpty()) {
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No matches found.",
+                    color = TextGray,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     } else {
-        items(3) {
-           Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                MatchCard(status = "Played", price = "$12", color = SuccessGreen)
-           }
+        items(count = matches.size) { index ->
+            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                MatchCard(match = matches[index], currency = currency)
+            }
         }
     }
 }
@@ -601,7 +717,20 @@ fun TabButton(text: String, isSelected: Boolean, modifier: Modifier = Modifier, 
 }
 
 @Composable
-fun MatchCard(status: String, price: String, color: Color) {
+fun MatchCard(match: com.example.moveup.domain.model.Match, currency: String) {
+    val SuccessGreen = Color(0xFF22C55E)
+    val DangerRed = Color(0xFFEF4444)
+    val WarningYellow = Color(0xFFFFC107)
+    val TextDark = Color(0xFF111111)
+    val TextGray = Color(0xFF9CA3AF)
+
+    val statusColor = when (match.status.lowercase()) {
+        "open", "active" -> SuccessGreen
+        "cancelled" -> DangerRed
+        "full" -> WarningYellow
+        else -> TextGray
+    }
+
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -615,37 +744,57 @@ fun MatchCard(status: String, price: String, color: Color) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-                Column {
-                    Text("Friday Night League", style = MaterialTheme.typography.titleMedium, color = TextDark)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = match.name, 
+                        style = MaterialTheme.typography.titleMedium, 
+                        color = TextDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.AccessTime, contentDescription = null, tint = TextGray, modifier = Modifier.size(12.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Apr 5, 2024, 2:00 PM : 3:00 PM", style = MaterialTheme.typography.bodySmall, color = TextGray)
+                        Text(
+                            text = "${match.date}, ${match.startTime} - ${match.endTime}", 
+                            style = MaterialTheme.typography.bodySmall, 
+                            color = TextGray
+                        )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.PersonOutline, contentDescription = null, tint = TextGray, modifier = Modifier.size(12.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("5 a side @Mohamed alaa", style = MaterialTheme.typography.bodySmall, color = TextGray)
+                        Text(
+                            text = "${match.playersPerSide} a side @${match.organizer.firstName} ${match.organizer.lastName}", 
+                            style = MaterialTheme.typography.bodySmall, 
+                            color = TextGray
+                        )
                     }
                 }
+                
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Column(horizontalAlignment = Alignment.End) {
                     // Status Badge
                     Surface(
-                        color = color,
+                        color = statusColor,
                         shape = RoundedCornerShape(50),
                     ) {
                         Text(
-                            text = status,
+                            text = match.status.capitalize(),
                             color = Color.White,
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(price, style = MaterialTheme.typography.titleMedium, color = WarningYellow)
+                    Text(
+                        text = "${match.price} $currency",
+                        style = MaterialTheme.typography.titleMedium, 
+                        color = WarningYellow
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -752,7 +901,12 @@ fun FifaUltimateCard(
     name: String = "MOHAMMAD ALAA",
     bio: String = "Passionate midfielder with 5+ years of experience. Always ready for the next challenge on the field.",
     cardType: CardType = CardType.Gold,
-    stats: PlayerStats = PlayerStats()
+    stats: PlayerStats = PlayerStats(),
+    profileImage: String? = null,
+    location: String? = null,
+    selfRanking: String = "8.8",
+    matches: String = "45",
+    nationality: String? = null
 ) {
     val shape = ExactFifaCardShape
 
@@ -879,136 +1033,211 @@ fun FifaUltimateCard(
     }
 }
 
-@Composable
-fun RareGoldCardFixed(
-    playerName: String = "MOHAMED ALAA",
-    profileImage: String? = null,
-    overall: String = "88",
-    position: String = "ST",
-    ranking: String = "7 SELF RANKING",
-    matches: String = "MATCHES : 100",
-    city: String = "BERLIN",
-    country: String = "GERMANY",
-) {
-    val oliveColor = Color(0xFF3D3B10)
+// Color used for the text on the gold card
+val FifaCardText = Color(0xFF332D1B)
 
+@Composable
+fun RealFifaCard(
+    name: String = "MOHAMED ALAA",
+    profileImage: String? = null,
+    rating: String = "88",
+    position: String = "ST",
+    selfRanking: String = "7",
+    matches: String = "100",
+    location: String? = "Berlin, Germany",
+    nationality: String? = null
+) {
+    // The main container for the card
     Box(
         modifier = Modifier
-            .width(200.dp)
-            .height(220.dp)
-            .background(Color.Transparent)
+            .width(300.dp) // Adjust width as needed
+            .wrapContentHeight()
     ) {
-
+        // 1. BACKGROUND PNG (The empty gold card)
         Image(
-            painter = painterResource(id = R.drawable.cardfifa),
+            painter = painterResource(id = R.drawable.real_fifa_card),
             contentDescription = null,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = 1.3f
-                    scaleY = 1.3f
-                },
-            contentScale = ContentScale.Crop
+            modifier = Modifier.fillMaxWidth(),
+            contentScale = ContentScale.FillWidth
         )
-Column {
-    // 3. TOP LEFT INFO (Rating, Pos, Flag)
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceAround
-    ) {
-        Column(
-            modifier = Modifier.padding(start = 5.dp),
-            horizontalAlignment = Alignment.Start
-        )
-        {
 
-            Text(
-                text = overall,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Black,
-                color = oliveColor
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = position,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = oliveColor
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Image(
-                painter = painterResource(id = R.drawable.moveup),
-                contentDescription = null,
-                modifier = Modifier.width(40.dp).height(25.dp),
-                contentScale = ContentScale.FillBounds
-            )
-
-        }
-        // 2. PLAYER IMAGE (Moved slightly left to not go off the right edge)
+        // 2. PLAYER IMAGE 
+        // We place this inside the card. Usually, FIFA cards have the player 
+        // cut out with a transparent background.
+        Column(modifier = Modifier              .align(Alignment.TopEnd)
+        ) {
+            Spacer(Modifier.height(50.dp))
             Image(
                 painter = rememberAsyncImagePainter(model = profileImage ?: R.drawable.profileofplayer),
                 contentDescription = null,
-                modifier = Modifier.size(100.dp).clip(CircleShape)
-                    .padding(top = 5.dp, end = 5.dp),
-                contentScale = ContentScale.Fit
+                modifier = Modifier
+                    .size(120.dp)
+                    .padding(top = 10.dp, end = 20.dp)
+                    .clip(CircleShape),
+                contentScale = ContentScale.FillBounds
             )
-    }
-    // 4. THE PLAYER NAME (Locked to the horizontal bar)
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(
-            text = playerName.uppercase(),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = oliveColor,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-        )
-    }
-}
+ }
 
-        // 5. FOOTER SECTION (Ranking, Matches, City, Country)
+        // 3. TOP LEFT STATS (Rating, Position, Flag)
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 15.dp, top = 50.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = rating,
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Black,
+                    color = FifaCardText
+                )
+                Text(
+                    text = " AVG",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = FifaCardText,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+            }
+            
+            Text(
+                text = position,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Medium,
+                color = FifaCardText
+            )
+
+            // Flag Image
+            Image(
+                painter = painterResource(id = R.drawable.moveup), // Using app logo/placeholder as flag for now
+                contentDescription = null,
+                modifier = Modifier
+                    .width(45.dp)
+                    .height(30.dp)
+                    .padding(top = 8.dp),
+                contentScale = ContentScale.FillBounds
+            )
+        }
+
+        // 4. LOWER CARD CONTENT (Name and Stats)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 10.dp),
+                .padding(bottom = 60.dp), // Adjust based on PNG shape
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Row 1: Ranking & Matches
+            // Horizontal Line above name
+            HorizontalDivider(
+                modifier = Modifier.fillMaxWidth(0.7f),
+                thickness = 1.dp,
+                color = FifaCardText.copy(alpha = 0.3f)
+            )
+
+            // Player Name
+            Text(
+                text = name.uppercase(),
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Black,
+                color = FifaCardText,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+
+            // Horizontal Line below name
+            HorizontalDivider(
+                modifier = Modifier.fillMaxWidth(0.7f),
+                thickness = 1.dp,
+                color = FifaCardText.copy(alpha = 0.3f)
+            )
+
+            // STATS GRID
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            // First Row: Ranking | Matches
             Row(
                 modifier = Modifier.fillMaxWidth(0.8f),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = ranking, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = oliveColor)
-                Text(text = matches, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = oliveColor)
+                Text(
+                    text = "${selfRanking} SELF RANKING",
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = FifaCardText
+                )
+                VerticalDivider(modifier = Modifier.height(20.dp), color = FifaCardText.copy(alpha = 0.3f))
+                Text(
+                    text = "MATCHES : $matches",
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = FifaCardText
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Row 2: City & Country
+            // Second Row: City | Country (Split location if possible)
+            val locParts = location?.split(",")?.map { it.trim() } ?: listOf("BERLIN", "GERMANY")
+            val city = locParts.getOrNull(0) ?: "BERLIN"
+            
+            val displayCountry = if (!nationality.isNullOrEmpty()) {
+                try {
+                     val locale = java.util.Locale("", nationality)
+                     locale.displayCountry.takeIf { it.isNotEmpty() } ?: nationality
+                } catch (e: Exception) {
+                     nationality
+                }
+            } else {
+                locParts.getOrNull(1) ?: "GERMANY"
+            }
+
             Row(
-                modifier = Modifier.fillMaxWidth(0.7f),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                modifier = Modifier.fillMaxWidth(0.8f),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = city, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = oliveColor)
-                Text(text = country, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = oliveColor)
+                Text(
+                    text = city.uppercase(),
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = FifaCardText
+                )
+                VerticalDivider(modifier = Modifier.height(20.dp), color = FifaCardText.copy(alpha = 0.3f))
+                Text(
+                    text = displayCountry.uppercase(),
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = FifaCardText
+                )
             }
         }
     }
 }
 
 @Composable
-fun FifaCardWithDownload(name: String, profileImage: String?) {
+fun FifaCardWithDownload(
+    name: String, 
+    profileImage: String?, 
+    rating: String = "88",
+    user: com.example.moveup.domain.model.User?
+) {
     val context = LocalContext.current
     val graphicsLayer = rememberGraphicsLayer()
     val coroutineScope = rememberCoroutineScope()
     
+    val position = "ST" // Default or map from user.role/position if available
+    val selfRanking = user?.selfRanking ?: "7"
+    val matches = user?.gamesPlayed?.toString() ?: "100"
+    val location = user?.location ?: "Berlin, Germany"
+    val nationality = user?.nationality
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1029,7 +1258,16 @@ fun FifaCardWithDownload(name: String, profileImage: String?) {
                 modifier = Modifier.padding(horizontal = 40.dp, vertical = 40.dp),
                 contentAlignment = Alignment.Center
             ) {
-                RareGoldCardFixed(playerName = name, profileImage = profileImage)
+                RealFifaCard(
+                    name = name, 
+                    profileImage = profileImage, 
+                    rating = rating,
+                    position = position,
+                    selfRanking = selfRanking,
+                    matches = matches,
+                    location = location,
+                    nationality = nationality
+                )
             }
         }
         
@@ -1090,7 +1328,13 @@ private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, fileName: Stri
     }
 }
 
-fun LazyListScope.ReviewsSection(name: String, profileImage: String?) {
+fun LazyListScope.ReviewsSection(
+    name: String, 
+    profileImage: String?, 
+    rating: String = "88",
+    user: com.example.moveup.domain.model.User?,
+    reviews: List<com.example.moveup.domain.model.Review> = emptyList()
+) {
     // FIFA Ultimate Team Card with Download Button
     item {
         Box(
@@ -1099,20 +1343,28 @@ fun LazyListScope.ReviewsSection(name: String, profileImage: String?) {
                 .padding(vertical = 16.dp),
             contentAlignment = Alignment.Center
         ) {
-            FifaCardWithDownload(name, profileImage)
+            FifaCardWithDownload(name, profileImage, rating, user)
         }
     }
     
     // Review items
-    items(20) {
-        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            ReviewItem()
+    if (reviews.isEmpty()) {
+        item {
+            Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                Text("No reviews yet.", color = TextGray)
+            }
+        }
+    } else {
+        items(reviews) { review ->
+            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                ReviewItem(review)
+            }
         }
     }
 }
 
 @Composable
-fun ReviewItem() {
+fun ReviewItem(review: com.example.moveup.domain.model.Review) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -1121,33 +1373,48 @@ fun ReviewItem() {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Reviewer Avatar
+                val painter = rememberAsyncImagePainter(
+                    model = review.user.image ?: R.drawable.profileofplayer,
+                    placeholder = painterResource(R.drawable.profileofplayer),
+                    error = painterResource(R.drawable.profileofplayer)
+                )
                 Image(
-                    painter = painterResource(id = R.drawable.profileofplayer), // Replace
+                    painter = painter,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.LightGray)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Duha Osama", style = MaterialTheme.typography.titleSmall, color = TextDark)
-                    Text("Midfielder", color = SuccessGreen, style = MaterialTheme.typography.bodySmall)
+                    Text(review.user.name, style = MaterialTheme.typography.titleSmall, color = TextDark)
+                    Text(
+                        text = review.user.role.capitalize(), 
+                        color = SuccessGreen, 
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
                 // Stars
                 Row {
-                    repeat(5) {
-                        Icon(Icons.Default.Star, contentDescription = null, tint = WarningYellow, modifier = Modifier.size(16.dp))
+                    val rating = review.rating ?: 0
+                    repeat(5) { index ->
+                        val tint = if (index < rating) WarningYellow else Color.LightGray
+                        Icon(Icons.Default.Star, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
                     }
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                "Great player! Always focused and plays with high energy. Really adds value to the match.",
-                style = MaterialTheme.typography.bodySmall,
+                text = review.comment ?: "No comment provided.",
+                style = MaterialTheme.typography.bodyMedium,
                 color = TextGray,
-                lineHeight = 18.sp
+                lineHeight = 20.sp
             )
         }
     }
+}
+
+private fun String.capitalize(): String {
+    return this.replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.getDefault()) else it.toString() }
 }
 
 @Preview
