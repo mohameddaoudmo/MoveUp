@@ -501,9 +501,20 @@ fun NavGraph(
                         navController.navigate(Screen.Login.route) {
                             popUpTo(Screen.Splash.route) { inclusive = true }
                         }
+                    },
+                    onNavigateToContactUs = {
+                        navController.navigate(Screen.ContactUs.route)
                     }
                 )
             }
+        }
+
+        composable(route = Screen.ContactUs.route) {
+            com.example.moveup.presentation.settings.ContactUsScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
         }
 
         // Forget Password Flow

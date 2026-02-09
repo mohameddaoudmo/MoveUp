@@ -41,4 +41,16 @@ abstract class RepositoryModule {
     abstract fun bindCategoryRepository(
         categoryRepositoryImpl: CategoryRepositoryImpl
     ): CategoryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindContactRepository(
+        contactRepositoryImpl: com.example.moveup.data.repository.ContactRepositoryImpl
+    ): com.example.moveup.domain.repository.ContactRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSettingsRepository(
+        settingsRepositoryImpl: com.example.moveup.data.repository.SettingsRepositoryImpl
+    ): com.example.moveup.domain.repository.SettingsRepository
 }

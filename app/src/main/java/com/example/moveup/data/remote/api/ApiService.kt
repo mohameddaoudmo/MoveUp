@@ -241,6 +241,11 @@ interface ApiService {
         @Query("user_id") userId: Int? = null
     ): com.example.moveup.data.remote.dto.PaginatedReviewResponseDto
 
+    @retrofit2.http.POST("contact-us")
+    suspend fun sendContactUs(
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.ContactUsRequestDto
+    ): com.example.moveup.data.remote.dto.ContactUsResponseDto
+
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"
     }

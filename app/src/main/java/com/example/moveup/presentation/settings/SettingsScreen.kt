@@ -57,6 +57,7 @@ fun SettingsScreen(
     onSportsClick: () -> Unit = {},
     onWalletClick: () -> Unit = {},
     onNavigateToLogin: () -> Unit = {},
+    onNavigateToContactUs: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     Scaffold(
@@ -125,7 +126,11 @@ fun SettingsScreen(
                     onClick = onNavigateToProfile
                 )
                 HorizontalDivider(color = BgGray)
-                SettingsItem(icon = Icons.Outlined.SupportAgent, title = "Contact Us & Social Media")
+                SettingsItem(
+                    icon = Icons.Outlined.SupportAgent, 
+                    title = "Contact Us & Social Media",
+                    onClick = onNavigateToContactUs
+                )
                 HorizontalDivider(color = BgGray)
                 SettingsItem(icon = Icons.Outlined.HelpOutline, title = "Help Center")
                 HorizontalDivider(color = BgGray)
