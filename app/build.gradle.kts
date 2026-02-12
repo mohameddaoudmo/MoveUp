@@ -122,6 +122,12 @@ dependencies {
     implementation(libs.play.services.maps)
     implementation("com.google.android.libraries.places:places:3.5.0")
     
+    // Stripe Payment SDK
+    implementation("com.stripe:stripe-android:21.3.0")
+    
+    // Google Play Services Wallet (Required for Google Pay)
+    implementation("com.google.android.gms:play-services-wallet:19.4.0")
+    
     // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

@@ -53,4 +53,10 @@ abstract class RepositoryModule {
     abstract fun bindSettingsRepository(
         settingsRepositoryImpl: com.example.moveup.data.repository.SettingsRepositoryImpl
     ): com.example.moveup.domain.repository.SettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindNotificationRepository(
+        notificationRepositoryImpl: com.example.moveup.data.repository.NotificationRepositoryImpl
+    ): com.example.moveup.domain.repository.NotificationRepository
 }

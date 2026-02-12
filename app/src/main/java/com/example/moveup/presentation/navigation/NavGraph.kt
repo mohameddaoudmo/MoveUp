@@ -40,448 +40,542 @@ fun NavGraph(
             navController = navController,
             startDestination = startDestination
         ) {
-        composable(route = Screen.Splash.route) {
-            SplashScreen(
-                onNavigateToHome = { /* Legacy or unused */ },
-                onNavigateToLogin = {
-                    navController.navigate(Screen.Login.route) {
-                         popUpTo(Screen.Splash.route) { inclusive = true }
+            composable(route = Screen.Splash.route) {
+                SplashScreen(
+                    onNavigateToHome = { /* Legacy or unused */ },
+                    onNavigateToLogin = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToOnboarding = {
+                        navController.navigate(Screen.Onboarding.route) {
+                            popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToPlayerHome = {
+                        navController.navigate(Screen.PlayerHome.route) {
+                            popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToManagerHome = {
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
                     }
-                },
-                onNavigateToOnboarding = {
-                    navController.navigate(Screen.Onboarding.route) {
-                        popUpTo(Screen.Splash.route) { inclusive = true }
-                    }
-                },
-                onNavigateToPlayerHome = {
-                    navController.navigate(Screen.PlayerHome.route) {
-                        popUpTo(Screen.Splash.route) { inclusive = true }
-                    }
-                },
-                onNavigateToManagerHome = {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Splash.route) { inclusive = true }
-                    }
-                }
-            )
-        }
+                )
+            }
 
-        composable(route = Screen.Onboarding.route) {
-            OnboardingScreen(
-                onNavigateToHome = {
-                    navController.navigate(Screen.RoleSelection.route) {
-                        popUpTo(Screen.Onboarding.route) { inclusive = true }
+            composable(route = Screen.Onboarding.route) {
+                OnboardingScreen(
+                    onNavigateToHome = {
+                        navController.navigate(Screen.RoleSelection.route) {
+                            popUpTo(Screen.Onboarding.route) { inclusive = true }
+                        }
                     }
-                }
-            )
-        }
+                )
+            }
 
-        composable(route = Screen.RoleSelection.route) {
-            RoleSelectionScreen(
-                onNavigateToHome = { _ ->
-                    // Just navigate to Login, role is already saved in DataStore
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.RoleSelection.route) { inclusive = true }
+            composable(route = Screen.RoleSelection.route) {
+                RoleSelectionScreen(
+                    onNavigateToHome = { _ ->
+                        // Just navigate to Login, role is already saved in DataStore
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.RoleSelection.route) { inclusive = true }
+                        }
                     }
-                }
-            )
-        }
+                )
+            }
 
-        composable(route = Screen.Login.route) {
-            LoginScreen(
-                onNavigateToSignUp = {
-                    navController.navigate(Screen.SignUp.route)
-                },
-                onNavigateAsGuest = { role ->
-                    // Navigate to PickSportScreen for Guest (no bottom bar)
-                    // PickSportScreen will handle next navigation based on saved role/selection
-                    navController.navigate(Screen.PickSport.createRoute(showBottomBar = false, isGuest = true)) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
-                    }
-                },
-                onSignIn = { role ->
-                    // Navigate based on saved role
-                    val destination = when (role) {
-                        "PLAYER" -> Screen.PlayerHome.createRoute(false)
-                        "MANAGER" -> Screen.Home.createRoute(false) // Or create ManagerHomeScreen later
-                        else -> Screen.Home.createRoute(false) // Default to Playground Master Dashboard
-                    }
-                    navController.navigate(destination) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
-                    }
-                },
-                onNavigateToVerifyOtp = { email ->
-                    navController.navigate(Screen.OtpVerification.createRoute(email, fromLogin = true))
-                },
-                onNavigateToForgotPassword = {
-                    navController.navigate(Screen.ForgetPassword.route)
-                }
-            )
-        }
-
-        composable(route = Screen.SignUp.route) {
-            SignUpScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                },
-                onNavigateToNext = { email ->
-                    navController.navigate(Screen.OtpVerification.createRoute(email, fromLogin = false))
-                },
-                onNavigateToMap = {
-                    navController.navigate(Screen.Map.route)
-                },
-                navController = navController
-            )
-        }
-
-        composable(route = Screen.OtpVerification.route) { backStackEntry ->
-            val email = backStackEntry.arguments?.getString("email") ?: ""
-            val fromLogin = backStackEntry.arguments?.getString("fromLogin")?.toBoolean() ?: false
-            val fromForgetPassword = backStackEntry.arguments?.getString("fromForgetPassword")?.toBoolean() ?: false
-            
-            OtpVerificationScreen(
-                email = email,
-                fromLogin = fromLogin,
-                fromForgetPassword = fromForgetPassword,
-                onNavigateNext = { result ->
-                    if (fromForgetPassword) {
-                        // result is OTP
-                         navController.navigate(Screen.NewPassword.createRoute(email, result))
-                    } else {
-                        // result is Role
-                        val role = result
+            composable(route = Screen.Login.route) {
+                LoginScreen(
+                    onNavigateToSignUp = {
+                        navController.navigate(Screen.SignUp.route)
+                    },
+                    onNavigateAsGuest = { role ->
+                        // Navigate to PickSportScreen for Guest (no bottom bar)
+                        // PickSportScreen will handle next navigation based on saved role/selection
+                        navController.navigate(
+                            Screen.PickSport.createRoute(
+                                showBottomBar = false,
+                                isGuest = true
+                            )
+                        ) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    },
+                    onSignIn = { role ->
+                        // Navigate based on saved role
                         val destination = when (role) {
                             "PLAYER" -> Screen.PlayerHome.createRoute(false)
-                            "MANAGER" -> Screen.Home.createRoute(false)
-                            else -> Screen.Home.createRoute(false)
+                            "MANAGER" -> Screen.Home.createRoute(false) // Or create ManagerHomeScreen later
+                            else -> Screen.Home.createRoute(false) // Default to Playground Master Dashboard
+                        }
+                        navController.navigate(destination) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToVerifyOtp = { email ->
+                        navController.navigate(
+                            Screen.OtpVerification.createRoute(
+                                email,
+                                fromLogin = true
+                            )
+                        )
+                    },
+                    onNavigateToForgotPassword = {
+                        navController.navigate(Screen.ForgetPassword.route)
+                    }
+                )
+            }
+
+            composable(route = Screen.SignUp.route) {
+                SignUpScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onNavigateToNext = { email ->
+                        navController.navigate(
+                            Screen.OtpVerification.createRoute(
+                                email,
+                                fromLogin = false
+                            )
+                        )
+                    },
+                    onNavigateToMap = {
+                        navController.navigate(Screen.Map.route)
+                    },
+                    navController = navController
+                )
+            }
+
+            composable(route = Screen.OtpVerification.route) { backStackEntry ->
+                val email = backStackEntry.arguments?.getString("email") ?: ""
+                val fromLogin =
+                    backStackEntry.arguments?.getString("fromLogin")?.toBoolean() ?: false
+                val fromForgetPassword =
+                    backStackEntry.arguments?.getString("fromForgetPassword")?.toBoolean() ?: false
+
+                OtpVerificationScreen(
+                    email = email,
+                    fromLogin = fromLogin,
+                    fromForgetPassword = fromForgetPassword,
+                    onNavigateNext = { result ->
+                        if (fromForgetPassword) {
+                            // result is OTP
+                            navController.navigate(Screen.NewPassword.createRoute(email, result))
+                        } else {
+                            // result is Role
+                            val role = result
+                            val destination = when (role) {
+                                "PLAYER" -> Screen.PlayerHome.createRoute(false)
+                                "MANAGER" -> Screen.Home.createRoute(false)
+                                else -> Screen.Home.createRoute(false)
+                            }
+                            navController.navigate(destination) {
+                                popUpTo(Screen.Login.route) { inclusive = true }
+                            }
+                        }
+                    },
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(route = Screen.AuthSuccess.route) {
+                SuccessScreen(
+                    onNavigateNext = { role ->
+                        // After signup success, navigate based on role
+                        val destination = when (role) {
+                            "PLAYER" -> Screen.PickSport.createRoute(false) // Player goes to pick sport then PlayerHome
+                            "MANAGER" -> Screen.PickSport.createRoute(false) // Manager also picks sport
+                            else -> Screen.PickSport.createRoute(false)
                         }
                         navController.navigate(destination) {
                             popUpTo(Screen.Login.route) { inclusive = true }
                         }
                     }
-                },
-                onBack = {
-                    navController.popBackStack()
-                }
-            )
-        }
+                )
+            }
 
-        composable(route = Screen.AuthSuccess.route) {
-            SuccessScreen(
-                onNavigateNext = { role ->
-                    // After signup success, navigate based on role
-                    val destination = when (role) {
-                        "PLAYER" -> Screen.PickSport.createRoute(false) // Player goes to pick sport then PlayerHome
-                        "MANAGER" -> Screen.PickSport.createRoute(false) // Manager also picks sport
-                        else -> Screen.PickSport.createRoute(false) 
-                    }
-                    navController.navigate(destination) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
-                    }
-                }
-            )
-        }
+            composable(route = Screen.PickSport.route) { backStackEntry ->
+                val showBottomBar =
+                    backStackEntry.arguments?.getString("showBottomBar")?.toBoolean() ?: false
+                val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
 
-        composable(route = Screen.PickSport.route) { backStackEntry ->
-            val showBottomBar = backStackEntry.arguments?.getString("showBottomBar")?.toBoolean() ?: false
-            val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
-            
-            PickSportScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                },
-                onNavigateNext = { sportId, role ->
-                    // Navigate based on role after sport selection
-                    // Propagate isGuest flag to Home Screen
-                    val destination = when (role) {
-                        "PLAYER" -> Screen.PlayerHome.createRoute(isGuest = isGuest)
-                        "MANAGER" -> Screen.Home.createRoute(isGuest = isGuest)
-                        else -> Screen.Home.createRoute(isGuest = isGuest)
+                PickSportScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onNavigateNext = { sportId, role ->
+                        // Navigate based on role after sport selection
+                        // Propagate isGuest flag to Home Screen
+                        val destination = when (role) {
+                            "PLAYER" -> Screen.PlayerHome.createRoute(isGuest = isGuest)
+                            "MANAGER" -> Screen.Home.createRoute(isGuest = isGuest)
+                            else -> Screen.Home.createRoute(isGuest = isGuest)
+                        }
+                        navController.navigate(destination) {
+                            popUpTo(Screen.PickSport.route) { inclusive = true }
+                        }
+                    },
+                    showBottomBar = showBottomBar,
+                    onHomeClick = {
+                        navController.navigate(Screen.PlayerHome.route) {
+                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                        }
+                    },
+                    onProfileClick = {
+                        navController.navigate(Screen.Settings.route)
                     }
-                    navController.navigate(destination) {
-                        popUpTo(Screen.PickSport.route) { inclusive = true }
-                    }
-                },
-                showBottomBar = showBottomBar,
-                onHomeClick = {
-                    navController.navigate(Screen.PlayerHome.route) {
-                        popUpTo(Screen.PlayerHome.route) { inclusive = true }
-                    }
-                },
-                onProfileClick = {
-                    navController.navigate(Screen.Settings.route)
-                }
-            )
-        }
+                )
+            }
 
-        composable(route = Screen.PlayerHome.route) { backStackEntry ->
-            val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
-            CompositionLocalProvider(
-                LocalNavAnimatedVisibilityScope provides this,
-                LocalSharedTransitionScope provides this@SharedTransitionLayout
-            ) {
-                PlayerHomeScreen(
-                    isGuest = isGuest,
-                    onNavigateToMatchDetails = { gameId ->
-                        navController.navigate(Screen.MatchDetails.createRoute(gameId, isGuest))
+            composable(route = Screen.PlayerHome.route) { backStackEntry ->
+                val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
+                CompositionLocalProvider(
+                    LocalNavAnimatedVisibilityScope provides this,
+                    LocalSharedTransitionScope provides this@SharedTransitionLayout
+                ) {
+                    PlayerHomeScreen(
+                        isGuest = isGuest,
+                        onNavigateToMatchDetails = { gameId ->
+                            navController.navigate(Screen.MatchDetails.createRoute(gameId, isGuest))
+                        },
+                        onNavigateToAddMatch = {
+                            navController.navigate(Screen.AddMatch.route)
+                        },
+                        onNavigateToProfile = { _, _ -> // Name/Image ignored
+                            navController.navigate(Screen.Settings.route)
+                        },
+                        onNavigateToPickSport = {
+                            navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
+                        },
+                        onNavigateToLogin = {
+                            navController.navigate(Screen.Login.route) {
+                                popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                            }
+                        },
+                        onNavigateToSignUp = {
+                            navController.navigate(Screen.SignUp.route) {
+                                popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                            }
+                        },
+                        onNavigateToAllMatches = {
+                            navController.navigate(Screen.Search.createRoute("matches"))
+                        },
+                        onNavigateToAllPlaygrounds = {
+                            navController.navigate(Screen.Search.createRoute("playgrounds"))
+                        },
+                        onNavigateToSearch = {
+                            navController.navigate(Screen.Search.createRoute("matches"))
+                        },
+                        onNavigateToPlaygroundDetails = { playgroundId ->
+                            navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
+                        },
+                        onNavigateToWallet = {
+                            navController.navigate(Screen.Wallet.route)
+                        },
+                        onNavigateToNotifications = {
+                            navController.navigate(Screen.Notifications.route)
+                        }
+                    )
+                }
+            }
+
+
+
+            composable(route = Screen.Notifications.route) {
+                NotificationsScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(route = Screen.Wallet.route) {
+                WalletScreen(
+                    onHomeClick = {
+                        navController.navigate(Screen.PlayerHome.route) {
+                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                        }
                     },
-                    onNavigateToAddMatch = {
-                        navController.navigate(Screen.AddMatch.route)
+                    onSearchClick = {
+                        navController.navigate(Screen.Search.route)
                     },
-                    onNavigateToProfile = { name, image ->
-                        navController.navigate(Screen.Settings.createRoute(name, image))
-                    },
-                    onNavigateToPickSport = {
+                    onSportsClick = {
                         navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
                     },
-                    onNavigateToLogin = {
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
-                        }
-                    },
-                    onNavigateToSignUp = {
-                        navController.navigate(Screen.SignUp.route) {
-                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
-                        }
-                    },
-                    onNavigateToAllMatches = {
-                        navController.navigate(Screen.Search.createRoute("matches"))
-                    },
-                    onNavigateToAllPlaygrounds = {
-                        navController.navigate(Screen.Search.createRoute("playgrounds"))
-                    },
-                    onNavigateToSearch = {
-                        navController.navigate(Screen.Search.createRoute("matches"))
-                    },
-                    onNavigateToPlaygroundDetails = { playgroundId ->
-                        navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
-                    },
-                    onNavigateToWallet = {
-                        navController.navigate(Screen.Wallet.route)
-                    },
-                    onNavigateToNotifications = {
-                        navController.navigate(Screen.Notifications.route)
+                    onProfileClick = {
+                        navController.navigate(Screen.Settings.route)
                     }
                 )
             }
-        }
 
+            composable(route = Screen.Home.route) {
+                com.example.moveup.presentation.playground_dashboard.PlaygroundDashboardScreen()
+            }
 
+            composable(route = Screen.Users.route) {
+                UsersScreen()
+            }
 
-        composable(route = Screen.Notifications.route) {
-            NotificationsScreen()
-        }
-
-        composable(route = Screen.Wallet.route) {
-            WalletScreen(
-                onHomeClick = {
-                    navController.navigate(Screen.PlayerHome.route) {
-                        popUpTo(Screen.PlayerHome.route) { inclusive = true }
+            composable(
+                route = Screen.MatchDetails.route,
+                deepLinks = listOf(
+                    navDeepLink {
+                        uriPattern = "moveup://match/{gameId}"
+                        action = Intent.ACTION_VIEW
                     }
-                },
-                onSearchClick = {
-                    navController.navigate(Screen.Search.route)
-                },
-                onSportsClick = {
-                    navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
-                },
-                onProfileClick = {
-                    navController.navigate(Screen.Settings.route)
+                )
+            ) { backStackEntry ->
+                val gameId = backStackEntry.arguments?.getString("gameId") ?: ""
+                val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
+                CompositionLocalProvider(
+                    LocalNavAnimatedVisibilityScope provides this,
+                    LocalSharedTransitionScope provides this@SharedTransitionLayout
+                ) {
+                    com.example.moveup.presentation.match_details.MatchDetailsScreen(
+                        gameId = gameId,
+                        isGuest = isGuest,
+                        onBackClick = {
+                            navController.popBackStack()
+                        },
+                        onJoinMatchClick = {
+                            navController.navigate(Screen.LineUp.createRoute(gameId, isGuest))
+                        },
+                        onNavigateToLogin = {
+                            navController.navigate(Screen.Login.route) {
+                                popUpTo(Screen.MatchDetails.route) { inclusive = true }
+                            }
+                        },
+                        onNavigateToSignUp = {
+                            navController.navigate(Screen.SignUp.route) {
+                                popUpTo(Screen.MatchDetails.route) { inclusive = true }
+                            }
+                        },
+                        onNavigateToPlayground = { playgroundId ->
+                            navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
+                        }
+                    )
                 }
-            )
-        }
+            }
 
-        composable(route = Screen.Home.route) {
-            com.example.moveup.presentation.playground_dashboard.PlaygroundDashboardScreen()
-        }
+            composable(route = Screen.AddMatch.route) {
+                com.example.moveup.presentation.add_match.AddNewMatchScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
 
-        composable(route = Screen.Users.route) {
-            UsersScreen()
-        }
+                    onMatchCreated = {
+                        navController.popBackStack()
+                    },
+                    onAddPlaygroundClick = {
+                        navController.navigate(Screen.AddPlayground.route)
+                    }
+                )
+            }
 
-        composable(
-            route = Screen.MatchDetails.route,
-            deepLinks = listOf(
-                navDeepLink {
-                    uriPattern = "moveup://match/{gameId}"
-                    action = Intent.ACTION_VIEW
+            composable(route = Screen.AddPlayground.route) {
+                com.example.moveup.presentation.add_playground.AddPlaygroundScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    },
+                    onNavigateHome = {
+                        navController.navigate(Screen.PlayerHome.route) {
+                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                        }
+                    },
+                    navController = navController,
+                    onNavigateToMap = {
+                        navController.navigate(Screen.Map.route)
+                    }
+                )
+            }
+
+            composable(route = Screen.AllMatches.route) {
+                com.example.moveup.presentation.matches.AllMatchesScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    },
+                    onNavigateToMatchDetails = { gameId ->
+                        navController.navigate(
+                            Screen.MatchDetails.createRoute(
+                                gameId,
+                                isGuest = false
+                            )
+                        )
+                    }
+                )
+            }
+
+            composable(route = Screen.AllPlaygrounds.route) {
+                com.example.moveup.presentation.playgrounds.AllPlaygroundsScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    },
+                    onNavigateToPlaygroundDetails = {
+                        // Should be handled if needed, currently unused in refactored flow
+                    }
+                )
+            }
+
+            composable(route = Screen.PlayerProfile.route) { backStackEntry ->
+                val name = backStackEntry.arguments?.getString("name") ?: "Player"
+                val image = backStackEntry.arguments?.getString("image")
+
+                CompositionLocalProvider(
+                    LocalNavAnimatedVisibilityScope provides this,
+                    LocalSharedTransitionScope provides this@SharedTransitionLayout
+                ) {
+                    com.example.moveup.presentation.profile.PlayerProfileScreen(
+                        name = name,
+                        profileImage = image,
+                        onBackClick = {
+                            navController.popBackStack()
+                        },
+                        onNavigateToMatchDetails = { matchId ->
+                            navController.navigate(
+                                Screen.MatchDetails.createRoute(
+                                    matchId,
+                                    isGuest = false
+                                )
+                            )
+                        }
+                    )
                 }
-            )
-        ) { backStackEntry ->
-            val gameId = backStackEntry.arguments?.getString("gameId") ?: ""
-            val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
-            CompositionLocalProvider(
-                LocalNavAnimatedVisibilityScope provides this,
-                LocalSharedTransitionScope provides this@SharedTransitionLayout
-            ) {
-                com.example.moveup.presentation.match_details.MatchDetailsScreen(
-                    gameId = gameId,
+            }
+
+            composable(route = Screen.LineUp.route) { backStackEntry ->
+                val matchId = backStackEntry.arguments?.getString("matchId") ?: ""
+                val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
+                com.example.moveup.presentation.lineup.LineUpScreen(
+                    matchId = matchId,
                     isGuest = isGuest,
                     onBackClick = {
                         navController.popBackStack()
                     },
-                    onJoinMatchClick = {
-                        navController.navigate(Screen.LineUp.createRoute(gameId, isGuest))
-                    },
                     onNavigateToLogin = {
                         navController.navigate(Screen.Login.route) {
-                            popUpTo(Screen.MatchDetails.route) { inclusive = true }
+                            popUpTo(Screen.LineUp.route) { inclusive = true }
                         }
                     },
                     onNavigateToSignUp = {
                         navController.navigate(Screen.SignUp.route) {
-                            popUpTo(Screen.MatchDetails.route) { inclusive = true }
+                            popUpTo(Screen.LineUp.route) { inclusive = true }
                         }
                     },
-                    onNavigateToPlayground = { playgroundId ->
-                        navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
+                    onNavigateToPlayerProfile = { userId, name, image ->
+                        navController.navigate(
+                            Screen.PlayerProfile.createRoute(
+                                name,
+                                image,
+                                userId
+                            )
+                        )
                     }
                 )
             }
-        }
-
-        composable(route = Screen.AddMatch.route) {
-            com.example.moveup.presentation.add_match.AddNewMatchScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                },
-
-                onMatchCreated = {
-                    navController.popBackStack()
-                },
-                onAddPlaygroundClick = {
-                    navController.navigate(Screen.AddPlayground.route)
-                }
-            )
-        }
-
-        composable(route = Screen.AddPlayground.route) {
-            com.example.moveup.presentation.add_playground.AddPlaygroundScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
-                onNavigateHome = {
-                    navController.navigate(Screen.PlayerHome.route) {
-                        popUpTo(Screen.PlayerHome.route) { inclusive = true }
-                    }
-                },
-                navController = navController,
-                onNavigateToMap = {
-                    navController.navigate(Screen.Map.route)
-                }
-            )
-        }
-
-        composable(route = Screen.AllMatches.route) {
-            com.example.moveup.presentation.matches.AllMatchesScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
-                onNavigateToMatchDetails = { gameId ->
-                    navController.navigate(Screen.MatchDetails.createRoute(gameId, isGuest = false))
-                }
-            )
-        }
-
-        composable(route = Screen.AllPlaygrounds.route) {
-            com.example.moveup.presentation.playgrounds.AllPlaygroundsScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
-                onNavigateToPlaygroundDetails = {
-                     // Should be handled if needed, currently unused in refactored flow
-                }
-            )
-        }
-
-        composable(route = Screen.PlayerProfile.route) { backStackEntry ->
-            val name = backStackEntry.arguments?.getString("name") ?: "Player"
-            val image = backStackEntry.arguments?.getString("image")
-
-            CompositionLocalProvider(
-                LocalNavAnimatedVisibilityScope provides this,
-                LocalSharedTransitionScope provides this@SharedTransitionLayout
-            ) {
-                com.example.moveup.presentation.profile.PlayerProfileScreen(
-                    name = name,
-                    profileImage = image,
-                    onBackClick = {
-                        navController.popBackStack()
-                    }
-                )
-            }
-        }
-
-        composable(route = Screen.LineUp.route) { backStackEntry ->
-            val matchId = backStackEntry.arguments?.getString("matchId") ?: ""
-            val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
-            com.example.moveup.presentation.lineup.LineUpScreen(
-                matchId = matchId,
-                isGuest = isGuest,
-                onBackClick = {
-                    navController.popBackStack()
-                },
-                onNavigateToLogin = {
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.LineUp.route) { inclusive = true }
-                    }
-                },
-                onNavigateToSignUp = {
-                    navController.navigate(Screen.SignUp.route) {
-                        popUpTo(Screen.LineUp.route) { inclusive = true }
-                    }
-                },
-                onNavigateToPlayerProfile = { userId, name, image ->
-                    navController.navigate(Screen.PlayerProfile.createRoute(name, image, userId))
-                }
-            )
-        }
 
 
 
-        composable(route = Screen.Search.route) { backStackEntry ->
-            val initialTab = backStackEntry.arguments?.getString("initialTab") ?: "matches"
-            com.example.moveup.presentation.search.SportsAppSearchScreen(
-                initialTab = initialTab,
-                onHomeClick = {
-                    navController.navigate(Screen.PlayerHome.route) {
-                        popUpTo(Screen.PlayerHome.route) { inclusive = true }
-                    }
-                },
-                onSportsClick = {
-                    navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
-                },
-                onWalletClick = {
-                    navController.navigate(Screen.Wallet.route)
-                },
-                onProfileClick = {
-                    navController.navigate(Screen.Settings.route)
-                },
-                onPlaygroundClick = { playgroundId ->
-                    navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
-                },
-                onMatchClick = { gameId ->
-                    navController.navigate(Screen.MatchDetails.createRoute(gameId, isGuest = false))
-                }
-            )
-        }
-
-        composable(route = Screen.Settings.route) { backStackEntry ->
-            val name = backStackEntry.arguments?.getString("name") ?: "Player"
-            val image = backStackEntry.arguments?.getString("image")
-
-            CompositionLocalProvider(
-                LocalNavAnimatedVisibilityScope provides this,
-                LocalSharedTransitionScope provides this@SharedTransitionLayout
-            ) {
-                com.example.moveup.presentation.settings.SettingsScreen(
-                    name = name,
-                    profileImage = image,
-                    onBackClick = {
-                        navController.popBackStack()
+            composable(route = Screen.Search.route) { backStackEntry ->
+                val initialTab = backStackEntry.arguments?.getString("initialTab") ?: "matches"
+                com.example.moveup.presentation.search.SportsAppSearchScreen(
+                    initialTab = initialTab,
+                    onHomeClick = {
+                        navController.navigate(Screen.PlayerHome.route) {
+                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                        }
                     },
-                    onNavigateToProfile = {
-                        navController.navigate(Screen.PlayerProfile.createRoute(name, image))
+                    onSportsClick = {
+                        navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
+                    },
+                    onWalletClick = {
+                        navController.navigate(Screen.Wallet.route)
+                    },
+                    onProfileClick = {
+                        navController.navigate(Screen.Settings.route)
+                    },
+                    onPlaygroundClick = { playgroundId ->
+                        navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
+                    },
+                    onMatchClick = { gameId ->
+                        navController.navigate(
+                            Screen.MatchDetails.createRoute(
+                                gameId,
+                                isGuest = false
+                            )
+                        )
+                    }
+                )
+            }
+
+            composable(route = Screen.Settings.route) {
+                CompositionLocalProvider(
+                    LocalNavAnimatedVisibilityScope provides this,
+                    LocalSharedTransitionScope provides this@SharedTransitionLayout
+                ) {
+                    com.example.moveup.presentation.settings.SettingsScreen(
+                        onBackClick = {
+                            navController.popBackStack()
+                        },
+                        onNavigateToProfile = { name, image ->
+                            navController.navigate(Screen.PlayerProfile.createRoute(name, image))
+                        },
+                        onHomeClick = {
+                            navController.navigate(Screen.PlayerHome.route) {
+                                popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                            }
+                        },
+                        onSearchClick = {
+                            navController.navigate(Screen.Search.route)
+                        },
+                        onSportsClick = {
+                            navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
+                        },
+                        onWalletClick = {
+                            navController.navigate(Screen.Wallet.route)
+                        },
+                        onNavigateToLogin = {
+                            navController.navigate(Screen.Login.route) {
+                                popUpTo(Screen.Splash.route) { inclusive = true }
+                            }
+                        },
+                        onNavigateToContactUs = {
+                            navController.navigate(Screen.ContactUs.route)
+                        },
+                        onNavigateToProfileEdit = { name, image ->
+                            navController.navigate(
+                                Screen.PlayerProfileEdit.createRoute(
+                                    name,
+                                    image
+                                )
+                            )
+                        },
+                        onNavigateToLanguages = {
+                            navController.navigate(Screen.Languages.route)
+                        },
+                        onNavigateToPrivacyPolicy = {
+                            navController.navigate(Screen.PrivacyPolicy.route)
+                        },
+                        onNavigateToOtp = { email ->
+                            navController.navigate(
+                                Screen.OtpVerification.createRoute(
+                                    email,
+                                    fromForgetPassword = true
+                                )
+                            )
+                        }
+                    )
+                }
+            }
+
+            composable(route = Screen.Languages.route) {
+                com.example.moveup.presentation.settings.LanguagesScreen(
+                    onBackClick = {
+                        navController.popBackStack()
                     },
                     onHomeClick = {
                         navController.navigate(Screen.PlayerHome.route) {
@@ -497,107 +591,126 @@ fun NavGraph(
                     onWalletClick = {
                         navController.navigate(Screen.Wallet.route)
                     },
-                    onNavigateToLogin = {
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(Screen.Splash.route) { inclusive = true }
-                        }
-                    },
-                    onNavigateToContactUs = {
-                        navController.navigate(Screen.ContactUs.route)
+                    onProfileClick = {
+                        // Navigate back to Settings
+                        navController.popBackStack()
                     }
                 )
             }
-        }
 
-        composable(route = Screen.ContactUs.route) {
-            com.example.moveup.presentation.settings.ContactUsScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                }
-            )
-        }
-
-        // Forget Password Flow
-        composable(route = Screen.ForgetPassword.route) {
-            ForgetPasswordScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                },
-                onResetPasswordClick = { email ->
-                    navController.navigate(Screen.OtpVerification.createRoute(email, fromForgetPassword = true))
-                }
-            )
-        }
-
-        composable(route = Screen.VerifyResetCode.route) { backStackEntry ->
-            val email = backStackEntry.arguments?.getString("email") ?: ""
-            VerifyCodeScreen(
-                email = email,
-                onBackClick = {
-                    navController.popBackStack()
-                },
-                onVerifyClick = { otp ->
-                    // Navigate to New Password screen with email and OTP
-                    navController.navigate(Screen.NewPassword.createRoute(email, otp))
-                },
-                onResendClick = {
-                    // Handle resend logic here
-                }
-            )
-        }
-
-        composable(route = Screen.NewPassword.route) {
-            NewPasswordScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                },
-                onUpdatePasswordClick = {
-                    // Handled internally by ViewModel
-                    // But if we want to navigate to success, we can observe state in screen composable
-                },
-                onNavigateToSuccess = {
-                     navController.navigate(Screen.PasswordResetSuccess.route) {
-                        popUpTo(Screen.ForgetPassword.route) { inclusive = true }
+            composable(route = Screen.ContactUs.route) {
+                com.example.moveup.presentation.settings.ContactUsScreen(
+                    onBackClick = {
+                        navController.popBackStack()
                     }
-                }
-            )
-        }
+                )
+            }
+            composable(route = Screen.PlayerProfileEdit.route) { backStackEntry ->
 
-        composable(route = Screen.PasswordResetSuccess.route) {
-            PasswordResetSuccessScreen(
-                onBackClick = {
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.PasswordResetSuccess.route) { inclusive = true }
+                com.example.moveup.presentation.profile.PlayerProfileEditScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
                     }
-                },
-                onContinueClick = {
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.PasswordResetSuccess.route) { inclusive = true }
+                )
+            }
+
+            composable(route = Screen.PrivacyPolicy.route) {
+                com.example.moveup.presentation.settings.PrivacyPolicyScreen(
+                    onBackClick = {
+                        navController.popBackStack()
                     }
-                }
-            )
-        }
+                )
+            }
 
-        composable(route = Screen.Map.route) {
-            com.example.moveup.presentation.map.MapScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                },
-                onLocationSelected = { location ->
-                    navController.previousBackStackEntry?.savedStateHandle?.set("location_result", location)
-                    navController.popBackStack()
-                }
-            )
-        }
+            // Forget Password Flow
+            composable(route = Screen.ForgetPassword.route) {
+                ForgetPasswordScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onResetPasswordClick = { email ->
+                        navController.navigate(
+                            Screen.OtpVerification.createRoute(
+                                email,
+                                fromForgetPassword = true
+                            )
+                        )
+                    }
+                )
+            }
 
-        composable(route = Screen.PlaygroundDetails.route) { backStackEntry ->
-            val playgroundId = backStackEntry.arguments?.getString("playgroundId") ?: ""
-            com.example.moveup.presentation.playground_details.PlaygroundDetailsScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
-                }
-            )
-        }
+            composable(route = Screen.VerifyResetCode.route) { backStackEntry ->
+                val email = backStackEntry.arguments?.getString("email") ?: ""
+                VerifyCodeScreen(
+                    email = email,
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onVerifyClick = { otp ->
+                        // Navigate to New Password screen with email and OTP
+                        navController.navigate(Screen.NewPassword.createRoute(email, otp))
+                    },
+                    onResendClick = {
+                        // Handle resend logic here
+                    }
+                )
+            }
+
+            composable(route = Screen.NewPassword.route) {
+                NewPasswordScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onUpdatePasswordClick = {
+                        // Handled internally by ViewModel
+                        // But if we want to navigate to success, we can observe state in screen composable
+                    },
+                    onNavigateToSuccess = {
+                        navController.navigate(Screen.PasswordResetSuccess.route) {
+                            popUpTo(Screen.ForgetPassword.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable(route = Screen.PasswordResetSuccess.route) {
+                PasswordResetSuccessScreen(
+                    onBackClick = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.PasswordResetSuccess.route) { inclusive = true }
+                        }
+                    },
+                    onContinueClick = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.PasswordResetSuccess.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable(route = Screen.Map.route) {
+                com.example.moveup.presentation.map.MapScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onLocationSelected = { location ->
+                        navController.previousBackStackEntry?.savedStateHandle?.set(
+                            "location_result",
+                            location
+                        )
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(route = Screen.PlaygroundDetails.route) { backStackEntry ->
+                val playgroundId = backStackEntry.arguments?.getString("playgroundId") ?: ""
+                com.example.moveup.presentation.playground_details.PlaygroundDetailsScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
     }
 }

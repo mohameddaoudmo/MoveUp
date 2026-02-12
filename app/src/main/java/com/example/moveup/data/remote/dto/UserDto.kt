@@ -67,7 +67,7 @@ data class RoleDto(
 fun UserDto.toDomain(): User {
     return User(
         id = id,
-        name = firstName ?: name ?: "", 
+        name = firstName  + " " + lastName ?: name ?: "",
         email = email,
         role = role?.name ?: "player",
         image = image,

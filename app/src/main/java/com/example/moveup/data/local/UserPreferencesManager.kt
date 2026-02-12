@@ -66,6 +66,7 @@ class UserPreferencesManager(private val context: Context) {
     // Global Settings
     private object SettingsKeys {
         val CURRENCY = stringPreferencesKey("currency")
+        val LANGUAGE = stringPreferencesKey("language") // Language code: "en", "ar"
     }
 
     // --- SAVE METHODS ---
@@ -177,10 +178,18 @@ class UserPreferencesManager(private val context: Context) {
     
     val authToken: Flow<String?> = context.dataStore.data.map { it[AuthKeys.TOKEN] }
     val currency: Flow<String?> = context.dataStore.data.map { it[SettingsKeys.CURRENCY] }
+    val language: Flow<String> = context.dataStore.data.map { it[SettingsKeys.LANGUAGE] ?: "en" } // Default to English
 
     suspend fun saveCurrency(currency: String) {
         context.dataStore.edit { preferences ->
             preferences[SettingsKeys.CURRENCY] = currency
+        }
+    }
+
+    // Save Language
+    suspend fun saveLanguage(languageCode: String) {
+        context.dataStore.edit { preferences ->
+            preferences[SettingsKeys.LANGUAGE] = languageCode
         }
     }
     

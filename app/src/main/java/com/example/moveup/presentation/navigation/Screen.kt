@@ -36,8 +36,9 @@ sealed class Screen(val route: String) {
     data object LineUp : Screen("line_up_screen/{matchId}?isGuest={isGuest}") {
         fun createRoute(matchId: String, isGuest: Boolean = false) = "line_up_screen/$matchId?isGuest=$isGuest"
     }
-    data object Settings : Screen("settings_screen?name={name}&image={image}") {
-        fun createRoute(name: String, image: String?) = "settings_screen?name=${android.net.Uri.encode(name)}&image=${android.net.Uri.encode(image ?: "")}"
+    data object Settings : Screen("settings_screen")
+    data object PlayerProfileEdit : Screen("player_profile_edit_screen?name={name}&image={image}") {
+        fun createRoute(name: String, image: String?) = "player_profile_edit_screen?name=${android.net.Uri.encode(name)}&image=${android.net.Uri.encode(image ?: "")}"
     }
     
     // Forget Password Flow
@@ -61,4 +62,6 @@ sealed class Screen(val route: String) {
     data object Wallet : Screen("wallet_screen")
     data object AddPlayground : Screen("add_playground_screen")
     data object ContactUs : Screen("contact_us_screen")
+    data object Languages : Screen("languages_screen")
+    data object PrivacyPolicy : Screen("privacy_policy_screen")
 }

@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyColumn
@@ -163,6 +164,72 @@ fun PlayerHomeScreen(
         )
     }
 
+    // Show full-screen shimmer on initial load (when both are loading)
+    val isInitialLoading = nearbyMatchesState is UiState.Loading && nearbyPlaygroundsState is UiState.Loading
+    
+    if (isInitialLoading) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BackgroundWhite)
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // Header shimmer
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth().systemBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        com.example.moveup.presentation.common.ShimmerBox(
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(CircleShape)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            com.example.moveup.presentation.common.ShimmerBox(
+                                modifier = Modifier
+                                    .width(120.dp)
+                                    .height(20.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            com.example.moveup.presentation.common.ShimmerBox(
+                                modifier = Modifier
+                                    .width(180.dp)
+                                    .height(16.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                            )
+                        }
+                    }
+                }
+                
+                // Games shimmer
+                item {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        repeat(2) {
+                            com.example.moveup.presentation.common.GameCardShimmer()
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+                    }
+                }
+                
+                // Playgrounds shimmer
+                item {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    com.example.moveup.presentation.common.PlaygroundCarouselShimmer()
+                }
+            }
+        }
+        return
+    }
+
+
     Scaffold(
         containerColor = BackgroundWhite,
         bottomBar = { 
@@ -179,9 +246,9 @@ fun PlayerHomeScreen(
                 onSearchClick = onNavigateToSearch,
                 onWalletClick = onNavigateToWallet,
                 isSearchEnabled = true,
-                isSportsEnabled = false,
-                isWalletEnabled = false,
-                isProfileEnabled = false
+                isSportsEnabled = true,
+                isWalletEnabled = true,
+                isProfileEnabled = true
             ) 
         }
         ) { paddingValues ->

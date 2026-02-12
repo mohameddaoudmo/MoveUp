@@ -160,7 +160,7 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun getProfile(token: String): Flow<Resource<com.example.moveup.data.remote.dto.ProfileResponseDto>> = flow {
         emit(Resource.Loading())
         try {
-            val response = api.getProfile(token)
+            val response = api.getProfile("Bearer $token")
             emit(Resource.Success(response))
         } catch (e: HttpException) {
             val errorBody = e.response()?.errorBody()?.string()
@@ -184,7 +184,7 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun getAverageRating(token: String): Flow<Resource<com.example.moveup.data.remote.dto.AverageRatingResponseDto>> = flow {
         emit(Resource.Loading())
         try {
-            val response = api.getAverageRating(token)
+            val response = api.getAverageRating("Bearer $token")
             emit(Resource.Success(response))
         } catch (e: HttpException) {
             val errorBody = e.response()?.errorBody()?.string()
@@ -521,6 +521,30 @@ class UserRepositoryImpl @Inject constructor(
             }
             emit(Resource.Error(
                 message = errorData?.message ?: "Failed to load rating",
+                data = errorData
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+    
+    override suspend fun updateProfile(token: String, fields: Map<String, okhttp3.RequestBody>, image: okhttp3.MultipartBody.Part?): Flow<Resource<com.example.moveup.data.remote.dto.ProfileResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.updateProfile("Bearer $token", fields, image)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.ProfileResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Failed to update profile",
                 data = errorData
             ))
         } catch (e: IOException) {

@@ -1,7 +1,7 @@
 package com.example.moveup.presentation.settings
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,10 +10,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ListAlt
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,43 +25,74 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.moveup.R
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
-
-import coil.compose.rememberAsyncImagePainter
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.moveup.presentation.common.LocalNavAnimatedVisibilityScope
-import com.example.moveup.presentation.common.LocalSharedTransitionScope
+import coil.compose.rememberAsyncImagePainter
+import com.example.moveup.R
 
-// --- Custom Colors based on the image ---
-val BgGray = Color(0xFFF6F6F6)
-val TextBlack = Color(0xFF1D1D1D)
-val TextGray = Color(0xFF8E8E93)
-val DangerRed = Color(0xFFFF3B30)
-val IconBlue = Color(0xFF007AFF)
-
-
-@OptIn(ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    name: String = "Mohammad Alaa",
-    profileImage: String? = null,
     onBackClick: () -> Unit = {},
-    onNavigateToProfile: () -> Unit = {},
+    onNavigateToProfile: (String, String?) -> Unit = { _, _ -> },
     onHomeClick: () -> Unit = {},
     onSearchClick: () -> Unit = {},
     onSportsClick: () -> Unit = {},
     onWalletClick: () -> Unit = {},
     onNavigateToLogin: () -> Unit = {},
     onNavigateToContactUs: () -> Unit = {},
+    onNavigateToProfileEdit: (String, String?) -> Unit = { _, _ -> },
+    onNavigateToLanguages: () -> Unit = {},
+    onNavigateToPrivacyPolicy: () -> Unit = {},
+    onNavigateToOtp: (String) -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
+    // Dialog states
+    var showLogoutDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    val navigateToOtp by viewModel.navigateToOtp.collectAsState(initial = null)
+    val isLoading by viewModel.isLoading.collectAsState(initial = false)
+    val isProfileLoading by viewModel.isProfileLoading.collectAsState()
+    val error by viewModel.error.collectAsState(initial = null)
+    
+    // Profile Data
+    val userName by viewModel.userName.collectAsState(initial = "")
+    val userImage by viewModel.userImage.collectAsState(initial = null)
+    val userBio by viewModel.userBio.collectAsState(initial = null)
+    
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(navigateToOtp) {
+        navigateToOtp?.let { email ->
+             onNavigateToOtp(email)
+             viewModel.onOtpNavigationHandled()
+        }
+    }
+    
+    LaunchedEffect(error) {
+        error?.let { msg ->
+            snackbarHostState.showSnackbar(message = msg)
+        }
+    }
+
     Scaffold(
-        topBar = { SettingsTopBar(onBackClick = onBackClick) },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Settings", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(Icons.Default.ArrowBackIosNew, contentDescription = "Back")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color(0xFFF8F9FA)
+                )
+            )
+        },
         bottomBar = {
             com.example.moveup.presentation.common.HomeBottomNavigation(
                 currentRoute = "profile",
@@ -72,301 +103,233 @@ fun SettingsScreen(
                 onProfileClick = {} // Already on settings
             )
         },
-        containerColor = BgGray
+        containerColor = Color(0xFFF8F9FA) // Light grey background
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-        ) {
-            // Profile Section
-            ProfileSection(
-                name = name,
-                profileImage = profileImage,
-                onNavigateToProfile = onNavigateToProfile
-            )
-            
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Account Section
-            SectionTitle(title = "Account")
-            SettingsGroup {
-                SettingsItem(
-                    icon = Icons.Outlined.Lock,
-                    title = "Password & Security",
-                    onClick = {}
-                )
-                HorizontalDivider(color = BgGray)
-                SettingsItem(
-                    icon = Icons.Outlined.Notifications,
-                    title = "Notifications",
-                    isSwitch = true,
-                    onClick = {}
-                )
+        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+             if (isProfileLoading) {
+                 SettingsShimmer()
+             } else {
+                 Column(
+                     modifier = Modifier
+                         .fillMaxSize()
+                         .verticalScroll(rememberScrollState())
+                 ) {
+            // --- PROFILE HEADER ---
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onNavigateToProfileEdit(userName ?: "", userImage) }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.size(60.dp)) {
+                    if (userImage != null) {
+                        Image(
+                            painter = rememberAsyncImagePainter(model = userImage),
+                            contentDescription = "Profile",
+                            modifier = Modifier.clip(CircleShape).fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(id = R.drawable.profileofplayer), // Fallback
+                            contentDescription = "Profile",
+                            modifier = Modifier.clip(CircleShape).fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(userName ?: "User Name", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(
+                        userBio ?: "Available",
+                        color = Color.Gray,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = Color.LightGray)
             }
 
-            // Application Preferences
-            SectionTitle(title = "Application Preferences")
-            SettingsGroup {
-                SettingsItem(
-                    icon = Icons.Default.Translate,
-                    title = "Language",
-                    onClick = {}
-                )
+            // --- ACCOUNT SECTION ---
+            SectionHeader("Account")
+            Card(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column {
+                    SettingsRow(Icons.Outlined.Lock, "Password & Security", onClick = { viewModel.resetPassword() })
+                    Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
+                    
+                    var notificationsEnabled by remember { mutableStateOf(false) }
+                    SettingsRow(
+                        icon = Icons.Outlined.Notifications, 
+                        title = "Notifications", 
+                        showChevron = false,
+                        onClick = { notificationsEnabled = !notificationsEnabled }
+                    ) {
+                        Switch(
+                            checked = notificationsEnabled, 
+                            onCheckedChange = { notificationsEnabled = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = Color(0xFF007AFF)
+                            )
+                        )
+                    }
+                }
             }
 
-            // Support Section
-            SectionTitle(title = "Support")
-            SettingsGroup {
-                SettingsItem(
-                    icon = Icons.Outlined.People,
-                    title = "Player Info",
-                    onClick = onNavigateToProfile
-                )
-                HorizontalDivider(color = BgGray)
-                SettingsItem(
-                    icon = Icons.Outlined.SupportAgent, 
-                    title = "Contact Us & Social Media",
-                    onClick = onNavigateToContactUs
-                )
-                HorizontalDivider(color = BgGray)
-                SettingsItem(icon = Icons.Outlined.HelpOutline, title = "Help Center")
-                HorizontalDivider(color = BgGray)
-                SettingsItem(icon = Icons.Outlined.Description, title = "Terms of Service")
-                HorizontalDivider(color = BgGray)
-                SettingsItem(icon = Icons.Outlined.Security, title = "Privacy Policy")
-                HorizontalDivider(color = BgGray)
-                SettingsItem(icon = Icons.Outlined.Info, title = "About")
-                HorizontalDivider(color = BgGray)
-                SettingsItem(
-                    icon = Icons.Outlined.Delete,
-                    title = "Delete Account",
-                    titleColor = DangerRed,
-                    iconColor = DangerRed,
-                    showArrow = true
-                )
+            // --- APP PREFERENCES ---
+            Spacer(modifier = Modifier.height(16.dp))
+            SectionHeader("Application Preferences")
+            Card(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                SettingsRow(Icons.Outlined.Translate, "Language", onClick = onNavigateToLanguages)
             }
 
+            // --- SUPPORT SECTION ---
+            Spacer(modifier = Modifier.height(16.dp))
+            SectionHeader("Support")
+            Card(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column {
+                    SettingsRow(Icons.Outlined.PersonSearch, "Contact Us & Social Media", onClick = onNavigateToContactUs)
+                    Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
+                    SettingsRow(Icons.Outlined.Description, "Terms of Service", onClick = {})
+                    Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
+                    SettingsRow(Icons.Outlined.Shield, "Privacy Policy", onClick = onNavigateToPrivacyPolicy)
+                    Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
+                    SettingsRow(Icons.Outlined.Info, "About", onClick = {})
+                    Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
+                    SettingsRow(Icons.Outlined.Delete, "Delete Account", textColor = Color.Red, iconColor = Color.Red, onClick = { showDeleteDialog = true })
+                }
+            }
+
+            // --- ACTION BUTTONS ---
             Spacer(modifier = Modifier.height(24.dp))
-
-            // Version Info
-            Text(
-                text = "Version 2.1.0",
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextGray,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
+            Button(
+                onClick = { onNavigateToProfile(userName ?: "", userImage) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
+            ) {
+                Icon(Icons.Default.ListAlt, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("View Full Stats", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
-
-            // Logout Button
             OutlinedButton(
                 onClick = { 
+                    showLogoutDialog = true
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Color.Red),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red)
+            ) {
+                Icon(Icons.Default.Logout, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Logout", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(modifier = Modifier.height(32.dp))
+        }
+      }
+      
+      if (isLoading) {
+          CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+      }
+    }
+        
+        // Logout Dialog
+        if (showLogoutDialog) {
+            ConfirmationDialog(
+                onDismissRequest = { showLogoutDialog = false },
+                imageRes = R.drawable.facelogout, // Replace with sad character image when available
+                title = "Before you go",
+                description = "There are still wonderful matches waiting for you. Are you sure you want to log out?",
+                primaryButtonText = "Log Out",
+                onPrimaryClick = { 
                     viewModel.logout {
                         onNavigateToLogin()
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                border = BorderStroke(1.dp, DangerRed),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Logout,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "Logout", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
-
-            Spacer(modifier = Modifier.height(30.dp))
-        }
-    }
-}
-
-// --- Components ---
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SettingsTopBar(onBackClick: () -> Unit) {
-    TopAppBar(
-        title = {
-            Text(
-                "Settings",
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp
+                secondaryButtonText = "Stay",
+                onSecondaryClick = { showLogoutDialog = false }
             )
-        },
-        navigationIcon = {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back"
-                )
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = BgGray
-        )
-    )
-}
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun ProfileSection(
-    name: String,
-    profileImage: String?,
-    onNavigateToProfile: () -> Unit = {}
-) {
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
-    
-    Surface(
-        color = Color.White,
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onNavigateToProfile() }
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Profile Image with Shared Element Transition
-            if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-                with(sharedTransitionScope) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color.Transparent,
-                        modifier = Modifier                           .sharedElement(
-                            rememberSharedContentState(key = "profile_image"),
-                            animatedVisibilityScope = animatedVisibilityScope
-                        )                        .size(50.dp)
-
-                            .clip(CircleShape)
-
-                    ) {
-                    Image(
-                        painter = rememberAsyncImagePainter(model = profileImage ?: R.drawable.profileofplayer),
-                        contentDescription = "Profile",
-                        contentScale = ContentScale.Crop,
-                    )
-                }}
-            } else {
-                Image(
-                    painter = rememberAsyncImagePainter(model = profileImage ?: R.drawable.profileofplayer),
-                    contentDescription = "Profile",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(60.dp)
-                        .clip(CircleShape)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = name,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = TextBlack
-                )
-                Text(
-                    text = "Passionate midfielder with 5+ Ex..",
-                    fontSize = 14.sp,
-                    color = TextGray,
-                    maxLines = 1
-                )
-            }
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Edit Profile",
-                tint = TextGray
+        }
+        
+        // Delete Account Dialog
+        if (showDeleteDialog) {
+            ConfirmationDialog(
+                onDismissRequest = { showDeleteDialog = false },
+                imageRes = R.drawable.facelogout, // Replace with sad character image when available
+                title = "Delete Account",
+                description = "This will permanently delete your account and you may miss future matches. Are you sure?",
+                primaryButtonText = "Delete Account",
+                onPrimaryClick = { 
+                    // TODO: Handle delete account logic
+                    showDeleteDialog = false
+                },
+                secondaryButtonText = "Cancel",
+                onSecondaryClick = { showDeleteDialog = false }
             )
         }
     }
 }
 
 @Composable
-fun SectionTitle(title: String) {
-    Text(
-        text = title,
-        color = TextGray,
-        fontSize = 14.sp,
-        modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
-    )
-}
-
-@Composable
-fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color.White),
-        content = content
-    )
-}
-
-@Composable
-fun SettingsItem(
+fun SettingsRow(
     icon: ImageVector,
     title: String,
-    titleColor: Color = TextBlack,
-    iconColor: Color = IconBlue,
-    isSwitch: Boolean = false,
-    showArrow: Boolean = true,
-    onClick: () -> Unit = {}
+    iconColor: Color = Color(0xFF007AFF),
+    textColor: Color = Color.Black,
+    showChevron: Boolean = true,
+    onClick: () -> Unit,
+    content: @Composable (() -> Unit)? = null
 ) {
-    var switchState by remember { mutableStateOf(false) }
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                if (isSwitch) switchState = !switchState
-                onClick()
-            }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .clickable { onClick() }
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = iconColor,
-            modifier = Modifier.size(22.dp)
-        )
+        Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
         Spacer(modifier = Modifier.width(16.dp))
         Text(
             text = title,
-            color = titleColor,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.bodyLarge,
+            color = textColor,
             modifier = Modifier.weight(1f)
         )
-
-        if (isSwitch) {
-            Switch(
-                checked = switchState,
-                onCheckedChange = { switchState = it },
-                modifier = Modifier.height(20.dp)
-            )
-        } else if (showArrow) {
+        if (content != null) {
+            content()
+        } else if (showChevron) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                Icons.Default.KeyboardArrowRight,
                 contentDescription = null,
                 tint = Color.LightGray
             )
         }
     }
+}
+
+@Composable
+fun SectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = Color.Gray,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    )
 }

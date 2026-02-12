@@ -155,8 +155,6 @@ interface ApiService {
         @Query("About") about: String
     ): MatchDetailsResponseDto
 
-    @retrofit2.http.GET("settings")
-    suspend fun getSettings(): com.example.moveup.data.remote.dto.SettingsResponseDto
 
     @retrofit2.http.GET("auth/upcomming-matches/{userId}")
     suspend fun getUpcomingMatches(
@@ -245,6 +243,33 @@ interface ApiService {
     suspend fun sendContactUs(
         @retrofit2.http.Body request: com.example.moveup.data.remote.dto.ContactUsRequestDto
     ): com.example.moveup.data.remote.dto.ContactUsResponseDto
+
+    @retrofit2.http.GET("auth/notifications")
+    suspend fun getNotifications(
+        @retrofit2.http.Header("Authorization") token: String,
+        @retrofit2.http.Query("page") page: Int = 1,
+        @retrofit2.http.Query("limit") limit: Int = 10
+    ): com.example.moveup.data.remote.dto.PaginatedNotificationResponseDto
+    
+    // Stripe Payment endpoint
+    @retrofit2.http.POST("payment-sheet")
+    suspend fun createPaymentSheet(
+        @retrofit2.http.Header("Authorization") token: String,
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.PaymentRequestDto
+    ): com.example.moveup.data.remote.dto.PaymentSheetResponseDto
+    
+    // Settings endpoint
+    @retrofit2.http.GET("settings")
+    suspend fun getSettings(): com.example.moveup.data.remote.dto.SettingsResponseDto
+
+    // Update Profile endpoint
+    @retrofit2.http.Multipart
+    @retrofit2.http.POST("auth/update-profile")
+    suspend fun updateProfile(
+        @retrofit2.http.Header("Authorization") token: String,
+        @retrofit2.http.PartMap fields: Map<String, @JvmSuppressWildcards okhttp3.RequestBody>,
+        @retrofit2.http.Part image: okhttp3.MultipartBody.Part?
+    ): com.example.moveup.data.remote.dto.ProfileResponseDto
 
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"

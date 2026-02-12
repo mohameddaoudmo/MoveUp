@@ -3,7 +3,7 @@ package com.example.moveup.presentation.profile
 import com.example.moveup.domain.model.User
 
 data class ProfileUiState(
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
     val user: User? = null,
     val error: String? = null,
     val averageRating: String? = null,

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+import com.example.moveup.presentation.home.TextBlack
 
 // --- Colors from your design ---
 private val BluePrimary = Color(0xFF007AFF)
@@ -220,6 +221,17 @@ fun SocialMediaTabContent(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     
+    // Convert API list to a map for easy lookup
+    val socialLinksMap = socialLinks.associate { it.key.lowercase() to it.value }
+    
+    // Define fixed list of social media platforms in the desired order
+    val fixedSocialMedia = listOf(
+        Triple("facebook", com.example.moveup.R.drawable.facebook, "Move-Up"),
+        Triple("whatsapp", com.example.moveup.R.drawable.whatsapp, "+43 664 1275566"),
+        Triple("youtube", com.example.moveup.R.drawable.youtube, "Move-Up"),
+        Triple("tiktok", com.example.moveup.R.drawable.tiktok, "@Move-Up")
+    )
+    
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -237,34 +249,49 @@ fun SocialMediaTabContent(
             modifier = Modifier.padding(bottom = 12.dp)
         )
 
-        socialLinks.forEach { link ->
-             // Determine icon and color based on key
-             val (icon, color) = when (link.key.lowercase()) {
-                 "facebook" -> Icons.Default.Share to Color(0xFF1877F2)
-                 "whatsapp" -> Icons.Default.Phone to Color(0xFF25D366)
-                 "youtube" -> Icons.Default.PlayArrow to Color(0xFFFF0000)
-                 "tiktok" -> Icons.Default.Share to Color.Black
-                 "twitter" -> Icons.Default.Share to Color(0xFF1DA1F2)
-                 else -> Icons.Default.Share to Color.Gray
-             }
-             
-             if (link.value != "null" && link.value.isNotBlank()) {
-                 SocialItem(
-                     icon = icon,
-                     iconTint = color,
-                     title = link.key.replaceFirstChar { it.uppercase() },
-                     subtitle = link.value,
-                     onClick = {
-                         // Open link
-                         val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link.value))
-                         try {
-                             context.startActivity(intent)
-                         } catch (e: Exception) {
-                             // Handle error
-                         }
-                     }
-                 )
-             }
+        // Display fixed list of social media with data from API
+        fixedSocialMedia.forEach { (key, iconRes, defaultSubtitle) ->
+            // Get the value from API, or use default if not available
+            val value = socialLinksMap[key] ?: defaultSubtitle
+            
+            SocialItemWithDrawable(
+                iconRes = iconRes,
+                title = key.replaceFirstChar { it.uppercase() },
+                subtitle = if (value != "null" && value.isNotBlank()) value else defaultSubtitle,
+                onClick = {
+                    // Create platform-specific intent to open native app or web fallback
+                    val uri = when (key.lowercase()) {
+                        "facebook" -> {
+                            // Try to open Facebook app, fallback to web
+                            val pageUrl = if (value.startsWith("http")) value else "https://facebook.com/$value"
+                            android.net.Uri.parse(pageUrl)
+                        }
+                        "whatsapp" -> {
+                            // Open WhatsApp with phone number
+                            val phone = value.replace("+", "").replace(" ", "").replace("-", "")
+                            android.net.Uri.parse("https://wa.me/$phone")
+                        }
+                        "youtube" -> {
+                            // Open YouTube
+                            val youtubeUrl = if (value.startsWith("http")) value else "https://youtube.com/@$value"
+                            android.net.Uri.parse(youtubeUrl)
+                        }
+                        "tiktok" -> {
+                            // Open TikTok
+                            val tiktokUrl = if (value.startsWith("http")) value else "https://tiktok.com/@${value.removePrefix("@")}"
+                            android.net.Uri.parse(tiktokUrl)
+                        }
+                        else -> android.net.Uri.parse(value)
+                    }
+                    
+                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
+                    try {
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        android.widget.Toast.makeText(context, "Unable to open $key", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -279,13 +306,58 @@ fun SocialMediaTabContent(
         )
 
         if (contactInfo.phone.isNotBlank() && contactInfo.phone != "null") {
-            SocialItem(icon = Icons.Default.Phone, iconTint = BluePrimary, title = "Mobile Number", subtitle = contactInfo.phone)
+            SocialItem(
+                icon = Icons.Default.Phone, 
+                iconTint = BluePrimary, 
+                title = "Mobile Number", 
+                subtitle = contactInfo.phone,
+                onClick = {
+                    val intent = android.content.Intent(android.content.Intent.ACTION_DIAL).apply {
+                        data = android.net.Uri.parse("tel:${contactInfo.phone}")
+                    }
+                    try {
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        android.widget.Toast.makeText(context, "Unable to open dialer", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
         }
         if (contactInfo.email.isNotBlank() && contactInfo.email != "null") {
-            SocialItem(icon = Icons.Default.Email, iconTint = BluePrimary, title = "E-mail", subtitle = contactInfo.email)
+            SocialItem(
+                icon = Icons.Default.Email, 
+                iconTint = BluePrimary, 
+                title = "E-mail", 
+                subtitle = contactInfo.email,
+                onClick = {
+                    val intent = android.content.Intent(android.content.Intent.ACTION_SENDTO).apply {
+                        data = android.net.Uri.parse("mailto:${contactInfo.email}")
+                    }
+                    try {
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        android.widget.Toast.makeText(context, "Unable to open email client", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
         }
         if (contactInfo.address.isNotBlank()) {
-            SocialItem(icon = Icons.Default.LocationOn, iconTint = BluePrimary, title = "Location", subtitle = contactInfo.address)
+            SocialItem(
+                icon = Icons.Default.LocationOn, 
+                iconTint = BluePrimary, 
+                title = "Location", 
+                subtitle = contactInfo.address,
+                onClick = {
+                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                         data = android.net.Uri.parse("geo:0,0?q=${android.net.Uri.encode(contactInfo.address)}")
+                    }
+                    try {
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        android.widget.Toast.makeText(context, "Unable to open maps", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
         }
         
         Spacer(modifier = Modifier.height(24.dp))
@@ -363,6 +435,58 @@ fun SocialItem(
                 imageVector = icon,
                 contentDescription = title,
                 tint = iconTint,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        // Text Info
+        Column {
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextBlack
+            )
+            Text(
+                text = subtitle,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
+                color = TextContactGray
+            )
+        }
+    }
+}
+
+@Composable
+fun SocialItemWithDrawable(
+    iconRes: Int,
+    title: String,
+    subtitle: String,
+    onClick: (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .background(color = ItemBackground, shape = RoundedCornerShape(12.dp))
+            .clickable(enabled = onClick != null) { onClick?.invoke() }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+
+        // Icon Container (White circle background)
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(Color.White, shape = RoundedCornerShape(50)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = title,
+                tint = Color.Unspecified,  // Use original colors from drawable
                 modifier = Modifier.size(24.dp)
             )
         }

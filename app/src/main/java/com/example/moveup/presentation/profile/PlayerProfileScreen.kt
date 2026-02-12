@@ -96,6 +96,7 @@ fun PlayerProfileScreen(
     name: String = "",
     profileImage: String? = null,
     onBackClick: () -> Unit = {},
+    onNavigateToMatchDetails: (String) -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     // Collect UI State
@@ -138,6 +139,13 @@ fun PlayerProfileScreen(
     // State for Activity Tab (Hoisted)
     var activitySelectedOption by remember { mutableStateOf("Upcoming") }
 
+    // Show only shimmer when loading - no other UI elements
+    if (uiState.isLoading) {
+        Box(modifier = Modifier.fillMaxSize().statusBarsPadding().systemBarsPadding()) {
+            ProfileShimmer()
+        }
+        return
+    }
 
     Scaffold(
         modifier = Modifier.statusBarsPadding(),
@@ -173,12 +181,6 @@ fun PlayerProfileScreen(
         containerColor = Color.White,
         contentColor = Color.Black
     ) { padding ->
-        if (uiState.isLoading) {
-             Box(modifier = Modifier.padding(padding)) {
-                 ProfileShimmer()
-             }
-             return@Scaffold
-        }
 
         Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
             // Background Decoration
@@ -270,7 +272,8 @@ fun PlayerProfileScreen(
                         onOptionSelected = { activitySelectedOption = it },
                         upcomingMatches = uiState.upcomingMatches,
                         playedMatches = uiState.playedMatches,
-                        currency = uiState.currency
+                        currency = uiState.currency,
+                        onMatchClick = onNavigateToMatchDetails
                     )
                     2 -> ReviewsSection(currentName, currentImage, formattedRating, user, uiState.reviews)
                 }
@@ -378,8 +381,9 @@ fun ProfileHeader(name: String, profileImage: String?, bio: String? = null) {
                 lineHeight = 20.sp,
                 modifier = Modifier.padding(horizontal = 32.dp)
             )
-            
-            Spacer(modifier = Modifier.height(16.dp))
+            if (bio!=null) {
+
+                Spacer(modifier = Modifier.height(16.dp))
             bio.let {
             // Gradient Line
             Box(
@@ -399,7 +403,7 @@ fun ProfileHeader(name: String, profileImage: String?, bio: String? = null) {
                         )
                     )
             )
-        } }
+        } }}
     }
 }
 @Composable
@@ -650,7 +654,8 @@ fun LazyListScope.ActivitySection(
     onOptionSelected: (String) -> Unit,
     upcomingMatches: List<com.example.moveup.domain.model.Match>,
     playedMatches: List<com.example.moveup.domain.model.Match>,
-    currency: String
+    currency: String,
+    onMatchClick: (String) -> Unit
 ) {
     item {
         // Custom Segmented Control
@@ -691,7 +696,11 @@ fun LazyListScope.ActivitySection(
     } else {
         items(count = matches.size) { index ->
             Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                MatchCard(match = matches[index], currency = currency)
+                MatchCard(
+                    match = matches[index], 
+                    currency = currency,
+                    onViewDetailsClick = { onMatchClick(matches[index].id.toString()) }
+                )
             }
         }
     }
@@ -717,7 +726,11 @@ fun TabButton(text: String, isSelected: Boolean, modifier: Modifier = Modifier, 
 }
 
 @Composable
-fun MatchCard(match: com.example.moveup.domain.model.Match, currency: String) {
+fun MatchCard(
+    match: com.example.moveup.domain.model.Match, 
+    currency: String,
+    onViewDetailsClick: () -> Unit = {}
+) {
     val SuccessGreen = Color(0xFF22C55E)
     val DangerRed = Color(0xFFEF4444)
     val WarningYellow = Color(0xFFFFC107)
@@ -799,7 +812,7 @@ fun MatchCard(match: com.example.moveup.domain.model.Match, currency: String) {
             }
             Spacer(modifier = Modifier.height(16.dp))
             OutlinedButton(
-                onClick = {},
+                onClick = onViewDetailsClick,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp)
             ) {
@@ -1041,7 +1054,7 @@ fun RealFifaCard(
     name: String = "MOHAMED ALAA",
     profileImage: String? = null,
     rating: String = "88",
-    position: String = "ST",
+    position: String = "", // This will be extracted from user location
     selfRanking: String = "7",
     matches: String = "100",
     location: String? = "Berlin, Germany",
@@ -1057,7 +1070,7 @@ fun RealFifaCard(
         Image(
             painter = painterResource(id = R.drawable.real_fifa_card),
             contentDescription = null,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(440.dp),
             contentScale = ContentScale.FillWidth
         )
 
@@ -1087,7 +1100,7 @@ fun RealFifaCard(
         ) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    text = rating,
+                    text = (rating.toFloatOrNull()?.toInt() ?: 0).toString(),
                     fontSize = 42.sp,
                     fontWeight = FontWeight.Black,
                     color = FifaCardText
@@ -1108,16 +1121,35 @@ fun RealFifaCard(
                 color = FifaCardText
             )
 
-            // Flag Image
-            Image(
-                painter = painterResource(id = R.drawable.moveup), // Using app logo/placeholder as flag for now
-                contentDescription = null,
-                modifier = Modifier
-                    .width(45.dp)
-                    .height(30.dp)
-                    .padding(top = 8.dp),
-                contentScale = ContentScale.FillBounds
-            )
+            // Flag Image - Dynamic based on Nationality
+            if (!nationality.isNullOrEmpty()) {
+                val context = LocalContext.current
+                coil.compose.SubcomposeAsyncImage(
+                    model = coil.request.ImageRequest.Builder(context)
+                        .data("https://flagcdn.com/${nationality.lowercase()}.svg")
+                        .decoderFactory(coil.decode.SvgDecoder.Factory())
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = "Country Flag",
+                    modifier = Modifier
+                        .width(55.dp)
+                        .height(50.dp)
+                        .padding(top = 8.dp)
+                        .clip(RoundedCornerShape(4.dp)),
+                    contentScale = ContentScale.Crop,
+                    loading = {
+                        com.example.moveup.presentation.common.ShimmerBox(
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    },
+                    error = {
+
+                    }
+                )
+            } else {
+
+            }
+
         }
 
         // 4. LOWER CARD CONTENT (Name and Stats)
@@ -1200,15 +1232,6 @@ fun RealFifaCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = city.uppercase(),
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = FifaCardText
-                )
-                VerticalDivider(modifier = Modifier.height(20.dp), color = FifaCardText.copy(alpha = 0.3f))
-                Text(
                     text = displayCountry.uppercase(),
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
@@ -1232,7 +1255,17 @@ fun FifaCardWithDownload(
     val graphicsLayer = rememberGraphicsLayer()
     val coroutineScope = rememberCoroutineScope()
     
-    val position = "ST" // Default or map from user.role/position if available
+    // Extract position from user location (e.g., "Striker - ST" -> "ST" or "Striker" -> "Striker")
+    val position = user?.location?.let { locationName ->
+        if (locationName.contains(" - ")) {
+            // Extract part after " - " (e.g., "Striker - ST" -> "ST")
+            locationName.substringAfter(" - ").trim()
+        } else {
+            // Take first word (e.g., "Striker" -> "Striker")
+            locationName.split(" ").firstOrNull() ?: "ST"
+        }
+    } ?: "ST"
+    
     val selfRanking = user?.selfRanking ?: "7"
     val matches = user?.gamesPlayed?.toString() ?: "100"
     val location = user?.location ?: "Berlin, Germany"
@@ -1241,9 +1274,53 @@ fun FifaCardWithDownload(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 16.dp),
+            .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Error and Download Icon Row (Above FIFA Card)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            // Left Side: Red Error Icon
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .border(
+                        width = 1.5.dp,
+                        color = Color(0xFFFF4D4D), // Red color
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PriorityHigh, // Exclamation mark
+                    contentDescription = "Error",
+                    tint = Color(0xFFFF4D4D),
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+
+            // Right Side: Download Icon
+            IconButton(
+                onClick = {
+                    coroutineScope.launch {
+                        val bitmap = graphicsLayer.toImageBitmap().asAndroidBitmap()
+                        saveBitmapToGallery(context, bitmap, "FIFA_Card_${System.currentTimeMillis()}.png")
+                    }
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.FileDownload, // Download icon
+                    contentDescription = "Download",
+                    tint = Color.Gray
+                )
+            }
+        }
+        
         // The FIFA Card with graphics layer for screenshot
         Box(
             modifier = Modifier.drawWithContent {
@@ -1255,7 +1332,7 @@ fun FifaCardWithDownload(
         ) {
             // Add horizontal padding inside the screenshot area
             Box(
-                modifier = Modifier.padding(horizontal = 40.dp, vertical = 40.dp),
+                modifier = Modifier.padding(horizontal = 40.dp, vertical = 0.dp),
                 contentAlignment = Alignment.Center
             ) {
                 RealFifaCard(
@@ -1269,37 +1346,6 @@ fun FifaCardWithDownload(
                     nationality = nationality
                 )
             }
-        }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        // Download Button
-        Button(
-            onClick = {
-                coroutineScope.launch {
-                    val bitmap = graphicsLayer.toImageBitmap().asAndroidBitmap()
-                    saveBitmapToGallery(context, bitmap, "FIFA_Card_${System.currentTimeMillis()}.png")
-                }
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
-            modifier = Modifier
-                .fillMaxWidth(0.7f)
-                .height(50.dp),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Download,
-                contentDescription = "Download Card",
-                tint = Color.White,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                "Download Card",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
         }
     }
 }
