@@ -77,6 +77,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import coil.compose.rememberAsyncImagePainter
 import coil.compose.AsyncImage
+import androidx.compose.ui.res.stringResource
 import com.example.moveup.presentation.common.LocalNavAnimatedVisibilityScope
 import com.example.moveup.presentation.common.LocalSharedTransitionScope
 
@@ -134,7 +135,11 @@ fun PlayerProfileScreen(
 
     // State for Main Tabs
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Profile", "Activity", "Reviews")
+    val tabs = listOf(
+        stringResource(R.string.profile_tab_profile),
+        stringResource(R.string.profile_tab_activity),
+        stringResource(R.string.profile_tab_reviews)
+    )
 
     // State for Activity Tab (Hoisted)
     var activitySelectedOption by remember { mutableStateOf("Upcoming") }
@@ -161,14 +166,14 @@ fun PlayerProfileScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.profile_back_desc),
                             tint = TextDark,
                             modifier = Modifier.size(24.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Player's Profile",
+                        text = stringResource(R.string.profile_title),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextDark
@@ -470,14 +475,14 @@ fun StatsCard(gamesPlayed: Int, reliability: Int) {
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            "Games Played",
+                            stringResource(R.string.profile_games_played),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextGray
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("$gamesPlayed", style = MaterialTheme.typography.headlineMedium, color = TextDark)
-                    Text("This Season", style = MaterialTheme.typography.labelSmall, color = TextGray)
+                    Text(stringResource(R.string.profile_this_season), style = MaterialTheme.typography.labelSmall, color = TextGray)
                 }
 
                 // Divider Line
@@ -503,7 +508,7 @@ fun StatsCard(gamesPlayed: Int, reliability: Int) {
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            "Reliability",
+                            stringResource(R.string.profile_reliability),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextGray
                         )
@@ -513,7 +518,7 @@ fun StatsCard(gamesPlayed: Int, reliability: Int) {
                         Text("$reliability", style = MaterialTheme.typography.headlineMedium, color = animatedColor)
                         Text(" %", style = MaterialTheme.typography.titleMedium, color = animatedColor, modifier = Modifier.padding(bottom = 3.dp))
                     }
-                    Text("Perfect Score", style = MaterialTheme.typography.labelSmall, color = TextGray)
+                    Text(stringResource(R.string.profile_perfect_score), style = MaterialTheme.typography.labelSmall, color = TextGray)
                 }
             }
 
@@ -540,7 +545,7 @@ fun StatsCard(gamesPlayed: Int, reliability: Int) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("0%", style = MaterialTheme.typography.labelSmall, color = TextGray)
-                Text("Excellent", style = MaterialTheme.typography.labelMedium, color = animatedColor)
+                Text(stringResource(R.string.profile_excellent), style = MaterialTheme.typography.labelMedium, color = animatedColor)
                 Text("100%", style = MaterialTheme.typography.labelSmall, color = TextGray)
             }
         }
@@ -568,7 +573,7 @@ fun LazyListScope.ProfileOverviewSection(
             
             // --- NEW ABOUT SECTION ---
             Text(
-                text = "About",
+                text = stringResource(R.string.profile_about_title),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.Black,
@@ -579,7 +584,7 @@ fun LazyListScope.ProfileOverviewSection(
             val ranking = user?.selfRanking?.let { "#$it / 10" } ?: "#7 / 10"
             AboutItem(
                 icon = Icons.Default.EmojiEvents, 
-                label = "Self Ranking",
+                label = stringResource(R.string.profile_self_ranking),
                 value = ranking
             )
             
@@ -587,7 +592,7 @@ fun LazyListScope.ProfileOverviewSection(
 
             AboutItem(
                 icon = Icons.Default.LocationOn, // Using LocationOn as a placeholder/closest for Position if no better icon
-                label = "Position",
+                label = stringResource(R.string.profile_position),
                 value = postion ?:""
             )
 
@@ -597,7 +602,7 @@ fun LazyListScope.ProfileOverviewSection(
             val avg = averageRating?.let { "$it AVG" } ?: "88 AVG"
             AboutItem(
                 icon = Icons.Default.Star, 
-                label = "Average Rating",
+                label = stringResource(R.string.profile_avg_rating),
                 value = avg
             )
         }
@@ -666,10 +671,10 @@ fun LazyListScope.ActivitySection(
                 .background(Color(0xFFF0F0F0), RoundedCornerShape(12.dp))
                 .padding(4.dp)
         ) {
-            TabButton(text = "Upcoming Matches", isSelected = selectedOption == "Upcoming", modifier = Modifier.weight(1f)) {
+            TabButton(text = stringResource(R.string.profile_matches_upcoming), isSelected = selectedOption == "Upcoming", modifier = Modifier.weight(1f)) {
                 onOptionSelected("Upcoming")
             }
-            TabButton(text = "Played Matches", isSelected = selectedOption == "Played", modifier = Modifier.weight(1f)) {
+            TabButton(text = stringResource(R.string.profile_matches_played), isSelected = selectedOption == "Played", modifier = Modifier.weight(1f)) {
                 onOptionSelected("Played")
             }
         }
@@ -687,7 +692,7 @@ fun LazyListScope.ActivitySection(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No matches found.",
+                    text = stringResource(R.string.profile_no_matches),
                     color = TextGray,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -1084,10 +1089,10 @@ fun RealFifaCard(
                 painter = rememberAsyncImagePainter(model = profileImage ?: R.drawable.profileofplayer),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(120.dp)
+                    .size(180.dp)
                     .padding(top = 10.dp, end = 20.dp)
                     .clip(CircleShape),
-                contentScale = ContentScale.FillBounds
+                contentScale = ContentScale.FillHeight
             )
  }
 

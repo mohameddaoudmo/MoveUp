@@ -271,7 +271,13 @@ class MatchRepositoryImpl @Inject constructor(
             }
         } catch (e: Exception) {
             val errorMessage = if (e is retrofit2.HttpException) {
-                parseErrorBody(e)
+                if (e.code() == 407) {
+                    "INSUFFICIENT_FUNDS"
+                } else {
+                    parseErrorBody(e)
+                }
+            } else if (e is java.net.ProtocolException && e.message?.contains("407") == true) {
+                "INSUFFICIENT_FUNDS"
             } else {
                  when {
                     e.message?.contains("No authentication token") == true -> 
@@ -285,6 +291,24 @@ class MatchRepositoryImpl @Inject constructor(
         }
     }.onStart {
         emit(Result.Loading)
+    }
+
+    override fun getUpcomingMatchesForPlayground(
+        playgroundId: String,
+        limit: Int
+    ): Flow<Result<List<Match>>> = flow {
+        emit(Result.Loading)
+        try {
+            val response = apiService.getUpcomingMatchesForPlayground(playgroundId, limit = limit)
+            if (response.status == 200) {
+                val matches = response.data.data.map { it.toDomain() }
+                emit(Result.Success(matches))
+            } else {
+                emit(Result.Error(Exception("Failed to fetch upcoming matches: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
     }
 
 

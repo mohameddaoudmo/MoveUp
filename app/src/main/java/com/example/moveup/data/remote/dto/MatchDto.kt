@@ -15,6 +15,8 @@ data class MatchDto(
     val gender: String?,
     @SerializedName("price")
     val price: String?,
+    @SerializedName("currency")
+    val currency: String?,
     @SerializedName("status")
     val status: String?,
     @SerializedName("name")
@@ -235,22 +237,7 @@ data class PaginatedDataDto(
     val pagination: PaginationDto?
 )
 
-data class PaginationDto(
-    @SerializedName("total")
-    val total: Int,
-    @SerializedName("lastPage")
-    val lastPage: Int,
-    @SerializedName("total_pages")
-    val totalPages: Int,
-    @SerializedName("perPage")
-    val perPage: Int,
-    @SerializedName("currentPage")
-    val currentPage: Int,
-    @SerializedName("next_page_url")
-    val nextPageUrl: String?,
-    @SerializedName("prev_page_url")
-    val prevPageUrl: String?
-)
+
 
 // New DTO for Search Endpoint
 data class SearchMatchResponseDto(
@@ -276,6 +263,7 @@ fun MatchDto.toDomain(): Match {
         date = date ?: "",
         gender = gender,
         price = price ?: "0",
+        currency = currency ?: "EGP", // Default to EGP if missing
         status = status ?: "active",
         name = name ?: "Match #$id",
         playersPerSide = try {

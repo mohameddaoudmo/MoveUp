@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -193,7 +195,7 @@ fun SportsAppSearchScreen(
                         
                         // Section Title
                         Text(
-                            text = if (selectedTab == 0) "Matches" else "Playgrounds",
+                            text = if (selectedTab == 0) stringResource(R.string.tab_matches) else stringResource(R.string.tab_playgrounds),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = DarkText,
@@ -284,7 +286,7 @@ fun LazyListScope.matchesListItems(
         is UiState.Success -> {
             val matches = matchesState.data.matches
             if (matches.isEmpty()) {
-                item { EmptyStateView("No matches found") }
+                item { EmptyStateView(stringResource(R.string.profile_no_matches)) }
             } else {
                 items(matches) { match ->
                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -335,7 +337,7 @@ fun LazyListScope.playgroundsListItems(
         is UiState.Success -> {
             val playgrounds = playgroundsState.data.playgrounds
             if (playgrounds.isEmpty()) {
-                item { EmptyStateView("No playgrounds found") }
+                item { EmptyStateView(stringResource(R.string.no_playgrounds_found)) }
             } else {
                 items(playgrounds) { playground ->
                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -374,7 +376,7 @@ fun SearchTopBar(onFilterClick: () -> Unit, isFilterActive: Boolean = false) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
          Spacer(modifier = Modifier.size(24.dp)) // Placeholder for centering title if needed
-        Text("Search", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DarkText)
+        Text(stringResource(R.string.search_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DarkText)
         Box(modifier = Modifier.clickable { onFilterClick() }) {
             IconButton(onClick = onFilterClick) {
                 Icon(Icons.Default.Tune, contentDescription = null, tint = BrandGold)
@@ -405,7 +407,7 @@ fun SearchBarSection(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp),
-        placeholder = { Text("Search matches or playgrounds", color = Color.Gray, fontSize = 14.sp) },
+        placeholder = { Text(stringResource(R.string.hint_search), color = Color.Gray, fontSize = 14.sp) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray) },
         trailingIcon = { 
             if (query.isNotEmpty()) {
@@ -443,7 +445,7 @@ fun TabSwitcher(selectedTab: Int, onTabSelected: (Int) -> Unit) {
             .background(LightBlueBg)
             .padding(4.dp)
     ) {
-        val tabs = listOf("Matches", "Playgrounds")
+        val tabs = listOf(stringResource(R.string.tab_matches), stringResource(R.string.tab_playgrounds))
         tabs.forEachIndexed { index, title ->
             Box(
                 modifier = Modifier

@@ -1,0 +1,71 @@
+package com.example.moveup.data.repository
+
+import com.example.moveup.data.local.UserPreferencesManager
+import com.example.moveup.data.remote.api.ApiService
+import com.example.moveup.data.remote.dto.WalletTransactionDto
+import com.example.moveup.domain.model.WalletTransaction
+import com.example.moveup.domain.repository.WalletRepository
+import com.example.moveup.domain.repository.Result
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import javax.inject.Inject
+
+class WalletRepositoryImpl @Inject constructor(
+    private val apiService: ApiService,
+    private val userPreferencesManager: UserPreferencesManager
+) : WalletRepository {
+
+    override fun getWalletTransactions(page: Int): Flow<Result<List<WalletTransaction>>> = flow {
+        emit(Result.Loading)
+        try {
+            val token = userPreferencesManager.authToken.first() ?: throw Exception("No authentication token found")
+            val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
+
+            val response = apiService.getWalletTransactions(formattedToken, page = page)
+
+            if (response.status == 200) {
+                val transactions = response.data.transactions.map { it.toDomain() }
+                emit(Result.Success(transactions))
+            } else {
+                emit(Result.Error(Exception(response.message)))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+
+    override fun getWalletBalance(): Flow<Result<com.example.moveup.data.remote.dto.WalletBalanceResponseDto>> = flow {
+        // We don't have a loading state for balance in Result sealed class usually, distinct from Data? 
+        // Actually Result has Loading.
+        emit(Result.Loading)
+        try {
+            val token = userPreferencesManager.authToken.first() ?: throw Exception("No authentication token found")
+            val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
+            
+            val response = apiService.getWalletBalance(formattedToken)
+            
+            if (response.status == 200) {
+                 emit(Result.Success(response))
+            } else {
+                 emit(Result.Error(Exception("Failed to fetch balance: ${response.message}")))
+            }
+
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+
+    private fun WalletTransactionDto.toDomain(): WalletTransaction {
+        return WalletTransaction(
+            id = id,
+            amount = amount,
+            currency = currency,
+            type = type,
+            description = description,
+            balanceAfter = balanceAfter,
+            date = date,
+            status = status
+        )
+    }
+}

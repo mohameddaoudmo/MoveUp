@@ -24,13 +24,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import com.example.moveup.R
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.rememberAsyncImagePainter
-import com.example.moveup.R
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,10 +84,10 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Settings", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.settings_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.Default.ArrowBackIosNew, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBackIosNew, contentDescription = stringResource(R.string.settings_back_desc))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -141,9 +143,9 @@ fun SettingsScreen(
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(userName ?: "User Name", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(userName ?: stringResource(R.string.settings_user_default), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Text(
-                        userBio ?: "Available",
+                        userBio ?: stringResource(R.string.settings_bio_default),
                         color = Color.Gray,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -153,20 +155,20 @@ fun SettingsScreen(
             }
 
             // --- ACCOUNT SECTION ---
-            SectionHeader("Account")
+            SectionHeader(stringResource(R.string.settings_account_section))
             Card(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column {
-                    SettingsRow(Icons.Outlined.Lock, "Password & Security", onClick = { viewModel.resetPassword() })
+                    SettingsRow(Icons.Outlined.Lock, stringResource(R.string.settings_password_security), onClick = { viewModel.resetPassword() })
                     Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
                     
                     var notificationsEnabled by remember { mutableStateOf(false) }
                     SettingsRow(
                         icon = Icons.Outlined.Notifications, 
-                        title = "Notifications", 
+                        title = stringResource(R.string.settings_notifications), 
                         showChevron = false,
                         onClick = { notificationsEnabled = !notificationsEnabled }
                     ) {
@@ -184,33 +186,33 @@ fun SettingsScreen(
 
             // --- APP PREFERENCES ---
             Spacer(modifier = Modifier.height(16.dp))
-            SectionHeader("Application Preferences")
+            SectionHeader(stringResource(R.string.settings_app_prefs))
             Card(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                SettingsRow(Icons.Outlined.Translate, "Language", onClick = onNavigateToLanguages)
+                SettingsRow(Icons.Outlined.Translate, stringResource(R.string.settings_language), onClick = onNavigateToLanguages)
             }
 
             // --- SUPPORT SECTION ---
             Spacer(modifier = Modifier.height(16.dp))
-            SectionHeader("Support")
+            SectionHeader(stringResource(R.string.settings_support))
             Card(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column {
-                    SettingsRow(Icons.Outlined.PersonSearch, "Contact Us & Social Media", onClick = onNavigateToContactUs)
+                    SettingsRow(Icons.Outlined.PersonSearch, stringResource(R.string.settings_contact_social), onClick = onNavigateToContactUs)
                     Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
-                    SettingsRow(Icons.Outlined.Description, "Terms of Service", onClick = {})
+                    SettingsRow(Icons.Outlined.Description, stringResource(R.string.settings_terms), onClick = {})
                     Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
-                    SettingsRow(Icons.Outlined.Shield, "Privacy Policy", onClick = onNavigateToPrivacyPolicy)
+                    SettingsRow(Icons.Outlined.Shield, stringResource(R.string.settings_privacy), onClick = onNavigateToPrivacyPolicy)
                     Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
-                    SettingsRow(Icons.Outlined.Info, "About", onClick = {})
+                    SettingsRow(Icons.Outlined.Info, stringResource(R.string.settings_about), onClick = {})
                     Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
-                    SettingsRow(Icons.Outlined.Delete, "Delete Account", textColor = Color.Red, iconColor = Color.Red, onClick = { showDeleteDialog = true })
+                    SettingsRow(Icons.Outlined.Delete, stringResource(R.string.settings_delete_account), textColor = Color.Red, iconColor = Color.Red, onClick = { showDeleteDialog = true })
                 }
             }
 
@@ -224,7 +226,7 @@ fun SettingsScreen(
             ) {
                 Icon(Icons.Default.ListAlt, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("View Full Stats", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settings_view_full_stats), fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -239,7 +241,7 @@ fun SettingsScreen(
             ) {
                 Icon(Icons.Default.Logout, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Logout", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settings_logout), fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(modifier = Modifier.height(32.dp))
         }
@@ -255,15 +257,15 @@ fun SettingsScreen(
             ConfirmationDialog(
                 onDismissRequest = { showLogoutDialog = false },
                 imageRes = R.drawable.facelogout, // Replace with sad character image when available
-                title = "Before you go",
-                description = "There are still wonderful matches waiting for you. Are you sure you want to log out?",
-                primaryButtonText = "Log Out",
+                title = stringResource(R.string.dialog_logout_title),
+                description = stringResource(R.string.dialog_logout_desc),
+                primaryButtonText = stringResource(R.string.dialog_logout_primary),
                 onPrimaryClick = { 
                     viewModel.logout {
                         onNavigateToLogin()
                     }
                 },
-                secondaryButtonText = "Stay",
+                secondaryButtonText = stringResource(R.string.dialog_logout_secondary),
                 onSecondaryClick = { showLogoutDialog = false }
             )
         }
@@ -273,14 +275,14 @@ fun SettingsScreen(
             ConfirmationDialog(
                 onDismissRequest = { showDeleteDialog = false },
                 imageRes = R.drawable.facelogout, // Replace with sad character image when available
-                title = "Delete Account",
-                description = "This will permanently delete your account and you may miss future matches. Are you sure?",
-                primaryButtonText = "Delete Account",
+                title = stringResource(R.string.dialog_delete_title),
+                description = stringResource(R.string.dialog_delete_desc),
+                primaryButtonText = stringResource(R.string.dialog_delete_primary),
                 onPrimaryClick = { 
                     // TODO: Handle delete account logic
                     showDeleteDialog = false
                 },
-                secondaryButtonText = "Cancel",
+                secondaryButtonText = stringResource(R.string.dialog_delete_secondary),
                 onSecondaryClick = { showDeleteDialog = false }
             )
         }

@@ -39,6 +39,7 @@ fun MatchEntity.toDomain(): Match {
         date = date,
         gender = gender,
         price = price,
+        currency = "EGP", 
         status = status,
         name = name,
         playersPerSide = playersPerSide,

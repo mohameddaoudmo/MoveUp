@@ -1,6 +1,8 @@
 package com.example.moveup.presentation.wallet
 
 import com.example.moveup.presentation.common.HomeBottomNavigation
+import com.example.moveup.presentation.common.WalletBalanceShimmer
+import com.example.moveup.presentation.common.TransactionItemShimmer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,6 +29,7 @@ import com.stripe.android.PaymentConfiguration
 import com.stripe.android.paymentsheet.PaymentSheet
 import com.stripe.android.paymentsheet.PaymentSheetResult
 import com.stripe.android.paymentsheet.rememberPaymentSheet
+import com.example.moveup.R
 
 // Colors
 val AppBlue = Color(0xFF007AFF)
@@ -44,6 +48,8 @@ fun WalletScreen(
 ) {
     val context = LocalContext.current
     val paymentSheetState by viewModel.paymentSheetState.collectAsState()
+    val transactionsState by viewModel.transactionsState.collectAsState()
+    val balanceState by viewModel.balanceState.collectAsState()
     
     var showTopUpDialog by remember { mutableStateOf(false) }
     var paymentSuccessMessage by remember { mutableStateOf<String?>(null) }
@@ -53,15 +59,17 @@ fun WalletScreen(
     val paymentSheet = rememberPaymentSheet { paymentResult ->
         when (paymentResult) {
             is PaymentSheetResult.Completed -> {
-                paymentSuccessMessage = "Payment completed successfully!"
+                paymentSuccessMessage = context.getString(R.string.payment_success)
                 viewModel.resetPaymentState()
+                viewModel.loadBalance()
+                viewModel.loadTransactions()
             }
             is PaymentSheetResult.Canceled -> {
-                paymentErrorMessage = "Payment canceled"
+                paymentErrorMessage = context.getString(R.string.payment_canceled)
                 viewModel.resetPaymentState()
             }
             is PaymentSheetResult.Failed -> {
-                paymentErrorMessage = "Payment failed: ${paymentResult.error.message}"
+                paymentErrorMessage = context.getString(R.string.payment_failed, paymentResult.error.message ?: "")
                 viewModel.resetPaymentState()
             }
         }
@@ -72,11 +80,11 @@ fun WalletScreen(
         when (val state = paymentSheetState) {
             is PaymentSheetState.Success -> {
                 // Initialize PaymentConfiguration with publishable key
-                PaymentConfiguration.init(context, state.data.publishableKey)
+                PaymentConfiguration.init(context, state.data.data.publishableKey)
                 
                 // Present PaymentSheet
-                val customerConfig = state.data.customer?.let { customerId ->
-                    state.data.ephemeralKey?.let { ephemeralKey ->
+                val customerConfig = state.data.data.customer?.let { customerId ->
+                    state.data.data.ephemeralKey?.let { ephemeralKey ->
                         PaymentSheet.CustomerConfiguration(
                             id = customerId,
                             ephemeralKeySecret = ephemeralKey
@@ -96,7 +104,7 @@ fun WalletScreen(
                 )
                 
                 paymentSheet.presentWithPaymentIntent(
-                    paymentIntentClientSecret = state.data.paymentIntent,
+                    paymentIntentClientSecret = state.data.data.paymentIntent,
                     configuration = configuration
                 )
             }
@@ -130,24 +138,70 @@ fun WalletScreen(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                item { BalanceHeader() }
+
+                item { 
+                    when(val state = balanceState) {
+                        is WalletBalanceState.Success -> {
+                            BalanceHeader(
+                                balance = state.data.data.balance,
+                                currency = state.data.data.currency
+                            )
+                        }
+                        is WalletBalanceState.Loading -> {
+                             WalletBalanceShimmer()
+                        }
+                        is WalletBalanceState.Error -> {
+                             // Fallback or error view
+                             BalanceHeader(balance = "--", currency = "")
+                        }
+                        else -> BalanceHeader(balance = "--", currency = "")
+                    }
+                }
                 item { 
                     ActionButtons(
                         onTopUpClick = { showTopUpDialog = true }
                     ) 
                 }
-                item { BalanceBreakdownCard() }
-                item { Text("Transactions", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+//                item { BalanceBreakdownCard() }
+                item { Text(stringResource(R.string.wallet_transactions_title), fontSize = 20.sp, fontWeight = FontWeight.Bold) }
                 
                 // Transaction List
-                items(10) { index ->
-                    TransactionItem(
-                        isPositive = index % 2 == 0,
-                        title = if (index % 2 == 0) "Payment Received" else "Sports Equipment",
-                        subtitle = if (index % 2 == 0) "From Duha Osama" else "Nike Store Purchase",
-                        amount = if (index % 2 == 0) "+ $08" else "-$350.00"
-                    )
-                    if (index < 9) HorizontalDivider(color = Color.LightGray.copy(0.3f))
+                when (val state = transactionsState) {
+                    is TransactionHistoryState.Loading -> {
+                        items(5) {
+                            TransactionItemShimmer()
+                        }
+                    }
+                    is TransactionHistoryState.Error -> {
+                        item {
+                            Text(text = state.message, color = AppRed, modifier = Modifier.padding(16.dp))
+                        }
+                    }
+                    is TransactionHistoryState.Success -> {
+                        if (state.transactions.isEmpty()) {
+                            item {
+                                Text(stringResource(R.string.wallet_no_transactions), color = Color.Gray, modifier = Modifier.padding(16.dp))
+                            }
+                        } else {
+                            items(state.transactions.size) { index ->
+                                val transaction = state.transactions[index]
+                                val isPositive = transaction.type == "deposit"
+                                val amountPrefix = if (isPositive) "+" else "-"
+                                val amountColor = if (isPositive) AppGreen else AppRed
+                                
+                                TransactionItem(
+                                    isPositive = isPositive,
+                                    title = transaction.description.ifEmpty { transaction.type.replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.getDefault()) else it.toString() } },
+                                    subtitle = transaction.date,
+                                    amount = "$amountPrefix${transaction.amount} ${transaction.currency.uppercase()}"
+                                )
+                                if (index < state.transactions.size - 1) HorizontalDivider(color = Color.LightGray.copy(0.3f))
+                            }
+                        }
+                    }
+                    is TransactionHistoryState.Idle -> {
+                        // Do nothing or show loading
+                    }
                 }
             }
             
@@ -227,26 +281,29 @@ fun WalletTopBar() {
     ) {
         Icon(Icons.Default.ArrowBackIosNew, "Back", modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
-        Text("My Wallet", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.wallet_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-fun BalanceHeader() {
+fun BalanceHeader(balance: String = "8,656.60", currency: String = "USD") {
     Column {
-        Text("My Balance", color = Color.Gray, fontSize = 16.sp)
+        Text(stringResource(R.string.wallet_balance_title), color = Color.Gray, fontSize = 16.sp)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("$", color = AppBlue, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                // Determine symbol based on currency or default to $
+                val symbol = if (currency.equals("GBP", ignoreCase = true)) "£" else "$"
+                
+                Text(symbol, color = AppBlue, fontSize = 32.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
-                Text("8,656.60", fontSize = 42.sp, fontWeight = FontWeight.Bold)
+                Text(balance, fontSize = 42.sp, fontWeight = FontWeight.Bold)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("USD", fontWeight = FontWeight.Medium)
+                Text(currency.uppercase(), fontWeight = FontWeight.Medium)
                 Icon(Icons.Default.ArrowDropDown, null)
             }
         }
@@ -270,7 +327,7 @@ fun ActionButtons(onTopUpClick: () -> Unit = {}) {
         ) {
             Icon(Icons.Default.ArrowUpward, null, tint = Color.White)
             Spacer(Modifier.width(8.dp))
-            Text("Top-up", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.action_top_up), color = Color.White, fontWeight = FontWeight.Bold)
         }
         VerticalDivider(modifier = Modifier.height(30.dp), color = Color.White.copy(0.5f))
         Row(
@@ -280,7 +337,7 @@ fun ActionButtons(onTopUpClick: () -> Unit = {}) {
         ) {
             Icon(Icons.Default.ArrowDownward, null, tint = Color.White)
             Spacer(Modifier.width(8.dp))
-            Text("Withdraw", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.action_withdraw), color = Color.White, fontWeight = FontWeight.Bold)
         }
     }
 }

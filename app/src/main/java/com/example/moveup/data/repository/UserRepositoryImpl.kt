@@ -11,13 +11,15 @@ import com.example.moveup.domain.repository.UserRepository
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.first
 import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
 
 class UserRepositoryImpl @Inject constructor(
     private val api: ApiService,
-    private val dao: UserDao
+    private val dao: UserDao,
+    private val userPreferencesManager: com.example.moveup.data.local.UserPreferencesManager
 ) : UserRepository {
 
     override suspend fun getUsers(): Flow<Resource<List<User>>> = flow {
@@ -256,7 +258,10 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun getUpcomingMatches(userId: Int): Flow<Resource<com.example.moveup.data.remote.dto.SearchMatchResponseDto>> = flow {
         emit(Resource.Loading())
         try {
-            val response = api.getUpcomingMatches(userId = userId)
+            val token = userPreferencesManager.authToken.first() ?: ""
+            val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
+            
+            val response = api.getUpcomingMatches(formattedToken, userId = userId)
             emit(Resource.Success(response))
         } catch (e: HttpException) {
             val errorBody = e.response()?.errorBody()?.string()

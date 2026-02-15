@@ -67,6 +67,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.moveup.R
 import com.example.moveup.presentation.lineup.components.LineupResultDialog
+import com.example.moveup.presentation.match_details.TextGray
 
 fun String.toSportType(): SportType {
     return when (this) {
@@ -124,6 +125,7 @@ fun LineUpScreen(
     onNavigateToLogin: () -> Unit = {},
     onNavigateToSignUp: () -> Unit = {},
     onNavigateToPlayerProfile: (Int, String, String?) -> Unit = { _, _, _ -> },
+    onNavigateToWallet: () -> Unit = {},
     viewModel: LineUpViewModel = hiltViewModel()
 ) {
     // --- STATE ---
@@ -134,6 +136,7 @@ fun LineUpScreen(
     var showLoginDialog by remember { mutableStateOf(false) }
     var showSuccessDialog by remember { mutableStateOf(false) }
     var showErrorDialog by remember { mutableStateOf(false) }
+    var showInsufficientFundsDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
     
     // Selected slot info (preview before join)
@@ -156,8 +159,13 @@ fun LineUpScreen(
                 viewModel.resetJoinState()
             }
             is JoinMatchState.Error -> {
-                errorMessage = (joinMatchState as JoinMatchState.Error).message
-                showErrorDialog = true
+                val msg = (joinMatchState as JoinMatchState.Error).message
+                errorMessage = msg
+                if (msg == "INSUFFICIENT_FUNDS") {
+                    showInsufficientFundsDialog = true
+                } else {
+                    showErrorDialog = true
+                }
                 viewModel.resetJoinState()
             }
             else -> {}
@@ -201,6 +209,33 @@ fun LineUpScreen(
             onDismiss = { showErrorDialog = false },
             isSuccess = false,
             message = errorMessage
+        )
+    }
+    
+    // Insufficient Funds Dialog
+    if (showInsufficientFundsDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showInsufficientFundsDialog = false },
+            title = { Text("Insufficient Funds", fontWeight = FontWeight.Bold) },
+            text = { Text("You don't have enough money in your wallet. Please charge to continue.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        showInsufficientFundsDialog = false
+                        onNavigateToWallet()
+                    }
+                ) {
+                    Text("Charge Wallet", color = PrimaryBlue, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = { showInsufficientFundsDialog = false }
+                ) {
+                    Text("Cancel", color = TextGray)
+                }
+            },
+            containerColor = Color.White
         )
     }
 

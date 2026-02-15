@@ -13,6 +13,8 @@ data class UserDto(
     val lastName: String?,
     @SerializedName("name") 
     val name: String?,
+    @SerializedName("NickName")
+    val nickName: String?,
     @SerializedName("email")
     val email: String,
     @SerializedName("role_id")
@@ -68,6 +70,7 @@ fun UserDto.toDomain(): User {
     return User(
         id = id,
         name = firstName  + " " + lastName ?: name ?: "",
+        nickName = nickName,
         email = email,
         role = role?.name ?: "player",
         image = image,

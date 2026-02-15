@@ -5,6 +5,7 @@ data class Match(
     val date: String,
     val gender: String?,
     val price: String,
+    val currency: String,
     val status: String,
     val name: String,
     val playersPerSide: Int,

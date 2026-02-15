@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -90,16 +91,16 @@ fun PlayerProfileEditScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Player's Profile", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.edit_profile_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBackIosNew, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBackIosNew, contentDescription = stringResource(R.string.settings_back_desc))
                     }
                 },
                 actions = {
                     TextButton(onClick = { viewModel.toggleBioEdit() }) {
                         Text(
-                            text = if (state.isEditingBio) "Cancel" else "Edit Bio",
+                            text = if (state.isEditingBio) stringResource(R.string.action_cancel) else stringResource(R.string.action_edit_bio),
                             color = Color(0xFF007AFF),
                             fontWeight = FontWeight.SemiBold
                         )
@@ -149,7 +150,7 @@ fun PlayerProfileEditScreen(
                             .fillMaxWidth()
                             .padding(vertical = 8.dp, horizontal = 20.dp)
                             .heightIn(min = 100.dp),
-                        placeholder = { Text("Enter your bio...") },
+                        placeholder = { Text(stringResource(R.string.hint_bio)) },
                         maxLines = 5,
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -159,7 +160,7 @@ fun PlayerProfileEditScreen(
                     )
                 } else {
                     Text(
-                        text = state.bio.ifEmpty { "No bio available" },
+                        text = state.bio.ifEmpty { stringResource(R.string.no_bio_available) },
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (state.bio.isEmpty()) Color.Gray.copy(alpha = 0.6f) else Color.Gray,
                         textAlign = TextAlign.Center,
@@ -177,33 +178,33 @@ fun PlayerProfileEditScreen(
 
                 // --- Form Fields ---
                 ProfileInputField(
-                    label = "First Name",
+                    label = stringResource(R.string.label_first_name),
                     value = state.firstName,
                     onValueChange = { viewModel.onFirstNameChange(it) },
                     readOnly = false
                 )
                 ProfileInputField(
-                    label = "Last Name",
+                    label = stringResource(R.string.label_last_name),
                     value = state.lastName,
                     onValueChange = { viewModel.onLastNameChange(it) },
                     readOnly = false
                 )
                 ProfileInputField(
-                    label = "Nick Name",
+                    label = stringResource(R.string.label_nick_name),
                     value = state.nickName,
                     onValueChange = { viewModel.onNickNameChange(it) },
                     readOnly = false
                 )
-                ProfileInputField(label = "Phone Number", value = state.phone)
-                ProfileInputField(label = "E-mail Address", value = state.email)
-                ProfileInputField(label = "Date of Birth", value = state.dateOfBirth)
+                ProfileInputField(label = stringResource(R.string.label_phone), value = state.phone)
+                ProfileInputField(label = stringResource(R.string.label_email), value = state.email)
+                ProfileInputField(label = stringResource(R.string.label_dob), value = state.dateOfBirth)
 
                 // Nationality with flag and picker
                 var showNationalityPicker by remember { mutableStateOf(false) }
                 
                 LabeledReadOnlyField(
-                    label = "Nationality",
-                    value = state.nationality.ifEmpty { "Select Nationality" },
+                    label = stringResource(R.string.label_nationality),
+                    value = state.nationality.ifEmpty { stringResource(R.string.hint_select_nationality) },
                     trailingContent = { 
                         Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray) 
                     },
@@ -216,7 +217,7 @@ fun PlayerProfileEditScreen(
                                     .decoderFactory(coil.decode.SvgDecoder.Factory())
                                     .crossfade(true)
                                     .build(),
-                                contentDescription = "Flag",
+                                contentDescription = stringResource(R.string.content_desc_flag),
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape),
@@ -229,7 +230,7 @@ fun PlayerProfileEditScreen(
                                 error = {
                                     Icon(
                                         imageVector = Icons.Default.Flag,
-                                        contentDescription = "No Flag",
+                                        contentDescription = stringResource(R.string.content_desc_no_flag),
                                         tint = Color.Gray.copy(alpha = 0.5f)
                                     )
                                 }
@@ -254,8 +255,8 @@ fun PlayerProfileEditScreen(
 
                 // Location field
                 LabeledReadOnlyField(
-                    label = "Location",
-                    value = state.location.ifEmpty { "Select Location" },
+                    label = stringResource(R.string.label_location),
+                    value = state.location.ifEmpty { stringResource(R.string.hint_select_location) },
                     trailingContent = {
                         Icon(
                             painter = painterResource(id = R.drawable.location),
@@ -275,8 +276,8 @@ fun PlayerProfileEditScreen(
                 val locationsState by viewModel.locationsState.collectAsState()
                 
                 LabeledReadOnlyField(
-                    label = "Position",
-                    value = state.position.ifEmpty { "Select Position" },
+                    label = stringResource(R.string.label_position),
+                    value = state.position.ifEmpty { stringResource(R.string.hint_select_position) },
                     trailingContent = { 
                         Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray) 
                     },
@@ -295,16 +296,16 @@ fun PlayerProfileEditScreen(
                                 .padding(16.dp)
                         ) {
                             Text(
-                                text = "Select Preferred Position",
+                                text = stringResource(R.string.title_select_position),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(bottom = 16.dp)
                             )
                             
                             if (locationsState.isLoading) {
-                                Text("Loading positions...", modifier = Modifier.padding(16.dp))
+                                Text(stringResource(R.string.loading_positions), modifier = Modifier.padding(16.dp))
                             } else if (locationsState.locations.isEmpty()) {
-                                Text("No positions available", modifier = Modifier.padding(16.dp))
+                                Text(stringResource(R.string.no_positions), modifier = Modifier.padding(16.dp))
                             } else {
                                 androidx.compose.foundation.lazy.LazyColumn {
                                     items(locationsState.locations.size) { index ->
@@ -337,8 +338,8 @@ fun PlayerProfileEditScreen(
                 val rankingSheetState = androidx.compose.material3.rememberModalBottomSheetState()
                 
                 LabeledReadOnlyField(
-                    label = "Self-Ranking",
-                    value = if (state.selfRanking.isNotEmpty()) "Level ${state.selfRanking}" else "Select Skill Level",
+                    label = stringResource(R.string.label_self_ranking),
+                    value = if (state.selfRanking.isNotEmpty()) stringResource(R.string.skill_level_format, state.selfRanking.toIntOrNull() ?: 0) else stringResource(R.string.hint_select_skill),
                     trailingContent = { 
                         Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray) 
                     },
@@ -357,7 +358,7 @@ fun PlayerProfileEditScreen(
                                 .padding(16.dp)
                         ) {
                             Text(
-                                text = "Select Skill Level",
+                                text = stringResource(R.string.title_select_skill),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(bottom = 16.dp)
@@ -376,7 +377,7 @@ fun PlayerProfileEditScreen(
                                             .padding(vertical = 12.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text(text = "Skill Level $level", style = MaterialTheme.typography.bodyLarge)
+                                        Text(text = stringResource(R.string.skill_level_format, level), style = MaterialTheme.typography.bodyLarge)
                                         if (state.selfRanking == level.toString()) {
                                             Icon(
                                                 imageVector = Icons.Default.Check,
@@ -397,17 +398,17 @@ fun PlayerProfileEditScreen(
 
                 // Gender Selector
                 Text(
-                    text = "Gender",
+                    text = stringResource(R.string.label_gender),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)
                 )
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = state.gender == "male", onClick = {})
-                    Text("Male")
+                    Text(stringResource(R.string.gender_male))
                     Spacer(modifier = Modifier.width(100.dp))
                     RadioButton(selected = state.gender == "female", onClick = {})
-                    Text("Female")
+                    Text(stringResource(R.string.gender_female))
                 }
 
                 // --- Save Button ---
@@ -429,7 +430,7 @@ fun PlayerProfileEditScreen(
                     } else {
                         Icon(Icons.Default.Check, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Save Updates", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(stringResource(R.string.action_save_updates), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
                 Spacer(modifier = Modifier.height(40.dp))
@@ -459,7 +460,7 @@ fun ProfileImageUpload(
             // Show selected image from gallery
             Image(
                 painter = rememberAsyncImagePainter(initialImageUri),
-                contentDescription = "Profile Picture",
+                contentDescription = stringResource(R.string.content_desc_profile_pic),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(140.dp)
@@ -471,7 +472,7 @@ fun ProfileImageUpload(
             // Show current profile image from API
             AsyncImage(
                 model = currentImageUrl,
-                contentDescription = "Profile Picture",
+                contentDescription = stringResource(R.string.content_desc_profile_pic),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(140.dp)
@@ -483,7 +484,7 @@ fun ProfileImageUpload(
             // Show default placeholder
             Image(
                 painter = painterResource(id = R.drawable.profileofplayer),
-                contentDescription = "Profile Picture",
+                contentDescription = stringResource(R.string.content_desc_profile_pic),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(140.dp)
@@ -505,7 +506,7 @@ fun ProfileImageUpload(
         ) {
             Icon(
                 imageVector = Icons.Default.CameraAlt,
-                contentDescription = "Edit Photo",
+                contentDescription = stringResource(R.string.content_desc_edit_photo),
                 tint = Color.White,
                 modifier = Modifier.size(20.dp)
             )

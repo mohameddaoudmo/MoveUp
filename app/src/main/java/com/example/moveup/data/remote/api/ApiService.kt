@@ -158,6 +158,7 @@ interface ApiService {
 
     @retrofit2.http.GET("auth/upcomming-matches/{userId}")
     suspend fun getUpcomingMatches(
+        @retrofit2.http.Header("Authorization") token: String,
         @retrofit2.http.Path("userId") userId: Int,
         @retrofit2.http.Query("limit") limit: Int = 4
     ): com.example.moveup.data.remote.dto.SearchMatchResponseDto
@@ -270,6 +271,18 @@ interface ApiService {
         @retrofit2.http.PartMap fields: Map<String, @JvmSuppressWildcards okhttp3.RequestBody>,
         @retrofit2.http.Part image: okhttp3.MultipartBody.Part?
     ): com.example.moveup.data.remote.dto.ProfileResponseDto
+
+    @retrofit2.http.GET("wallet/transactions")
+    suspend fun getWalletTransactions(
+        @retrofit2.http.Header("Authorization") token: String,
+        @retrofit2.http.Query("page") page: Int = 1,
+        @retrofit2.http.Query("limit") limit: Int = 15
+    ): com.example.moveup.data.remote.dto.PaginatedWalletResponseDto
+
+    @retrofit2.http.GET("wallet/balance")
+    suspend fun getWalletBalance(
+        @retrofit2.http.Header("Authorization") token: String
+    ): com.example.moveup.data.remote.dto.WalletBalanceResponseDto
 
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"

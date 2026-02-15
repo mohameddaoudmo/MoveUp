@@ -47,7 +47,7 @@ fun LanguagesScreen(
         },
         bottomBar = {
             HomeBottomNavigation(
-                currentRoute = "settings",
+                currentRoute = "profile",
                 onHomeClick = onHomeClick,
                 onSearchClick = onSearchClick,
                 onSportsClick = onSportsClick,

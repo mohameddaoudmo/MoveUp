@@ -10,7 +10,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.example.moveup.presentation.playground_dashboard.components.DashboardBottomNavigation
 import com.example.moveup.presentation.playground_dashboard.components.DashboardHeader
 import com.example.moveup.presentation.playground_dashboard.components.GameCard
 import com.example.moveup.presentation.playground_dashboard.components.PerformanceCard
@@ -23,7 +22,6 @@ fun PlaygroundDashboardScreen() {
     val tabs = listOf("Upcoming", "Pending", "History")
 
     Scaffold(
-        bottomBar = { DashboardBottomNavigation() }
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier

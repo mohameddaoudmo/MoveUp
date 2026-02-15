@@ -1,3 +1,140 @@
 <resources>
     <string name="app_name">Move Up</string>
+    
+    <!-- Player Home Screen -->
+    <string name="hello_guest">Hello, Guest!</string>
+    <string name="hello_user">Hello, %1$s!</string>
+    <string name="player_default_name">Player</string>
+    <string name="ready_to_join_message">Ready to join a match today?</string>
+    <string name="action_add">Add</string>
+    <string name="action_notifications">Notifications</string>
+    <string name="upcoming_match_title">Upcoming Match</string>
+    <string name="ready_to_play">Ready To Play</string>
+    <string name="view_details">View Details ↗</string>
+    <string name="games_nearby_title">Games Nearby</string>
+    <string name="see_more">See More</string>
+    <string name="error_load_nearby_games">Failed to load nearby games</string>
+    <string name="action_retry">Retry</string>
+    <string name="featured_playgrounds_title">Featured Playgrounds</string>
+    <string name="no_playgrounds_found">No playgrounds found</string>
+    <string name="error_load_playgrounds">Failed to load playgrounds</string>
+    <string name="content_desc_profile">Profile</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_back_desc">Back</string>
+    <string name="settings_user_default">User Name</string>
+    <string name="settings_bio_default">Available</string>
+    <string name="settings_account_section">Account</string>
+    <string name="settings_password_security">Password &amp; Security</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_app_prefs">Application Preferences</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_support">Support</string>
+    <string name="settings_contact_social">Contact Us &amp; Social Media</string>
+    <string name="settings_terms">Terms of Service</string>
+    <string name="settings_privacy">Privacy Policy</string>
+    <string name="settings_about">About</string>
+    <string name="settings_delete_account">Delete Account</string>
+    <string name="settings_view_full_stats">View Full Stats</string>
+    <string name="settings_logout">Logout</string>
+    <string name="dialog_logout_title">Before you go</string>
+    <string name="dialog_logout_desc">There are still wonderful matches waiting for you. Are you sure you want to log out?</string>
+    <string name="dialog_logout_primary">Log Out</string>
+    <string name="dialog_logout_secondary">Stay</string>
+    <string name="dialog_delete_title">Delete Account</string>
+    <string name="dialog_delete_desc">This will permanently delete your account and you may miss future matches. Are you sure?</string>
+    <string name="dialog_delete_primary">Delete Account</string>
+    <string name="dialog_delete_secondary">Cancel</string>
+
+    <!-- Player Profile Screen -->
+    <string name="profile_title">Player\'s Profile</string>
+    <string name="profile_back_desc">Back</string>
+    <string name="profile_tab_profile">Profile</string>
+    <string name="profile_tab_activity">Activity</string>
+    <string name="profile_tab_reviews">Reviews</string>
+    <string name="profile_games_played">Games Played</string>
+    <string name="profile_this_season">This Season</string>
+    <string name="profile_reliability">Reliability</string>
+    <string name="profile_perfect_score">Perfect Score</string>
+    <string name="profile_excellent">Excellent</string>
+    <string name="profile_about_title">About</string>
+    <string name="profile_self_ranking">Self Ranking</string>
+    <string name="profile_position">Position</string>
+    <string name="profile_avg_rating">Average Rating</string>
+    <string name="profile_matches_upcoming">Upcoming Matches</string>
+    <string name="profile_matches_played">Played Matches</string>
+    <string name="profile_no_matches">No matches found.</string>
+
+    <!-- Player Profile Edit Screen -->
+    <string name="edit_profile_title">Player\'s Profile</string>
+    <string name="action_edit_bio">Edit Bio</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="hint_bio">Enter your bio...</string>
+    <string name="no_bio_available">No bio available</string>
+    <string name="label_first_name">First Name</string>
+    <string name="label_last_name">Last Name</string>
+    <string name="label_nick_name">Nick Name</string>
+    <string name="label_phone">Phone Number</string>
+    <string name="label_email">E-mail Address</string>
+    <string name="label_dob">Date of Birth</string>
+    <string name="label_nationality">Nationality</string>
+    <string name="hint_select_nationality">Select Nationality</string>
+    <string name="label_location">Location</string>
+    <string name="hint_select_location">Select Location</string>
+    <string name="label_position">Position</string>
+    <string name="hint_select_position">Select Position</string>
+    <string name="title_select_position">Select Preferred Position</string>
+    <string name="loading_positions">Loading positions...</string>
+    <string name="no_positions">No positions available</string>
+    <string name="label_self_ranking">Self-Ranking</string>
+    <string name="hint_select_skill">Select Skill Level</string>
+    <string name="title_select_skill">Select Skill Level</string>
+    <string name="skill_level_format">Skill Level %d</string>
+    <string name="label_gender">Gender</string>
+    <string name="gender_male">Male</string>
+    <string name="gender_female">Female</string>
+    <string name="action_save_updates">Save Updates</string>
+    <string name="content_desc_profile_pic">Profile Picture</string>
+    <string name="content_desc_edit_photo">Edit Photo</string>
+    <string name="content_desc_flag">Flag</string>
+    <string name="content_desc_no_flag">No Flag</string>
+
+    <!-- Wallet Screen -->
+    <string name="wallet_title">My Wallet</string>
+    <string name="wallet_back_desc">Back</string>
+    <string name="wallet_balance_title">My Balance</string>
+    <string name="action_top_up">Top-up</string>
+    <string name="action_withdraw">Withdraw</string>
+    <string name="wallet_transactions_title">Transactions</string>
+    <string name="wallet_no_transactions">No transactions found</string>
+    <string name="wallet_transaction_completed">Completed</string>
+    <string name="payment_success">Payment completed successfully!</string>
+    <string name="payment_canceled">Payment canceled</string>
+    <string name="payment_failed">Payment failed: %s</string>
+
+    <!-- Pick Sport Screen -->
+    <string name="pick_sport_title">Pick Your Sport to\nContinue</string>
+    <string name="pick_sport_subtitle">Tell us what sport you play to customize your experience.</string>
+    <string name="action_get_started">Get Started</string>
+    <string name="sport_loader_header_1">Analyzing Your\nSport Preferences...</string>
+    <string name="sport_loader_header_2">Setting up your\nsport profile...</string>
+    <string name="sport_loader_header_3">We\'re getting things\nready for you</string>
+    <string name="sport_loader_item_1">Loading available sports...\nalmost there</string>
+    <string name="sport_loader_item_2">Preparing your personalized\nsport selection...</string>
+    <string name="sport_select_format">Select %s</string>
+
+    <!-- Search Screen -->
+    <string name="search_title">Search</string>
+    <string name="hint_search">Search matches or playgrounds</string>
+    <string name="tab_matches">Matches</string>
+    <string name="tab_playgrounds">Playgrounds</string>
+    <string name="content_desc_clear">Clear</string>
+    
+    <!-- Filters -->
+    <string name="filter_all">All</string>
+    <string name="filter_public">Public</string>
+    <string name="filter_private">Private</string>
+    <string name="filter_football">Football</string>
+    <string name="filter_tennis">Tennis</string>
 </resources>

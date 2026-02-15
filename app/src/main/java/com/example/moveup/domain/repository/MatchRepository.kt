@@ -61,4 +61,9 @@ interface MatchRepository {
         refund: Int,
         about: String
     ): Flow<Result<Match>>
+    
+    fun getUpcomingMatchesForPlayground(
+        playgroundId: String,
+        limit: Int = 1
+    ): Flow<Result<List<Match>>>
 }

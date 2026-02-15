@@ -474,6 +474,9 @@ fun NavGraph(
                                 userId
                             )
                         )
+                    },
+                    onNavigateToWallet = {
+                        navController.navigate(Screen.Wallet.route)
                     }
                 )
             }

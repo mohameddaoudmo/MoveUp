@@ -87,7 +87,7 @@ class ProfileEditViewModel @Inject constructor(
                                 isLoading = false,
                                 firstName = userProfile.firstName ?: "",
                                 lastName = userProfile.lastName ?: "",
-                                nickName = userProfile.name ?: "",
+                                nickName = userProfile.nickName ?: "",
                                 phone = userProfile.phone ?: "",
                                 email = userProfile.email ?: "",
                                 dateOfBirth = userProfile.dateOfBirth ?: "",

@@ -26,10 +26,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +55,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -58,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.moveup.R
 import com.example.moveup.presentation.common.SportItemShimmer
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -157,14 +163,12 @@ fun SportLoaderScreen(onLoadingComplete: () -> Unit) {
         label = "percentage"
     )
 
-    // Determine the Text Title based on progress
-    val headerText = when {
-        percentageCounter < 50 -> "Analyzing Your\nSport Preferences..."
-        percentageCounter < 90 -> "Setting up your\nsport profile..."
-        else -> "We're getting things\nready for you"
-    }
-
-    // Colors
+    // Determine the Text            // Dynamic Header Text
+            val headerText = when {
+                percentageCounter < 50 -> stringResource(R.string.sport_loader_header_1)
+                percentageCounter < 90 -> stringResource(R.string.sport_loader_header_2)
+                else -> stringResource(R.string.sport_loader_header_3)
+            } // Colors
     val primaryBlue = Color(0xFF007AFF)
 
     // --- Simulation Logic ---
@@ -239,19 +243,29 @@ fun SportLoaderScreen(onLoadingComplete: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Item 1: Organizing Data
-                ChecklistItem(
-                    text = "Loading available sports...\nalmost there",
-                    isCompleted = percentageCounter >= 50,
-                    isActive = percentageCounter < 50
+                // Checklist Items
+                val checklistItems = listOf(
+                    ChecklistItemData(
+                        text = stringResource(R.string.sport_loader_item_1),
+                        isVisible = percentageCounter > 10,
+                        isChecked = percentageCounter > 40
+                    ),
+                    ChecklistItemData(
+                        text = stringResource(R.string.sport_loader_item_2),
+                        isVisible = percentageCounter > 50,
+                        isChecked = percentageCounter > 85
+                    ),
                 )
 
-                // Item 2: Analyzing Answers
-                ChecklistItem(
-                    text = "Preparing your personalized\nsport selection...",
-                    isCompleted = percentageCounter >= 100,
-                    isActive = percentageCounter in 50..99
-                )
+                checklistItems.forEach { item ->
+                    if (item.isVisible) {
+                        ChecklistItem(
+                            text = item.text,
+                            isCompleted = item.isChecked,
+                            isActive = !item.isChecked && percentageCounter > 0 // Simple active logic
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(80.dp))
@@ -291,6 +305,7 @@ fun SportSelectionContent(
     // Colors
     val primaryBlue = Color(0xFF007AFF)
     val backgroundWhite = Color(0xFFF9F9F9)
+    val TextColor = Color.Black
 
     Scaffold(
         modifier = Modifier.background(backgroundColor).systemBarsPadding(),
@@ -315,6 +330,9 @@ fun SportSelectionContent(
                 com.example.moveup.presentation.common.HomeBottomNavigation(
                     currentRoute = "sports",
                     onHomeClick = onHomeClick,
+                    onSearchClick = {}, // Sports page doesn't navigate to search typically
+                    onSportsClick = {}, // Already on sports
+                    onWalletClick = {}, // Not implemented in this screen
                     onProfileClick = onProfileClick
                 )
             } else {
@@ -331,7 +349,7 @@ fun SportSelectionContent(
                         .height(56.dp)
                 ) {
                     Text(
-                        text = "Get Started",
+                        text = stringResource(R.string.action_get_started),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -353,7 +371,7 @@ fun SportSelectionContent(
             
             // Header Text
             Text(
-                text = "Pick Your Sport to\nContinue",
+                text = stringResource(R.string.pick_sport_title),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.Black,
@@ -423,6 +441,13 @@ fun CustomCircularProgress(
     }
 }
 
+// Data class for checklist items
+data class ChecklistItemData(
+    val text: String,
+    val isVisible: Boolean,
+    val isChecked: Boolean
+)
+
 // --- Checklist Item Component ---
 @Composable
 fun ChecklistItem(
@@ -469,23 +494,23 @@ fun ChecklistItem(
 
 @Composable
 fun InfoBanner() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFFF0F0F0))
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF0F7FF)), // Light Blue
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Text(text = "🎯", fontSize = 32.sp)
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(
-            text = "Tell us what sport you play to customize your experience.",
-            fontSize = 14.sp,
-            color = Color.Gray,
-            fontWeight = FontWeight.Medium,
-            lineHeight = 20.sp
-        )
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = stringResource(R.string.pick_sport_subtitle),
+                fontSize = 14.sp,
+                color = Color.Black
+            )
+        }
     }
 }
 

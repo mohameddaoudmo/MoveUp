@@ -14,14 +14,30 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+import com.example.moveup.domain.model.WalletTransaction
+import com.example.moveup.domain.repository.WalletRepository
+import com.example.moveup.domain.repository.Result
+
 @HiltViewModel
 class WalletViewModel @Inject constructor(
     private val apiService: ApiService,
-    private val userPreferencesManager: UserPreferencesManager
+    private val userPreferencesManager: UserPreferencesManager,
+    private val walletRepository: WalletRepository
 ) : ViewModel() {
 
     private val _paymentSheetState = MutableStateFlow<PaymentSheetState>(PaymentSheetState.Idle)
     val paymentSheetState: StateFlow<PaymentSheetState> = _paymentSheetState.asStateFlow()
+
+    private val _transactionsState = MutableStateFlow<TransactionHistoryState>(TransactionHistoryState.Idle)
+    val transactionsState: StateFlow<TransactionHistoryState> = _transactionsState.asStateFlow()
+
+    private val _balanceState = MutableStateFlow<WalletBalanceState>(WalletBalanceState.Idle)
+    val balanceState: StateFlow<WalletBalanceState> = _balanceState.asStateFlow()
+
+    init {
+        loadTransactions()
+        loadBalance()
+    }
 
     fun createPaymentSheet(amount: String) {
         viewModelScope.launch {
@@ -39,9 +55,40 @@ class WalletViewModel @Inject constructor(
                 
                 // Call API with token
                 val response = apiService.createPaymentSheet(formattedToken, PaymentRequestDto(amount))
-                _paymentSheetState.value = PaymentSheetState.Success(response)
+                
+                if (response.status == 200) {
+                    _paymentSheetState.value = PaymentSheetState.Success(response)
+                } else {
+                    _paymentSheetState.value = PaymentSheetState.Error(response.message ?: "Failed to initialize payment")
+                }
             } catch (e: Exception) {
                 _paymentSheetState.value = PaymentSheetState.Error(e.message ?: "Failed to initialize payment")
+            }
+        }
+    }
+
+    fun loadTransactions() {
+        viewModelScope.launch {
+            walletRepository.getWalletTransactions().collect { result ->
+                when (result) {
+                    is Result.Loading -> _transactionsState.value = TransactionHistoryState.Loading
+                    is Result.Success -> _transactionsState.value = TransactionHistoryState.Success(result.data)
+                    is Result.Error -> _transactionsState.value = TransactionHistoryState.Error(result.exception.message ?: "Failed to load transactions")
+                }
+            }
+        }
+    }
+
+
+
+    fun loadBalance() {
+        viewModelScope.launch {
+            walletRepository.getWalletBalance().collect { result ->
+                when (result) {
+                    is Result.Loading -> _balanceState.value = WalletBalanceState.Loading
+                    is Result.Success -> _balanceState.value = WalletBalanceState.Success(result.data)
+                    is Result.Error -> _balanceState.value = WalletBalanceState.Error(result.exception.message ?: "Failed to load balance")
+                }
             }
         }
     }
@@ -56,4 +103,18 @@ sealed class PaymentSheetState {
     object Loading : PaymentSheetState()
     data class Success(val data: PaymentSheetResponseDto) : PaymentSheetState()
     data class Error(val message: String) : PaymentSheetState()
+}
+
+sealed class TransactionHistoryState {
+    object Idle : TransactionHistoryState()
+    object Loading : TransactionHistoryState()
+    data class Success(val transactions: List<WalletTransaction>) : TransactionHistoryState()
+    data class Error(val message: String) : TransactionHistoryState()
+}
+
+sealed class WalletBalanceState {
+    object Idle : WalletBalanceState()
+    object Loading : WalletBalanceState()
+    data class Success(val data: com.example.moveup.data.remote.dto.WalletBalanceResponseDto) : WalletBalanceState()
+    data class Error(val message: String) : WalletBalanceState()
 }

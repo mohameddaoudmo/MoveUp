@@ -99,6 +99,7 @@ import com.google.accompanist.permissions.rememberMultiplePermissionsState
 
 import com.example.moveup.presentation.common.LocalNavAnimatedVisibilityScope
 import com.example.moveup.presentation.common.LocalSharedTransitionScope
+import androidx.compose.ui.res.stringResource
 
 
 // --- Colors ---
@@ -132,6 +133,7 @@ fun PlayerHomeScreen(
     val nearbyPlaygroundsState by viewModel.nearbyPlaygroundsState.collectAsState()
     val userProfileImage by viewModel.userProfileImage.collectAsState()
     val userName by viewModel.userName.collectAsState()
+    val upcomingMatch by viewModel.upcomingMatch.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
 
     // Request location permission
@@ -235,6 +237,7 @@ fun PlayerHomeScreen(
         bottomBar = { 
             com.example.moveup.presentation.common.HomeBottomNavigation(
                 currentRoute = "home",
+                onHomeClick = {}, // Already on home
                 onProfileClick = {
                     if (isGuest) {
                         showLoginDialog = true
@@ -294,12 +297,17 @@ fun PlayerHomeScreen(
                     // 3. Upcoming Match Banner
                     if (!isGuest) {
                         item {
-                            UpcomingMatchSection()
+                            UpcomingMatchSection(
+                                match = upcomingMatch,
+                                onMatchClick = { matchId ->
+                                    onNavigateToMatchDetails(matchId)
+                                }
+                            )
                         }
                     }
 
                     // 4. Games Nearby Header & List
-                    item {
+                        item {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -308,12 +316,12 @@ fun PlayerHomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Games Nearby",
+                                text = stringResource(R.string.games_nearby_title),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = TextBlack
                             )
                             Text(
-                                text = "See More",
+                                text = stringResource(R.string.see_more),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = PrimaryBlue,
                                 modifier = Modifier.clickable { onNavigateToAllMatches() }
@@ -366,7 +374,7 @@ fun PlayerHomeScreen(
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(
-                                            text = "Failed to load nearby games",
+                                            text = stringResource(R.string.error_load_nearby_games),
                                             style = MaterialTheme.typography.bodyLarge,
                                             color = TextGray
                                         )
@@ -375,7 +383,7 @@ fun PlayerHomeScreen(
                                             onClick = { viewModel.loadNearbyMatches() },
                                             colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
                                         ) {
-                                            Text("Retry")
+                                            Text(stringResource(R.string.action_retry))
                                         }
                                     }
                                 }
@@ -395,13 +403,13 @@ fun PlayerHomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Featured Playgrounds",
+                                text = stringResource(R.string.featured_playgrounds_title),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = TextBlack
                             )
                             Text(
-                                text = "See More",
+                                text = stringResource(R.string.see_more),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = PrimaryBlue,
                                 modifier = Modifier.clickable { onNavigateToAllPlaygrounds() }
@@ -434,7 +442,7 @@ fun PlayerHomeScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "No playgrounds found",
+                                            text = stringResource(R.string.no_playgrounds_found),
                                             style = MaterialTheme.typography.bodyLarge,
                                             color = TextGray
                                         )
@@ -453,7 +461,7 @@ fun PlayerHomeScreen(
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(
-                                            text = "Failed to load playgrounds",
+                                            text = stringResource(R.string.error_load_playgrounds),
                                             style = MaterialTheme.typography.bodyLarge,
                                             color = TextGray
                                         )
@@ -462,7 +470,7 @@ fun PlayerHomeScreen(
                                             onClick = { viewModel.loadNearbyPlaygrounds() },
                                             colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
                                         ) {
-                                            Text("Retry")
+                                            Text(stringResource(R.string.action_retry))
                                         }
                                     }
                                 }
@@ -544,7 +552,7 @@ fun TopHeaderSection(
                                 error = {
                                     Image(
                                         painter = painterResource(R.drawable.profileguest),
-                                        contentDescription = "Profile",
+                                        contentDescription = stringResource(R.string.content_desc_profile),
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
                                     )
@@ -555,7 +563,7 @@ fun TopHeaderSection(
                         else -> {
                             Image(
                                 painter = painterResource(id = if (isGuest) R.drawable.profileguest else R.drawable.profileguest),
-                                contentDescription = "Profile",
+                                contentDescription = stringResource(R.string.content_desc_profile),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.clickable { onProfileClick() }
                             )
@@ -629,9 +637,9 @@ fun TopHeaderSection(
             } else {
                 Text(
                     text = if (isGuest) {
-                        "Hello, Guest!"
+                        stringResource(R.string.hello_guest)
                     } else {
-                        "Hello, ${userName?.substringBefore(" ") ?: "Player"}!"
+                        stringResource(R.string.hello_user, userName?.substringBefore(" ") ?: stringResource(R.string.player_default_name))
                     },
                     style = MaterialTheme.typography.titleMedium,
                     color = TextBlack
@@ -639,7 +647,7 @@ fun TopHeaderSection(
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Ready to join a match today?",
+                text = stringResource(R.string.ready_to_join_message),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextGray
             )
@@ -651,7 +659,7 @@ fun TopHeaderSection(
         IconButton(onClick = onAddClick) {
             Icon(
                 imageVector = Icons.Default.AddCircleOutline,
-                contentDescription = "Add",
+                contentDescription = stringResource(R.string.action_add),
                 tint = TextBlack,
                 modifier = Modifier.size(28.dp)
             )
@@ -662,7 +670,7 @@ fun TopHeaderSection(
             IconButton(onClick = onNotificationsClick) {
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
-                    contentDescription = "Notifications",
+                    contentDescription = stringResource(R.string.action_notifications),
                     tint = TextBlack,
                     modifier = Modifier.size(28.dp)
                 )
@@ -674,8 +682,14 @@ fun TopHeaderSection(
 // --- 2. FILTER CHIPS ---
 @Composable
 fun FilterSection() {
-    val filters = listOf("All", "Public", "Private", "Football", "Tennis")
-    var selectedFilter by remember { mutableStateOf("All") }
+    val filters = listOf(
+        stringResource(R.string.filter_all),
+        stringResource(R.string.filter_public),
+        stringResource(R.string.filter_private),
+        stringResource(R.string.filter_football),
+        stringResource(R.string.filter_tennis)
+    )
+    var selectedFilter by remember { mutableStateOf(filters[0]) }
 
     LazyRow(
         contentPadding = PaddingValues(horizontal = 20.dp),
@@ -708,10 +722,15 @@ fun FilterSection() {
 
 // --- 3. UPCOMING MATCH BANNER ---
 @Composable
-fun UpcomingMatchSection() {
+fun UpcomingMatchSection(
+    match: com.example.moveup.domain.model.Match? = null,
+    onMatchClick: (String) -> Unit = {}
+) {
+    if (match == null) return
+
     Column(modifier = Modifier.padding(horizontal = 20.dp)) {
         Text(
-            text = "Upcoming Match",
+            text = stringResource(R.string.upcoming_match_title),
             style = MaterialTheme.typography.titleLarge,
             color = TextBlack,
             modifier = Modifier.padding(bottom = 12.dp)
@@ -730,6 +749,7 @@ fun UpcomingMatchSection() {
                     .height(160.dp) // Card height
                     .clip(RoundedCornerShape(24.dp)) // Updated corner radius
                     .background(Color(0xFF007AFF)) // Blue base color
+                    .clickable { onMatchClick(match.id.toString()) }
             ) {
                 // Main Yellow Area with Content
                 Box(
@@ -746,26 +766,30 @@ fun UpcomingMatchSection() {
                     ) {
                         Spacer(modifier = Modifier.height(30.dp))
                         Text(
-                            "Ready To Play",
+                            stringResource(R.string.ready_to_play),
                             color = Color.White,
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
-                            "#MOVEUP_SQUAD",
+                            match.name,
                             color = PrimaryBlue,
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
+                        
+
+
+                        Spacer(modifier = Modifier.height(12.dp))
                         
                         Button(
-                            onClick = {},
+                            onClick = { onMatchClick(match.id.toString()) },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333)),
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                             modifier = Modifier.height(36.dp)
                         ) {
                             Text(
-                                "View Details ↗",
+                                stringResource(R.string.view_details),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White
                             )
@@ -773,7 +797,7 @@ fun UpcomingMatchSection() {
                     }
 
                     // Date Ribbon
-                    DateRibbon(modifier = Modifier.align(Alignment.TopStart).padding(start = 10.dp), date = "", time = "")
+                    DateRibbonForUpcomming(modifier = Modifier.align(Alignment.TopStart).padding(start = 5.dp,end=5.dp), date = match.date, time = match.startTime)
                 }
 
                 // Thin Blue Bottom Strip
@@ -1004,7 +1028,56 @@ fun SectionHeader(title: String) {
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
     )
 }
+@Composable
+fun DateRibbonForUpcomming(modifier: Modifier = Modifier,date:String,time:String) {
+    Log.d("DateRibbon", "Date: $date, Time: $time")
+    // Parse Date: "2025-12-27 00:00:00" -> "27 Dec"
+    val displayDate = try {
+        val cleanDate = date.split(" ")[0]
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val formatter = java.text.SimpleDateFormat("dd MMM", java.util.Locale.getDefault())
+        parser.parse(cleanDate)?.let { formatter.format(it) } ?: date
+    } catch (e: Exception) {
+        date
+    }
 
+    // Parse Time: "03:00:00" or "2025-12-27 03:00:00" -> "03:00"
+    val displayTime = try {
+        val cleanTime = if (time.contains(" ")) time.split(" ")[1] else time
+        val parser = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
+        val parserShort = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        val formatter = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+
+        var parsed = try { parser.parse(cleanTime) } catch(e: Exception) { null }
+        if (parsed == null) {
+            parsed = try { parserShort.parse(cleanTime) } catch(e: Exception) { null }
+        }
+        parsed?.let { formatter.format(it) } ?: time
+    } catch (e: Exception) {
+        time
+    }
+
+    Box (
+        modifier = modifier.size(70.dp).padding(start = 5.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(50.dp),
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) {
+            RibbonIcon()
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Top,
+            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
+        ) {
+            Text(displayDate, style = MaterialTheme.typography.labelMedium, color = Color.Black)
+            Spacer(modifier.height(5.dp))
+            Text(displayTime, style = MaterialTheme.typography.labelSmall,color = Color.Black)
+        }
+    }
+}
 @Composable
 fun DateRibbon(modifier: Modifier = Modifier,date:String,time:String) {
     Log.d("DateRibbon", "Date: $date, Time: $time")
@@ -1056,71 +1129,13 @@ fun DateRibbon(modifier: Modifier = Modifier,date:String,time:String) {
     }
 }
 
-@Composable
-fun HomeBottomNavigation(onProfileClick: () -> Unit = {}) {
-    NavigationBar(
-        containerColor = Color.White,
-        contentColor = PrimaryBlue
-    ) {
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.Home, contentDescription = null) },
-            label = { Text("Home", style = MaterialTheme.typography.labelSmall) },
-            selected = true,
-            onClick = {},
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = PrimaryBlue,
-                selectedTextColor = PrimaryBlue,
-                indicatorColor = Color.Transparent
-            )
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.Search, contentDescription = null) },
-            label = { Text("Search", style = MaterialTheme.typography.labelSmall) },
-            selected = false,
-            onClick = {},
-            colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = TextGray,
-                unselectedTextColor = TextGray
-            )
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.SportsSoccer, contentDescription = null) },
-            label = { Text("Sports", style = MaterialTheme.typography.labelSmall) },
-            selected = false,
-            onClick = {},
-            colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = TextGray,
-                unselectedTextColor = TextGray
-            )
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = null) },
-            label = { Text("Wallet", style = MaterialTheme.typography.labelSmall) },
-            selected = false,
-            onClick = {},
-            colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = TextGray,
-                unselectedTextColor = TextGray
-            )
-        )
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.PersonOutline, contentDescription = null) },
-            label = { Text("Profile", style = MaterialTheme.typography.labelSmall) },
-            selected = false,
-            onClick = onProfileClick,
-            colors = NavigationBarItemDefaults.colors(
-                unselectedIconColor = TextGray,
-                unselectedTextColor = TextGray
-            )
-        )
-    }
-}
 
 @Preview
 @Composable
 fun PlayerHomePreview() {
     PlayerHomeScreen()
 }
+
 
 
 // 1. Create the Custom Shape Class

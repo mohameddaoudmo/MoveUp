@@ -14,6 +14,12 @@ data class PaymentRequestDto(
  * Response DTO from /payment-sheet endpoint
  */
 data class PaymentSheetResponseDto(
+    @SerializedName("status") val status: Int,
+    @SerializedName("message") val message: String,
+    @SerializedName("data") val data: PaymentSheetDataDto
+)
+
+data class PaymentSheetDataDto(
     @SerializedName("paymentIntent")
     val paymentIntent: String,
     

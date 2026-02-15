@@ -339,3 +339,61 @@ fun SportItemShimmer() {
         }
     }
 }
+
+// Wallet Balance Shimmer
+@Composable
+fun WalletBalanceShimmer() {
+    Column {
+        ShimmerBox(
+            modifier = Modifier
+                .width(100.dp)
+                .height(20.dp)
+                .clip(RoundedCornerShape(4.dp))
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ShimmerBox(
+                    modifier = Modifier
+                        .width(200.dp)
+                        .height(50.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ShimmerBox(
+                    modifier = Modifier
+                        .width(40.dp)
+                        .height(24.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                )
+            }
+        }
+    }
+}
+
+// Transaction Item Shimmer
+@Composable
+fun TransactionItemShimmer() {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ShimmerBox(modifier = Modifier.size(40.dp).clip(CircleShape))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            ShimmerBox(modifier = Modifier.width(120.dp).height(20.dp).clip(RoundedCornerShape(4.dp)))
+            Spacer(Modifier.height(4.dp))
+            ShimmerBox(modifier = Modifier.width(80.dp).height(14.dp).clip(RoundedCornerShape(4.dp)))
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            ShimmerBox(modifier = Modifier.width(60.dp).height(20.dp).clip(RoundedCornerShape(4.dp)))
+            Spacer(Modifier.height(4.dp))
+            ShimmerBox(modifier = Modifier.width(40.dp).height(14.dp).clip(RoundedCornerShape(4.dp)))
+        }
+    }
+}
+
