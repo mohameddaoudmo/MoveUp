@@ -125,7 +125,8 @@ fun PlayerHomeScreen(
     onNavigateToSearch: () -> Unit = {},
     onNavigateToPlaygroundDetails: (String) -> Unit = {},
     onNavigateToWallet: () -> Unit = {},
-    onNavigateToNotifications: () -> Unit = {}
+    onNavigateToNotifications: () -> Unit = {},
+    onNavigateToMatches: () -> Unit = {}
 ) {
     var showLoginDialog by remember { mutableStateOf(false) }
 
@@ -245,11 +246,11 @@ fun PlayerHomeScreen(
                         onNavigateToProfile(userName ?: "Player", userProfileImage)
                     }
                 },
-                onSportsClick = onNavigateToPickSport,
+                onMatchesClick = onNavigateToMatches,
                 onSearchClick = onNavigateToSearch,
                 onWalletClick = onNavigateToWallet,
                 isSearchEnabled = true,
-                isSportsEnabled = true,
+                isMatchesEnabled = true,
                 isWalletEnabled = true,
                 isProfileEnabled = true
             ) 
@@ -771,7 +772,7 @@ fun UpcomingMatchSection(
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
-                            match.name,
+                           "#"+ match.name,
                             color = PrimaryBlue,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
@@ -1058,7 +1059,7 @@ fun DateRibbonForUpcomming(modifier: Modifier = Modifier,date:String,time:String
     }
 
     Box (
-        modifier = modifier.size(70.dp).padding(start = 5.dp)
+        modifier = modifier.size(70.dp).padding(start = 10.dp)
     ) {
         Box(
             modifier = Modifier

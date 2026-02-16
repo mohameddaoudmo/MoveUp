@@ -50,7 +50,7 @@ fun LanguagesScreen(
                 currentRoute = "profile",
                 onHomeClick = onHomeClick,
                 onSearchClick = onSearchClick,
-                onSportsClick = onSportsClick,
+                onMatchesClick = onSportsClick,
                 onWalletClick = onWalletClick,
                 onProfileClick = onProfileClick
             )

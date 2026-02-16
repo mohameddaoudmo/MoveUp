@@ -67,8 +67,7 @@ class WalletViewModel @Inject constructor(
         }
     }
 
-    fun loadTransactions() {
-        viewModelScope.launch {
+    fun loadTransactions() = viewModelScope.launch {
             walletRepository.getWalletTransactions().collect { result ->
                 when (result) {
                     is Result.Loading -> _transactionsState.value = TransactionHistoryState.Loading
@@ -77,12 +76,10 @@ class WalletViewModel @Inject constructor(
                 }
             }
         }
-    }
 
 
 
-    fun loadBalance() {
-        viewModelScope.launch {
+    fun loadBalance() = viewModelScope.launch {
             walletRepository.getWalletBalance().collect { result ->
                 when (result) {
                     is Result.Loading -> _balanceState.value = WalletBalanceState.Loading
@@ -91,10 +88,48 @@ class WalletViewModel @Inject constructor(
                 }
             }
         }
-    }
 
     fun resetPaymentState() {
         _paymentSheetState.value = PaymentSheetState.Idle
+    }
+
+    private val _withdrawState = MutableStateFlow<WithdrawState>(WithdrawState.Idle)
+    val withdrawState: StateFlow<WithdrawState> = _withdrawState.asStateFlow()
+
+    fun withdraw(amount: String) {
+        viewModelScope.launch {
+            walletRepository.withdraw(amount).collect { result ->
+                when (result) {
+                    is Result.Loading -> _withdrawState.value = WithdrawState.Loading
+                    is Result.Success -> {
+                        _withdrawState.value = WithdrawState.Success(result.data)
+                        loadBalance() // Refresh balance after withdraw
+                        loadTransactions() // Refresh transactions
+                    }
+                    is Result.Error -> _withdrawState.value = WithdrawState.Error(result.exception.message ?: "Failed to withdraw")
+                }
+            }
+        }
+    }
+
+    fun resetWithdrawState() {
+        _withdrawState.value = WithdrawState.Idle
+    }
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    fun refresh() {
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            // Load both balance and transactions concurrently
+            val balanceJob = loadBalance()
+            val transactionsJob = loadTransactions()
+            // Wait for both to complete
+            balanceJob.join()
+            transactionsJob.join()
+            _isRefreshing.value = false
+        }
     }
 }
 
@@ -117,4 +152,11 @@ sealed class WalletBalanceState {
     object Loading : WalletBalanceState()
     data class Success(val data: com.example.moveup.data.remote.dto.WalletBalanceResponseDto) : WalletBalanceState()
     data class Error(val message: String) : WalletBalanceState()
+}
+
+sealed class WithdrawState {
+    object Idle : WithdrawState()
+    object Loading : WithdrawState()
+    data class Success(val data: com.example.moveup.data.remote.dto.WithdrawResponseDto) : WithdrawState()
+    data class Error(val message: String) : WithdrawState()
 }

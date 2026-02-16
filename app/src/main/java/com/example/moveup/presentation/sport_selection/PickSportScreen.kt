@@ -331,7 +331,7 @@ fun SportSelectionContent(
                     currentRoute = "sports",
                     onHomeClick = onHomeClick,
                     onSearchClick = {}, // Sports page doesn't navigate to search typically
-                    onSportsClick = {}, // Already on sports
+                    onMatchesClick = {}, // Already on sports
                     onWalletClick = {}, // Not implemented in this screen
                     onProfileClick = onProfileClick
                 )

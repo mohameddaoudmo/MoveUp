@@ -262,6 +262,9 @@ fun NavGraph(
                                 popUpTo(Screen.PlayerHome.route) { inclusive = true }
                             }
                         },
+                        onNavigateToMatches = {
+                            navController.navigate(Screen.Matches.route)
+                        },
                         onNavigateToAllMatches = {
                             navController.navigate(Screen.Search.createRoute("matches"))
                         },
@@ -304,8 +307,8 @@ fun NavGraph(
                     onSearchClick = {
                         navController.navigate(Screen.Search.route)
                     },
-                    onSportsClick = {
-                        navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
+                    onMatchesClick = {
+                        navController.navigate(Screen.Matches.route)
                     },
                     onProfileClick = {
                         navController.navigate(Screen.Settings.route)
@@ -410,6 +413,33 @@ fun NavGraph(
                 )
             }
 
+            composable(route = Screen.Matches.route) {
+                com.example.moveup.presentation.matches.MatchesScreen(
+                    onNavigateToMatchDetails = { gameId ->
+                        navController.navigate(
+                            Screen.MatchDetails.createRoute(
+                                gameId,
+                                isGuest = false
+                            )
+                        )
+                    },
+                    onHomeClick = {
+                        navController.navigate(Screen.PlayerHome.route) {
+                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                        }
+                    },
+                    onSearchClick = {
+                        navController.navigate(Screen.Search.route)
+                    },
+                    onWalletClick = {
+                        navController.navigate(Screen.Wallet.route)
+                    },
+                    onProfileClick = {
+                        navController.navigate(Screen.Settings.route)
+                    }
+                )
+            }
+
             composable(route = Screen.AllPlaygrounds.route) {
                 com.example.moveup.presentation.playgrounds.AllPlaygroundsScreen(
                     onNavigateBack = {
@@ -492,8 +522,8 @@ fun NavGraph(
                             popUpTo(Screen.PlayerHome.route) { inclusive = true }
                         }
                     },
-                    onSportsClick = {
-                        navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
+                    onMatchesClick = {
+                        navController.navigate(Screen.Matches.route)
                     },
                     onWalletClick = {
                         navController.navigate(Screen.Wallet.route)

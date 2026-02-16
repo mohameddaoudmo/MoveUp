@@ -12,6 +12,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -69,9 +70,14 @@ class PlayerHomeViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             _isRefreshing.value = true
-            // Re-trigger the use case
-            getHomeDataUseCase().collect { result ->
+            try {
+                // Collect only the first non-loading result to ensure we update and stop refreshing
+                val result = getHomeDataUseCase().first { it !is Resource.Loading }
                 processResult(result)
+            } catch (e: Exception) {
+                // Handle potential errors if first() fails (unlikely unless flow is empty)
+                processResult(Resource.Error(e.message ?: "Refresh failed"))
+            } finally {
                 _isRefreshing.value = false
             }
         }

@@ -7,12 +7,15 @@ import com.example.moveup.presentation.common.TransactionItemShimmer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,11 +41,12 @@ val AppOrange = Color(0xFFE67E22)
 val AppRed = Color(0xFFE74C3C)
 val LightGrayBg = Color(0xFFF8F9FA)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WalletScreen(
     onHomeClick: () -> Unit = {},
     onSearchClick: () -> Unit = {},
-    onSportsClick: () -> Unit = {},
+    onMatchesClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     viewModel: WalletViewModel = hiltViewModel()
 ) {
@@ -115,6 +119,30 @@ fun WalletScreen(
         }
     }
     
+    val withdrawState by viewModel.withdrawState.collectAsState()
+    var showWithdrawDialog by remember { mutableStateOf(false) } // State for withdraw dialog
+
+    // Handle withdraw state
+    LaunchedEffect(withdrawState) {
+        when (val state = withdrawState) {
+            is WithdrawState.Success -> {
+                paymentSuccessMessage = state.data.message ?: "Withdrawal successful"
+                viewModel.resetWithdrawState()
+                // Balance and transactions are reloaded in ViewModel
+            }
+            is WithdrawState.Error -> {
+                paymentErrorMessage = state.message
+                viewModel.resetWithdrawState()
+            }
+            else -> {}
+        }
+    }
+
+    // Pull to Refresh State
+    @OptIn(ExperimentalMaterial3Api::class)
+    val pullRefreshState = rememberPullToRefreshState()
+    val isRefreshing by viewModel.isRefreshing.collectAsState()
+
     Scaffold(
         modifier = Modifier.systemBarsPadding(),
         containerColor = LightGrayBg,
@@ -124,17 +152,23 @@ fun WalletScreen(
                 currentRoute = "wallet",
                 onHomeClick = onHomeClick,
                 onSearchClick = onSearchClick,
-                onSportsClick = onSportsClick,
+                onMatchesClick = onMatchesClick,
                 onWalletClick = {}, // Already on wallet
                 onProfileClick = onProfileClick
             )
         }
     ) { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize()) {
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = { viewModel.refresh() },
+            state = pullRefreshState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
@@ -159,7 +193,8 @@ fun WalletScreen(
                 }
                 item { 
                     ActionButtons(
-                        onTopUpClick = { showTopUpDialog = true }
+                        onTopUpClick = { showTopUpDialog = true },
+                        onWithdrawClick = { showWithdrawDialog = true }
                     ) 
                 }
 //                item { BalanceBreakdownCard() }
@@ -215,6 +250,17 @@ fun WalletScreen(
                     }
                 )
             }
+
+            // Withdraw Dialog
+            if (showWithdrawDialog) {
+                WithdrawDialog(
+                    onDismiss = { showWithdrawDialog = false },
+                    onConfirm = { amount ->
+                        showWithdrawDialog = false
+                        viewModel.withdraw(amount)
+                    }
+                )
+            }
             
             // Success Snackbar - Positioned at Bottom
             paymentSuccessMessage?.let { message ->
@@ -261,7 +307,7 @@ fun WalletScreen(
             }
             
             // Loading indicator
-            if (paymentSheetState is PaymentSheetState.Loading) {
+            if (paymentSheetState is PaymentSheetState.Loading || withdrawState is WithdrawState.Loading) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -269,8 +315,55 @@ fun WalletScreen(
                     CircularProgressIndicator(color = AppBlue)
                 }
             }
+
+
         }
     }
+}
+
+@Composable
+fun WithdrawDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var amount by remember { mutableStateOf("") }
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.action_withdraw)) },
+        text = {
+            Column {
+                Text(text = "Enter amount to withdraw:")
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { if (it.all { char -> char.isDigit() || char == '.' }) amount = it },
+                    label = { Text("Amount") },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { 
+                    if (amount.isNotEmpty()) {
+                        onConfirm(amount)
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = AppBlue)
+            ) {
+                Text("Withdraw")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+        containerColor = Color.White
+    )
 }
 
 @Composable
@@ -310,8 +403,10 @@ fun BalanceHeader(balance: String = "8,656.60", currency: String = "USD") {
     }
 }
 
+
+
 @Composable
-fun ActionButtons(onTopUpClick: () -> Unit = {}) {
+fun ActionButtons(onTopUpClick: () -> Unit = {}, onWithdrawClick: () -> Unit = {}) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -331,7 +426,7 @@ fun ActionButtons(onTopUpClick: () -> Unit = {}) {
         }
         VerticalDivider(modifier = Modifier.height(30.dp), color = Color.White.copy(0.5f))
         Row(
-            Modifier.weight(1f).fillMaxHeight().clickable { },
+            Modifier.weight(1f).fillMaxHeight().clickable { onWithdrawClick() },
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {

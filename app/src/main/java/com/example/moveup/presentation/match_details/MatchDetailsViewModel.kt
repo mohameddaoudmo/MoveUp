@@ -1,7 +1,10 @@
 package com.example.moveup.presentation.match_details
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import androidx.lifecycle.ViewModel
@@ -9,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.moveup.domain.model.Match
 import com.example.moveup.domain.repository.MatchRepository
 import com.example.moveup.domain.repository.Result
+import com.example.moveup.core.util.Resource
 import com.example.moveup.util.GlobalErrorManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 
@@ -21,6 +25,7 @@ sealed class MatchDetailsUiState {
 @HiltViewModel
 class MatchDetailsViewModel @Inject constructor(
     private val matchRepository: MatchRepository,
+    private val userRepository: com.example.moveup.domain.repository.UserRepository,
     private val globalErrorManager: GlobalErrorManager
 ) : ViewModel() {
 
@@ -35,7 +40,9 @@ class MatchDetailsViewModel @Inject constructor(
                         MatchDetailsUiState.Loading
                     }
                     is Result.Success -> {
-                        MatchDetailsUiState.Success(result.data)
+                        val match = result.data
+                        fetchRatings(match)
+                        MatchDetailsUiState.Success(match)
                     }
                     is Result.Error -> {
                         globalErrorManager.showApiError { loadMatchDetails(matchId) }
@@ -43,6 +50,33 @@ class MatchDetailsViewModel @Inject constructor(
                             result.exception.message ?: "Failed to load match details"
                         )
                     }
+                }
+            }
+        }
+    }
+
+    private fun fetchRatings(match: Match) {
+        viewModelScope.launch {
+            // Fetch ratings for players
+            val updatedPlayers = match.players.map { player ->
+                async {
+                    var newRating = player.averageRating
+                    userRepository.getAverageRatingById(player.id).collect { resource ->
+                        if (resource is Resource.Success) {
+                            // Parse string "4.5" to Double
+                            newRating = resource.data?.data?.toDoubleOrNull() ?: player.averageRating
+                        }
+                    }
+                    player.copy(averageRating = newRating)
+                }
+            }.awaitAll()
+
+            // Update state with new ratings
+            _matchDetailsState.update { currentState ->
+                if (currentState is MatchDetailsUiState.Success && currentState.match.id == match.id) {
+                    currentState.copy(match = currentState.match.copy(players = updatedPlayers))
+                } else {
+                    currentState
                 }
             }
         }

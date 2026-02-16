@@ -43,6 +43,7 @@ data class Playground(
     val media: List<Media> = emptyList(),
     val slots: List<String>,
     val about: String? = null,
+    val averageRating: Double = 0.0,
     // Disability Features
     val disabilityParking: Boolean = false,
     val disabilityActivityAreas: Boolean = false,
@@ -71,7 +72,8 @@ data class Organizer(
     val email: String,
     val phone: String,
     val image: String,
-    val gender: String?
+    val gender: String?,
+    val averageRating: Double = 0.0
 )
 
 data class Player(
@@ -84,7 +86,8 @@ data class Player(
     val image: String,
     val gender: String?,
     val teamSide: String?,
-    val position: String?
+    val position: String?,
+    val averageRating: Double = 0.0
 )
 
 data class Pagination(

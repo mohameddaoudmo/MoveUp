@@ -37,11 +37,11 @@ fun UnifiedBottomNavigationBar(
     currentRoute: String,
     onHomeClick: () -> Unit,
     onSearchClick: () -> Unit,
-    onSportsClick: () -> Unit,
+    onMatchesClick: () -> Unit,
     onWalletClick: () -> Unit,
     onProfileClick: () -> Unit,
     isSearchEnabled: Boolean = true,
-    isSportsEnabled: Boolean = true,
+    isMatchesEnabled: Boolean = true,
     isWalletEnabled: Boolean = true,
     isProfileEnabled: Boolean = true
 ) {
@@ -80,13 +80,13 @@ fun UnifiedBottomNavigationBar(
             )
         )
         
-        // Sports
+        // Matches
         NavigationBarItem(
-            icon = { Icon(Icons.Default.SportsSoccer, contentDescription = "Sports") },
-            label = { Text("Sports", style = MaterialTheme.typography.labelSmall) },
-            selected = currentRoute == BottomNavRoute.Sports.route,
-            onClick = onSportsClick,
-            enabled = isSportsEnabled,
+            icon = { Icon(Icons.Default.SportsSoccer, contentDescription = "Matches") },
+            label = { Text("Matches", style = MaterialTheme.typography.labelSmall) },
+            selected = currentRoute == BottomNavRoute.Matches.route,
+            onClick = onMatchesClick,
+            enabled = isMatchesEnabled,
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = NavigationTheme.PrimaryBlue,
                 selectedTextColor = NavigationTheme.PrimaryBlue,
@@ -143,11 +143,11 @@ fun HomeBottomNavigation(
     currentRoute: String,
     onHomeClick: () -> Unit = {},
     onSearchClick: () -> Unit = {},
-    onSportsClick: () -> Unit = {},
+    onMatchesClick: () -> Unit = {},
     onWalletClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     isSearchEnabled: Boolean = true,
-    isSportsEnabled: Boolean = true,
+    isMatchesEnabled: Boolean = true,
     isWalletEnabled: Boolean = true,
     isProfileEnabled: Boolean = true
 ) {
@@ -155,11 +155,11 @@ fun HomeBottomNavigation(
         currentRoute = currentRoute,
         onHomeClick = onHomeClick,
         onSearchClick = onSearchClick,
-        onSportsClick = onSportsClick,
+        onMatchesClick = onMatchesClick,
         onWalletClick = onWalletClick,
         onProfileClick = onProfileClick,
         isSearchEnabled = isSearchEnabled,
-        isSportsEnabled = isSportsEnabled,
+        isMatchesEnabled = isMatchesEnabled,
         isWalletEnabled = isWalletEnabled,
         isProfileEnabled = isProfileEnabled
     )

@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -100,7 +101,7 @@ fun SettingsScreen(
                 currentRoute = "profile",
                 onHomeClick = onHomeClick,
                 onSearchClick = onSearchClick,
-                onSportsClick = onSportsClick,
+                onMatchesClick = onSportsClick,
                 onWalletClick = onWalletClick,
                 onProfileClick = {} // Already on settings
             )
@@ -172,12 +173,16 @@ fun SettingsScreen(
                         showChevron = false,
                         onClick = { notificationsEnabled = !notificationsEnabled }
                     ) {
+                        val isDark = isSystemInDarkTheme()
                         Switch(
                             checked = notificationsEnabled, 
                             onCheckedChange = { notificationsEnabled = it },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
-                                checkedTrackColor = Color(0xFF007AFF)
+                                checkedTrackColor = Color(0xFF007AFF),
+                                uncheckedThumbColor = Color.White,
+                                uncheckedTrackColor = if (isDark) Color(0xFF39393D) else Color(0xFFE9E9EA),
+                                uncheckedBorderColor = Color.Transparent,
                             )
                         )
                     }

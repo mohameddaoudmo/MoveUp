@@ -2,62 +2,23 @@ package com.example.moveup.presentation.match_details
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AttachMoney
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.SportsSoccer
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,8 +28,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -76,20 +35,17 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.moveup.R
 import com.example.moveup.domain.model.Match
-import com.example.moveup.presentation.common.LocalNavAnimatedVisibilityScope
-import com.example.moveup.presentation.common.LocalSharedTransitionScope
-import com.example.moveup.presentation.common.MediaGallerySection
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-// --- Colors Definition (Based on your UI) ---
-val PrimaryBlue = Color(0xFF007AFF)
-val LightBlueBg = Color(0xFFE3F2FD)
-val YellowAccent = Color(0xFFFFC107)
-val TextDark = Color(0xFF111111)
-val TextGray = Color(0xFF757575)
-val DangerRed = Color(0xFFD32F2F)
+// --- Colors ---
+val BluePrimary = Color(0xFF007AFF)
+val TextBlack = Color(0xFF1D1D1D)
+val TextGray = Color(0xFF888888)
 val SurfaceBg = Color(0xFFF9F9F9)
+val YellowAccent = Color(0xFFFFD700)
+val LightBlueBg = Color(0xFFEAF4FF)
+val DangerRed = Color(0xFFD32F2F)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,56 +64,41 @@ fun MatchDetailsScreen(
     var showLoginDialog by remember { mutableStateOf(false) }
     var showInsufficientFundsDialog by remember { mutableStateOf(false) }
 
-    
     // Load match details when screen opens
     LaunchedEffect(gameId) {
         viewModel.loadMatchDetails(gameId)
     }
 
-
-
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Match Details",      color = Color.Black ,          style = MaterialTheme.typography.headlineSmall,
-                ) },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.Black)
-                    }
-                },
-                actions = {
-                    val context = LocalContext.current
-                    IconButton(onClick = {
-                        shareMatch(context, gameId)
-                    }) {
-                        Icon(Icons.Default.Share,  tint = Color.Black,contentDescription = "Share")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White
-                )
+            MatchTopBar(
+                onBack = onBackClick,
+                onShare = {
+                     // Share logic placeholder
+                }
             )
         },
         bottomBar = {
-            val price = if (matchDetailsState is MatchDetailsUiState.Success) {
-                (matchDetailsState as MatchDetailsUiState.Success).match.price
-            } else {
-                "--"
+            if (matchDetailsState is MatchDetailsUiState.Success) {
+                val match = (matchDetailsState as MatchDetailsUiState.Success).match
+                // Logic: Show "Join Match" only on Info tab or always? Design says "Join Match" is sticky.
+                // Assuming logic: If already joined, maybe show "Joined" or nothing?
+                // For now, adhering to design "BottomJoinButton"
+                 BottomJoinButton(
+                     price = "${match.currency} ${match.price}",
+                     onJoinClick = {
+                        if (isGuest) {
+                            showLoginDialog = true
+                        } else {
+                            onJoinMatchClick()
+                        }
+                     }
+                 )
             }
-            BottomJoinBar(
-                price = price,
-                onJoinClick = {
-                    if (isGuest) {
-                        showLoginDialog = true
-                    } else {
-                        onJoinMatchClick()
-                    }
-            })
         },
-
         containerColor = Color.White
     ) { paddingValues ->
+        
         if (showLoginDialog) {
             com.example.moveup.presentation.common.LoginDialog(
                 onDismiss = { showLoginDialog = false },
@@ -171,9 +112,9 @@ fun MatchDetailsScreen(
                 }
             )
         }
-        
+
         if (showInsufficientFundsDialog) {
-            androidx.compose.material3.AlertDialog(
+             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showInsufficientFundsDialog = false },
                 title = { Text("Insufficient Funds", fontWeight = FontWeight.Bold) },
                 text = { Text("You don't have enough money in your wallet. Please charge to continue.") },
@@ -184,7 +125,7 @@ fun MatchDetailsScreen(
                             onNavigateToWallet()
                         }
                     ) {
-                        Text("Charge Wallet", color = PrimaryBlue, fontWeight = FontWeight.Bold)
+                        Text("Charge Wallet", color = BluePrimary, fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -200,327 +141,362 @@ fun MatchDetailsScreen(
 
         when (val state = matchDetailsState) {
             is MatchDetailsUiState.Loading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues)
-                ) {
-                    MatchDetailsShimmer()
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = BluePrimary)
                 }
             }
             is MatchDetailsUiState.Success -> {
-                MatchDetailsContent(
+                MatchDetailsContentNew(
                     match = state.match,
-                    gameId = gameId,
                     paddingValues = paddingValues,
-                    onNavigateToPlayground = onNavigateToPlayground,
-                    onJoinMatchClick = onJoinMatchClick
+                    onNavigateToPlayground = onNavigateToPlayground
                 )
             }
             is MatchDetailsUiState.Error -> {
-                if (state.message == "INSUFFICIENT_FUNDS") {
-                    // Show dialog and keep showing content if available (though likely not available if join failed)
-                    // Or show a retry screens. But if we are here via join failure, we likely already have content?
-                    // Actually, join logic is usually handled separate from "details loading".
-                    // Wait, MatchDetailsViewModel.loadMatchDetails updates matchDetailsState.
-                    // JoinMatch logic is distinct. JoinMatch likely triggers a separate state or just a one-off event.
-                    
-                    // IF joinMatch flow is handled in ViewModel and updates `matchDetailsState` to Error, 
-                    // then the content will disappear.
-                    // This is less than ideal. Usually join is an action, not replacing the whole screen state.
-                    // BUT, checking ViewModel (I viewed it earlier):
-                    // MatchDetailsViewModel ONLY has `loadMatchDetails`.
-                    // It does NOT have `joinMatch`.
-                    
-                    // So where is `joinMatch` called? 
-                    // `onJoinMatchClick` is passed from parent.
-                    // `MatchDetailsScreen` receives `onJoinMatchClick`.
-                    // The caller `NavGraph` likely defines `onJoinMatchClick`.
-                    
-                    // If `onJoinMatchClick` performs the join, handling the error there is better?
-                    // The user said "if i got 407 ... go to Wallet".
-                    // If `onJoinMatchClick` is in `NavGraph`, I should check `NavGraph`.
-                    // If `NavGraph` calls a ViewModel to join, I need to see THAT ViewModel.
-                    
-                    // Wait, `MatchDetailsScreen` takes `viewModel: MatchDetailsViewModel`.
-                    // And `onJoinMatchClick` is a lambda.
-                    
-                    // I need to check `NavGraph` to see what `onJoinMatchClick` does.
-                    // If it calls another ViewModel (e.g. `JoinMatchViewModel` or generic one), I need to handle error there.
-                    
-                    // Assuming for now generic error showing. I will modify this block to handle "INSUFFICIENT_FUNDS" specially.
-                    LaunchedEffect(state.message) {
-                        if (state.message == "INSUFFICIENT_FUNDS") {
-                             showInsufficientFundsDialog = true
-                        }
-                    }
-                    
-                    // If we just failed to join, we probably don't want to replace the whole screen with Error.
-                    // But if `matchDetailsState` becomes Error, the content is GONE.
-                    // This implies `MatchDetailsViewModel` DOES handle join and updates state to Error?
-                    // OR `onJoinMatchClick` triggers a reload that fails?
-                    
-                    // Let's re-verify MatchDetailsViewModel.
-                    // It only has `loadMatchDetails`.
-                    
-                    // So `matchDetailsState` only reflects LOAD state.
-                    // If `joinMatch` fails, `matchDetailsState` should NOT change to Error unless `loadMatchDetails` is called and fails.
-                    // But `joinMatch` (POST) shouldn't affect `getMatch` (GET) unless the user refreshes.
-                    
-                    // Maybe the User meant when they CLICK join.
-                    // The log shows `POST .../matches/join` failing.
-                    
-                    // Who calls `joinMatch`?
-                    // The log shows `okhttp` making the call.
-                    // It must be initiated from UI.
-                    
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (state.message != "INSUFFICIENT_FUNDS") {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = state.message,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = DangerRed
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Button(
-                                    onClick = { viewModel.loadMatchDetails(gameId) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
-                                ) {
-                                    Text("Retry")
-                                }
-                            }
-                        } else {
-                             // If insufficient funds, we just showed the dialog. 
-                             // We might want to show a retry button or just empty box while dialog is up.
-                             // Ideally we wouldn't be in Error state for Join failure if we want to keep showing details.
-                             // But if this is how it is wired, we show nothing or retry.
-                        }
-                    }
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = state.message,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = DangerRed
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(
-                                onClick = { viewModel.loadMatchDetails(gameId) },
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
-                            ) {
-                                Text("Retry")
-                            }
+                 if (state.message == "INSUFFICIENT_FUNDS") {
+                    LaunchedEffect(Unit) { showInsufficientFundsDialog = true }
+                 }
+                 Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(text = state.message, color = DangerRed)
+                         Button(onClick = { viewModel.loadMatchDetails(gameId) }) {
+                            Text("Retry")
                         }
                     }
                 }
             }
-            is MatchDetailsUiState.Idle -> {
-                // Initial state
-            }
+            else -> {}
         }
     }
 }
 
-// --- MatchDetailsContent with real data ---
 @Composable
-fun MatchDetailsContent(
+fun MatchDetailsContentNew(
     match: Match,
-    gameId: String,
     paddingValues: PaddingValues,
-    onNavigateToPlayground: (String) -> Unit,
-    onJoinMatchClick: () -> Unit = {},
-
-    ) {
-    // Use media array if available, fallback to images
-    val playgroundMedia = if (match.playground.media.isNotEmpty()) {
-        match.playground.media
-    } else {
-        // Fallback: create Media objects from old images field
-        match.playground.images.mapIndexed { index, url ->
-            com.example.moveup.domain.model.Media(
-                id = index,
-                url = url,
-                type = "image",
-                collection = "images"
-            )
-        }
-    }
+    onNavigateToPlayground: (String) -> Unit
+) {
+    var selectedTabIndex by remember { mutableIntStateOf(0) }
+    val tabs = listOf("Info", "Chat", "Reviews")
     
-    // State for the currently selected media
-    var selectedMedia by remember { mutableStateOf(playgroundMedia.firstOrNull()) }
-    // State for the selected media index
-    var selectedMediaIndex by remember { mutableStateOf(0) }
-    // State for full screen viewer (consolidated)
-    var showFullScreenGallery by remember { mutableStateOf(false) }
-    // var showFullScreenVideo by remember { mutableStateOf(false) } // Removed
-
-    // If media changes (e.g. data reload), update selectedMedia
-    LaunchedEffect(match.playground.media) {
-        if (selectedMedia == null && playgroundMedia.isNotEmpty()) {
-            selectedMedia = playgroundMedia.first()
-        }
-    }
-
-    // Show Unified Full Screen Media Gallery
-    if (showFullScreenGallery) {
-        com.example.moveup.presentation.common.FullScreenMediaViewer(
-            mediaList = playgroundMedia,
-            initialIndex = selectedMediaIndex,
-            onDismiss = { showFullScreenGallery = false }
-        )
-    }
-    
-    // Removed old separate viewers logic
+    // Determine match state for Reviews tab
+    // Logic: If status is 'finished', 'completed', 'played' -> Match Ended
+    val isMatchEnded = match.status.lowercase() in listOf("finished", "completed", "played", "done")
 
     Column(
         modifier = Modifier
             .padding(paddingValues)
-            .verticalScroll(rememberScrollState())
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
     ) {
-        // 1. Image/Media Gallery Section
-        MediaGallerySection(
-            media = selectedMedia,
-            itemId = gameId,
-            allMedia = playgroundMedia,
-            onMediaClick = {
-                // Open unified viewer for any media type
-                showFullScreenGallery = true
-            },
-            onThumbnailClick = { index, newMedia ->
-                selectedMediaIndex = index
-                selectedMedia = newMedia
-            }
+        // 1. Header Images
+        val mainImage = match.playground.image.ifEmpty { match.playground.images.firstOrNull() ?: "" }
+        ImageGallerySection(
+            image = mainImage,
+            gameId = match.id.toString(),
+            images = match.playground.images
         )
 
-        // 2. Main Content Body
-        Column(modifier = Modifier.padding(16.dp)) {
-            
-            // Title & Tag
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = match.name,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = PrimaryBlue
-                    )
-                    Text(
-                        text = match.playground.name,
-                        fontSize = 14.sp,
-                        color = TextGray
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, PrimaryBlue),
-                    color = Color.Transparent
-                ) {
-                    Text(
-                        text = "Public",
-                        color = PrimaryBlue,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                    )
-                }
+        // 2. Tabs
+        TabRow(
+            selectedTabIndex = selectedTabIndex,
+            containerColor = Color.White,
+            contentColor = BluePrimary,
+            indicator = { tabPositions ->
+                TabRowDefaults.SecondaryIndicator(
+                    Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
+                    color = BluePrimary
+                )
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Organizer Row
-            OrganizerRow(
-                organizerName = "${match.organizer.firstName} ${match.organizer.lastName}",
-                organizerImage = match.organizer.image
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Date Time Card
-            DateTimeCard(
-                date = match.date,
-                startTime = match.startTime,
-                endTime = match.endTime
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Attendees
-            AttendeesRow(
-                playersCount = match.playersCount,
-                playersPerSide = match.playersPerSide,
-                players = match.players
-            ){
-onJoinMatchClick()
+        ) {
+            tabs.forEachIndexed { index, title ->
+                Tab(
+                    selected = selectedTabIndex == index,
+                    onClick = { selectedTabIndex = index },
+                    text = {
+                        Text(
+                            text = title,
+                            fontSize = 16.sp,
+                            fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selectedTabIndex == index) BluePrimary else TextGray
+                        )
+                    }
+                )
             }
+        }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // About Section (Expandable)
-            ExpandableAboutSection(about = match.about)
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Info List (Location, type, etc)
-            InfoItem(
-                icon = Icons.Default.LocationOn,
-                iconBg = LightBlueBg,
-                title = match.playground.name,
-                subtitle = match.playground.address,
-                hasArrow = true,
-                onClick = { onNavigateToPlayground(match.playground.id.toString()) }
-            )
-            InfoItem(
-                icon = Icons.Default.SportsSoccer,
-                iconBg = LightBlueBg,
-                title = "${match.playersPerSide}-a-Side",
-                subtitle = match.playground.grassType
-            )
-            InfoItem(
-                icon = Icons.Default.Person,
-                iconBg = LightBlueBg,
-                title = "Gender",
-                subtitle = match.gender?.replaceFirstChar { it.uppercase() } ?: "Mixed"
-            )
-            InfoItem(
-                icon = Icons.Default.AttachMoney,
-                iconBg = LightBlueBg,
-                title = "Price",
-                subtitle = "$ ${match.price} Per Player"
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Refund Policy
-            RefundPolicyCard()
-            
-            // Extra space for scrolling above bottom bar
-            Spacer(modifier = Modifier.height(20.dp))
+        // 3. Content Body
+        when (selectedTabIndex) {
+            0 -> InfoTabContent(match = match, onNavigateToPlayground = onNavigateToPlayground)
+            1 -> ChatTabContent()
+            2 -> ReviewsTabContent(match = match, isMatchEnded = isMatchEnded)
         }
     }
 }
 
-// --- Sub-Components ---
+// -----------------------------------------------------------
+// TAB 1: INFO CONTENT
+// -----------------------------------------------------------
+@Composable
+fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit) {
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text(match.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextBlack)
+        Text(match.playground.name, fontSize = 14.sp, color = TextGray)
 
+        Spacer(modifier = Modifier.height(16.dp))
 
+        // Organizer
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val organizerImage = match.organizer.image
+             Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(LightBlueBg),
+                contentAlignment = Alignment.Center
+            ) {
+                 if (organizerImage.isNotEmpty()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(organizerImage)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(Icons.Filled.Person, contentDescription = null, tint = BluePrimary)
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text("${match.organizer.firstName} ${match.organizer.lastName}", fontWeight = FontWeight.Bold)
+                Text("Match Organizer", fontSize = 12.sp, color = TextGray)
+            }
+        }
 
-// Keep old ImageGallerySection for backward compatibility
-@OptIn(ExperimentalSharedTransitionApi::class)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Date Card
+        DateCard(match = match)
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Attendees Row (Dynamic)
+        AttendeesSection(match = match, onClick = { /* TODO: Navigate to Attendees List */ })
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // About
+        Text("About Match", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            match.about ?: "No description available.",
+            color = TextGray,
+            fontSize = 14.sp,
+            lineHeight = 20.sp
+        )
+         // Assuming 'Show More' functionality could be added later if text is long
+        // Text("Show More", color = BluePrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Details List
+        DetailItem(
+            icon = Icons.Default.LocationOn, 
+            title = match.playground.name, 
+            subtitle = match.playground.address, 
+            hasArrow = true,
+            onClick = { onNavigateToPlayground(match.playground.id.toString())}
+        )
+        DetailItem(Icons.Default.SportsSoccer, "${match.playersPerSide}-a-Side", "Friendly Match") // Type hardcoded? Status?
+        DetailItem(Icons.Default.Person, "Gender", match.gender ?: "Co-ed")
+        DetailItem(Icons.Default.AttachMoney, "Price", "${match.currency} ${match.price} Per Player")
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Refund Policy (Static for now)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = BluePrimary),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Info, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Refund Policy", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "Full refund available up to 24 hours before the match. 50% refund between 24-12 hours.",
+                    color = Color.White,
+                    fontSize = 13.sp
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(80.dp)) // Space for bottom bar
+    }
+}
+
+// -----------------------------------------------------------
+// TAB 2: CHAT CONTENT
+// -----------------------------------------------------------
+@Composable
+fun ChatTabContent() {
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text("Comments", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        CommentItem("Duha Osama", "Midfielder", "Great player! Always focused and plays with high energy.")
+        CommentItem("Mohamed Alaa", "Midfielder", "Good effort, but needs to improve communication.")
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text("Send Message", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Spacer(modifier = Modifier.height(8.dp))
+        
+        OutlinedTextField(
+            value = "",
+            onValueChange = {},
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp),
+            placeholder = { Text("Make sure you have all match details ready...", fontSize = 13.sp, color = TextGray) },
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = Color.LightGray,
+                focusedBorderColor = BluePrimary
+            )
+        )
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        Button(
+            onClick = {},
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = BluePrimary),
+            shape = RoundedCornerShape(8.dp)
+        ) {
+            Text("Submit Message", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+        
+        Spacer(modifier = Modifier.height(40.dp))
+    }
+}
+
+// -----------------------------------------------------------
+// TAB 3: REVIEWS CONTENT (Conditional)
+// -----------------------------------------------------------
+@Composable
+fun ReviewsTabContent(match: Match, isMatchEnded: Boolean) {
+    if (!isMatchEnded) {
+        // --- STATE 1: MATCH NOT ENDED (Empty State) ---
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 60.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(150.dp)
+                    .background(Color(0xFFEEEEEE), CircleShape), // Grey placeholder
+                contentAlignment = Alignment.Center
+            ) {
+                Text("☁️", fontSize = 60.sp) // Emoji representation
+            }
+            
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = "No Reviews Available yet",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                color = TextBlack
+            )
+        }
+    } else {
+        // --- STATE 2: MATCH ENDED (Review List) ---
+        Column(modifier = Modifier.padding(16.dp)) {
+            
+            // Section 1: Playground Reviews
+            Text("Playground", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            ReviewRowItem(
+                imageVector = Icons.Default.Stadium,
+                title = match.playground.name,
+                subtitle = match.playground.grassType, // Using grassType as subtitle for playground
+                rating = match.playground.averageRating
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Section 2: Player Reviews
+            Text("Players", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (match.players.isNotEmpty()) {
+                match.players.forEach { player ->
+                    ReviewRowItem(
+                        imageVector = Icons.Default.Person,
+                        title = "${player.firstName} ${player.lastName}",
+                        subtitle = player.position ?: "Player",
+                        rating = player.averageRating,
+                        imageUrl = player.image // Pass image URL if available
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+            } else {
+                 Text("No players to review yet.", fontSize = 14.sp, color = TextGray)
+            }
+            
+            Spacer(modifier = Modifier.height(24.dp))
+            
+            Button(
+                onClick = {},
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6C757D)), // Greyish blue
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text("Submit Comment", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+            
+            Spacer(modifier = Modifier.height(40.dp))
+        }
+    }
+}
+
+// -----------------------------------------------------------
+// HELPER COMPONENTS
+// -----------------------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MatchTopBar(onBack: () -> Unit, onShare: () -> Unit) {
+    TopAppBar(
+        title = {
+            Text("Match Details", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+        },
+        actions = {
+            IconButton(onClick = onShare) {
+                Icon(Icons.Default.Share, contentDescription = "Share") 
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+    )
+}
+
 @Composable
 fun ImageGallerySection(
     image: String, 
@@ -529,87 +505,52 @@ fun ImageGallerySection(
     onImageClick: () -> Unit = {},
     onThumbnailClick: (Int, String) -> Unit = { _, _ -> }
 ) {
+    // State for the currently displayed image
+    var currentImage by remember { mutableStateOf(image) }
     
+    // Update if the main image prop changes
+    LaunchedEffect(image) {
+        if (currentImage.isEmpty() && image.isNotEmpty()) {
+            currentImage = image
+        }
+    }
+
     Column {
-        // Main Image (Dynamic from selectedImage)
+        // Main Image
         Box(modifier = Modifier
             .fillMaxWidth()
             .height(220.dp)
             .padding(16.dp)) {
                 
-            val sharedTransitionScope = LocalSharedTransitionScope.current
-            val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
-
-            if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-                with(sharedTransitionScope) {
-                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .sharedElement(
-                                rememberSharedContentState(key = "game_image_$gameId"),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                boundsTransform = { _, _ ->
-                                    androidx.compose.animation.core.tween(300)
-                                }
-                            )
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color.LightGray) // Placeholder background to avoid transparency during load
-                            .clickable { onImageClick() }
-                    ) {
-                             if (image.isNotEmpty() && image != "http://move-up.gostcode.com/public/placeholders/user.png") {
-                                AsyncImage(
-                                    model = ImageRequest.Builder(LocalContext.current)
-                                        .data(image)
-                                        .placeholder(R.drawable.playgroundplaceholder)
-                                        .error(R.drawable.noaviableplayground)
-                                        .build(),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            } else {
-                                Image(
-                                    painter = painterResource(R.drawable.noaviableplayground), 
-                                    contentScale = ContentScale.Crop, 
-                                    contentDescription = "",
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                    }
-                }
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.Transparent,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clickable { onImageClick() } // Make main image clickable
-                ) {
-                    if (image.isNotEmpty() && image != "http://move-up.gostcode.com/public/placeholders/user.png") {
-                        AsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data(image)
-                                .crossfade(true)
-                                .placeholder(R.drawable.playgroundplaceholder)
-                                .error(R.drawable.noaviableplayground)
-                                .build(),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                         Image(
-                            painter = painterResource(R.drawable.noaviableplayground), 
-                            contentScale = ContentScale.Crop, 
-                            contentDescription = "",
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.LightGray,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable { onImageClick() }
+            ) {
+                if (currentImage.isNotEmpty()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(currentImage)
+                            .placeholder(R.drawable.playgroundplaceholder)
+                            .error(R.drawable.noaviableplayground)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = "Main Image",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                     // Placeholder or Error
+                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                         Icon(Icons.Default.Image, contentDescription = null, tint = Color.White, modifier = Modifier.size(48.dp))
+                     }
                 }
             }
         }
 
-        // Thumbnails Row (from match.playground.images)
+        // Thumbnails Row
         if (images.isNotEmpty()) {
             Row(
                 modifier = Modifier
@@ -619,182 +560,111 @@ fun ImageGallerySection(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 images.forEachIndexed { index, imageUrl ->
-                     val validUrl = if (imageUrl == "http://move-up.gostcode.com/public/placeholders/user.png") null else imageUrl
                     Box(
                         modifier = Modifier
                             .size(80.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color.LightGray)
-                            .clickable { onThumbnailClick(index, imageUrl) } // Handle thumbnail click
+                            .clickable { 
+                                currentImage = imageUrl
+                                onThumbnailClick(index, imageUrl) 
+                            }
                     ) {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
-                                .data(validUrl)
-                                .crossfade(true)
+                                .data(imageUrl)
                                 .placeholder(R.drawable.playgroundplaceholder)
                                 .error(R.drawable.noaviableplayground)
+                                .crossfade(true)
                                 .build(),
-                            contentDescription = null,
+                            contentDescription = "Thumbnail",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-fun OrganizerRow(organizerName: String = "Organizer", organizerImage: String = "") {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        // Avatar
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(LightBlueBg),
-            contentAlignment = Alignment.Center
-        ) {
-            if (organizerImage.isNotEmpty()) {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(organizerImage)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Icon(Icons.Default.Person, contentDescription = null, tint = PrimaryBlue)
-            }
-        }
-        
-        Spacer(modifier = Modifier.width(12.dp))
-        
-        Column {
-            Text(organizerName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text("Match Organizer", color = TextGray, fontSize = 14.sp)
-        }
-    }
-}
+fun DateCard(match: Match) {
+    // Formatting
+    val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    val dayFormat = SimpleDateFormat("dd", Locale.getDefault())
+    val monthFormat = SimpleDateFormat("MMM", Locale.getDefault())
+    val dayNameFormat = SimpleDateFormat("EEEE", Locale.getDefault())
+    
+    val dateObj = try { inputFormat.parse(match.date.split(" ")[0]) } catch (e: Exception) { null }
+    val day = dateObj?.let { dayFormat.format(it) } ?: "00"
+    val month = dateObj?.let { monthFormat.format(it) } ?: "ABC"
+    val dayName = dateObj?.let { dayNameFormat.format(it) } ?: "Day"
 
-@Composable
-fun DateTimeCard(
-    date: String = "2025-12-11",
-    startTime: String = "03:00:00",
-    endTime: String = "04:00:00"
-) {
-    // Parse date and time
-    // Parse date and time
-    val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    val displayDateFormat = SimpleDateFormat("dd MMM", Locale.getDefault())
-    val dayFormat = SimpleDateFormat("EEEE", Locale.getDefault())
-    
-    // Support multiple potential formats for robustness
-    val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-    val timeFormatShort = SimpleDateFormat("HH:mm", Locale.getDefault()) 
-    val displayTimeFormat = SimpleDateFormat("HH:mm", Locale.getDefault()) // User wants 03:00 (24h or just HH:mm without seconds)
-
-    val cleanDateString = date.split(" ")[0] // Take only the date part "2025-12-27"
-    val parsedDate = try { dateFormat.parse(cleanDateString) } catch (e: Exception) { null }
-    
-    val displayDate = parsedDate?.let { displayDateFormat.format(it) } ?: "10 Mar"
-    val dayName = parsedDate?.let { dayFormat.format(it) } ?: "Sunday"
-    
-    // Helper to parse time from "03:00:00", "03:00", or full datetime "2025-12-27 00:00:00"
+    // Time formatting helper
     fun parseTime(timeStr: String): String {
-        return try {
-             // If it contains date part, split it
-             val cleanTime = if (timeStr.contains(" ")) timeStr.split(" ")[1] else timeStr
-             
-             // Try parsing with seconds first
-             var date = try { timeFormat.parse(cleanTime) } catch(e: Exception) { null }
-             // If failed, try short format
-             if (date == null) {
-                 date = try { timeFormatShort.parse(cleanTime) } catch(e: Exception) { null }
-             }
-             
-             date?.let { displayTimeFormat.format(it) } ?: timeStr
-        } catch (e: Exception) {
-            timeStr
-        }
+         val inFmt = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+         val outFmt = SimpleDateFormat("hh:mm a", Locale.getDefault())
+         return try {
+             val t = inFmt.parse(timeStr) ?: return timeStr
+             outFmt.format(t)
+         } catch(e: Exception) { timeStr }
     }
-    
-    val startTimeDisplay = parseTime(startTime)
-    val endTimeDisplay = parseTime(endTime)
-    
+
     Card(
         colors = CardDefaults.cardColors(containerColor = SurfaceBg),
-        border = BorderStroke(1.dp, Color.LightGray.copy(alpha = 0.5f)),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Yellow Date Box
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
                     .size(50.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(YellowAccent),
+                    .background(YellowAccent, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(displayDate.split(" ")[0], fontWeight = FontWeight.Bold, color = TextDark)
-                    Text(displayDate.split(" ").getOrElse(1) { "Mar" }, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    Text(day, fontWeight = FontWeight.Bold)
+                    Text(month, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
-
             Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(dayName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text("$startTimeDisplay - $endTimeDisplay", color = TextGray, fontSize = 14.sp)
+            Column {
+                Text(dayName, fontWeight = FontWeight.Bold)
+                Text("${parseTime(match.startTime)} - ${parseTime(match.endTime)}", fontSize = 12.sp, color = TextGray)
             }
-
-            Icon(
-                Icons.Outlined.Info,
-                contentDescription = "Alert",
-                tint = DangerRed
-            )
         }
     }
 }
 
 @Composable
-fun AttendeesRow(
-    playersCount: Int = 0,
-    playersPerSide: Int = 5,
-    players: List<com.example.moveup.domain.model.Player> = emptyList(),
-    onClick: () -> Unit?,
-
-    ) {
-    val totalSlots = playersPerSide * 2
-    val spotsLeft = totalSlots - playersCount
-    
+fun AttendeesSection(match: Match, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable { onClick() },
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Overlapping Avatars
-        val visiblePlayers = players.take(4)
-        val avatarsWidth = if (visiblePlayers.isEmpty()) 0.dp else (32 + (visiblePlayers.size - 1) * 20).dp
+        val displayPlayers = match.players.take(4)
+        val remaining = match.playersCount
+        // Mock logic for "Left". 
+        // total needed = playersPerSide * 2. 
+        // left = total - playersCount.
+        val needed = (match.playersPerSide * 2) - match.playersCount
         
-        Box(modifier = Modifier.width(avatarsWidth)) {
-            visiblePlayers.forEachIndexed { i, player ->
-                Box(
+        Row(modifier = Modifier.width((30 + (displayPlayers.size - 1) * 20).dp)) {
+             displayPlayers.forEachIndexed { index, player ->
+                 Box(
                     modifier = Modifier
-                        .padding(start = (i * 20).dp)
-                        .size(32.dp)
+                        .offset(x = (index * -10).dp)
+                        .size(30.dp)
                         .clip(CircleShape)
-                        .border(2.dp, Color.White, CircleShape)
                         .background(Color.Gray)
+                        .border(1.dp, Color.White, CircleShape)
                 ) {
-                    AsyncImage(
+                      AsyncImage(
                         model = ImageRequest.Builder(LocalContext.current)
                             .data(player.image)
                             .crossfade(true)
@@ -804,168 +674,149 @@ fun AttendeesRow(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
-            }
+             }
         }
-
-        Text(
-            text = "+$playersCount Attending",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 8.dp)
-        )
-        Text(
-            text = " - $spotsLeft Left",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = PrimaryBlue
-        )
+        Spacer(modifier = Modifier.width(if (displayPlayers.isNotEmpty()) 8.dp else 0.dp))
         
+        Text("+$remaining Attending - ", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text("$needed Left", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = BluePrimary)
         Spacer(modifier = Modifier.weight(1f))
-        
-        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = TextGray)
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
     }
 }
 
 @Composable
-fun ExpandableAboutSection(about: String? = null) {
-    var expanded by remember { mutableStateOf(false) }
-    val text = about ?: ""
-
-    Column(modifier = Modifier.animateContentSize()) {
-        Text("About Match", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = text,
-            color = TextGray,
-            fontSize = 14.sp,
-            maxLines = if (expanded) Int.MAX_VALUE else 3,
-            overflow = TextOverflow.Ellipsis,
-            lineHeight = 20.sp
-        )
-        if (text.length > 100) {
-            Text(
-                text = if (expanded) "Show Less" else "Show More",
-                color = PrimaryBlue,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clickable { expanded = !expanded }
-                    .padding(vertical = 4.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun InfoItem(
-    icon: ImageVector,
-    iconBg: Color,
-    title: String,
-    subtitle: String,
-    hasArrow: Boolean = false,
-    onClick: (() -> Unit)? = null
-) {
+fun DetailItem(icon: ImageVector, title: String, subtitle: String, hasArrow: Boolean = false, onClick: () -> Unit = {}) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = onClick != null) { onClick?.invoke() }
-            .padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clickable { onClick() },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(iconBg),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = PrimaryBlue)
-        }
-
+        CircleAvatar(LightBlueBg, icon, BluePrimary)
         Spacer(modifier = Modifier.width(16.dp))
-
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            Text(subtitle, color = TextGray, fontSize = 12.sp)
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(subtitle, fontSize = 12.sp, color = TextGray)
         }
-
         if (hasArrow) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextGray)
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = TextGray, modifier = Modifier.size(18.dp))
         }
     }
 }
 
 @Composable
-fun RefundPolicyCard() {
+fun CommentItem(name: String, role: String, comment: String) {
+    Column(modifier = Modifier.padding(bottom = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CircleAvatar(Color.LightGray, Icons.Default.Person, Color.White, size = 40.dp)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Box(modifier = Modifier.size(6.dp).background(Color.Red, CircleShape)) // Red dot
+                }
+                Text(role, fontSize = 12.sp, color = TextGray)
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text("“$comment”", fontSize = 13.sp, color = Color(0xFF555555), lineHeight = 18.sp)
+    }
+}
+
+@Composable
+fun ReviewRowItem(
+    imageVector: ImageVector, 
+    title: String, 
+    subtitle: String, 
+    rating: Double,
+    imageUrl: String? = null
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.5f)),
-        shape = RoundedCornerShape(12.dp),
+        elevation = CardDefaults.cardElevation(1.dp),
+        shape = RoundedCornerShape(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Warning, contentDescription = null, tint = DangerRed, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Refund Policy", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Avatar
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.LightGray),
+                contentAlignment = Alignment.Center
+            ) {
+                 if (!imageUrl.isNullOrEmpty()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(imageUrl)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                 } else {
+                    Icon(imageVector, contentDescription = null, tint = Color.White)
+                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "Full refund available up to 24 hours before the match. 50% refund between 24-12 hours before kickoff.",
-                color = TextGray,
-                fontSize = 12.sp,
-                lineHeight = 18.sp
-            )
+            
+            Spacer(modifier = Modifier.width(12.dp))
+            
+            // Text
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(subtitle, fontSize = 12.sp, color = TextGray)
+            }
+            
+            // Rating
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(rating.toString(), color = Color(0xFFFFC107), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(14.dp))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextGray, modifier = Modifier.size(16.dp))
+            }
         }
     }
 }
 
 @Composable
-fun BottomJoinBar(price: String, onJoinClick: () -> Unit) {
-    Surface(
-        shadowElevation = 16.dp,
-        color = Color.White
-    ) {
+fun BottomJoinButton(price: String, onJoinClick: () -> Unit) {
+    Surface(shadowElevation = 8.dp) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
-                .navigationBarsPadding(), // Handles safe area
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .background(Color.White)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("Total Price", color = TextGray, fontSize = 14.sp)
-                Text("$$price", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text("Total Price", fontSize = 12.sp, color = TextGray)
+                Text(price, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
-            
+            Spacer(modifier = Modifier.width(24.dp))
             Button(
                 onClick = onJoinClick,
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier
-                    .height(50.dp)
-                    .width(180.dp)
+                modifier = Modifier.weight(1f).height(50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = BluePrimary),
+                shape = RoundedCornerShape(8.dp)
             ) {
-                Text(color = Color.White,text="Join Match !", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("Join Match !", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }
 }
 
-@Preview
 @Composable
-fun PreviewMatchDetails() {
-    MatchDetailsScreen(gameId = "1")
-}
-fun shareMatch(context: Context, matchId: String) {
-    // Android Intent URI with Fallback to Play Store
-    val deepLink = "intent://match/$matchId#Intent;scheme=moveup;package=com.example.moveup;S.browser_fallback_url=https://play.google.com/store/apps/details?id=com.example.moveup;end"
-
-    val sendIntent: Intent = Intent().apply {
-        action = Intent.ACTION_SEND
-        putExtra(Intent.EXTRA_TEXT, "Join this match on MoveUp! Tap here: $deepLink")
-        type = "text/plain"
+fun CircleAvatar(bgColor: Color, icon: ImageVector, iconTint: Color, size: androidx.compose.ui.unit.Dp = 48.dp) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .background(bgColor, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = iconTint)
     }
-    val shareIntent = Intent.createChooser(sendIntent, "Share Match via")
-    context.startActivity(shareIntent)
 }

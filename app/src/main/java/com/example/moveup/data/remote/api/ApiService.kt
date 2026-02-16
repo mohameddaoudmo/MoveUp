@@ -284,6 +284,12 @@ interface ApiService {
         @retrofit2.http.Header("Authorization") token: String
     ): com.example.moveup.data.remote.dto.WalletBalanceResponseDto
 
+    @retrofit2.http.POST("payment/withdraw")
+    suspend fun withdraw(
+        @retrofit2.http.Header("Authorization") token: String,
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.WithdrawRequestDto
+    ): com.example.moveup.data.remote.dto.WithdrawResponseDto
+
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"
     }

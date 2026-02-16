@@ -56,6 +56,24 @@ class WalletRepositoryImpl @Inject constructor(
         }
     }
 
+    override fun withdraw(amount: String): Flow<Result<com.example.moveup.data.remote.dto.WithdrawResponseDto>> = flow {
+        emit(Result.Loading)
+        try {
+            val token = userPreferencesManager.authToken.first() ?: throw Exception("No authentication token found")
+            val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
+            
+            val response = apiService.withdraw(formattedToken, com.example.moveup.data.remote.dto.WithdrawRequestDto(amount))
+            
+            if (response.status == "success") {
+                emit(Result.Success(response))
+            } else {
+                emit(Result.Error(Exception(response.message)))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+
     private fun WalletTransactionDto.toDomain(): WalletTransaction {
         return WalletTransaction(
             id = id,

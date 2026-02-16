@@ -100,6 +100,8 @@ data class PlaygroundDto(
     val longitude: Any?, // Can be Double or String
     @SerializedName("distance")
     val distance: Double?,
+    @SerializedName("average_rating")
+    val averageRating: Any?, // Can be String or Number
     @SerializedName("category_id")
     val categoryId: Int?,
     @SerializedName("category")
@@ -155,7 +157,9 @@ data class OrganizerDto(
     @SerializedName("longitude")
     val longitude: String?,
     @SerializedName("latitude")
-    val latitude: String?
+    val latitude: String?,
+    @SerializedName("average_rating")
+    val averageRating: Any? // Can be String or Number
 )
 
 data class PlayerDto(
@@ -192,7 +196,9 @@ data class PlayerDto(
     @SerializedName("team_side")
     val teamSide: String?,
     @SerializedName("location")
-    val location: PlayerLocationDto?
+    val location: PlayerLocationDto?,
+    @SerializedName("average_rating")
+    val averageRating: Any? // Can be String or Number
 )
 
 data class PlayerLocationDto(
@@ -327,7 +333,14 @@ fun PlaygroundDto.toDomain(): Playground {
         disabilityFindingAndReachingTheEntrance = disabilityFindingAndReachingTheEntrance ?: false,
         disabilityReceptionArea = disabilityReceptionArea ?: false,
         disabilityDoorways = disabilityDoorways ?: false,
-        disabilityEmergencyExits = disabilityEmergencyExits ?: false
+        disabilityEmergencyExits = disabilityEmergencyExits ?: false,
+        averageRating = try {
+            when (averageRating) {
+                is Number -> averageRating.toDouble()
+                is String -> averageRating.toDoubleOrNull() ?: 0.0
+                else -> 0.0
+            }
+        } catch (e: Exception) { 0.0 }
     )
 }
 
@@ -349,7 +362,14 @@ fun OrganizerDto.toDomain(): Organizer {
         email = email ?: "",
         phone = phone ?: "",
         image = image ?: "",
-        gender = gender
+        gender = gender,
+        averageRating = try {
+            when (averageRating) {
+                is Number -> averageRating.toDouble()
+                is String -> averageRating.toDoubleOrNull() ?: 0.0
+                else -> 0.0
+            }
+        } catch (e: Exception) { 0.0 }
     )
 }
 
@@ -364,6 +384,13 @@ fun PlayerDto.toDomain(): Player {
         image = image ?: "",
         gender = gender,
         teamSide = teamSide,
-        position = location?.name
+        position = location?.name,
+        averageRating = try {
+            when (averageRating) {
+                is Number -> averageRating.toDouble()
+                is String -> averageRating.toDoubleOrNull() ?: 0.0
+                else -> 0.0
+            }
+        } catch (e: Exception) { 0.0 }
     )
 }

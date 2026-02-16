@@ -1092,7 +1092,7 @@ fun RealFifaCard(
                     .size(180.dp)
                     .padding(top = 10.dp, end = 20.dp)
                     .clip(CircleShape),
-                contentScale = ContentScale.FillHeight
+                contentScale = ContentScale.FillBounds
             )
  }
 

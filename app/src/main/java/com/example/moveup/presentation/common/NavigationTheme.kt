@@ -18,7 +18,7 @@ object NavigationTheme {
 sealed class BottomNavRoute(val route: String, val label: String) {
     object Home : BottomNavRoute("home", "Home")
     object Search : BottomNavRoute("search", "Search")
-    object Sports : BottomNavRoute("sports", "Sports")
+    object Matches : BottomNavRoute("matches", "Matches")
     object Wallet : BottomNavRoute("wallet", "Wallet")
     object Profile : BottomNavRoute("profile", "Profile")
     
@@ -27,7 +27,7 @@ sealed class BottomNavRoute(val route: String, val label: String) {
             return when (route) {
                 Home.route -> Home
                 Search.route -> Search
-                Sports.route -> Sports
+                Matches.route -> Matches
                 Wallet.route -> Wallet
                 Profile.route -> Profile
                 else -> null

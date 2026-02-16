@@ -63,78 +63,31 @@ fun SportsAppSearchScreen(
     guestLatitude: Double? = null,
     guestLongitude: Double? = null,
     onHomeClick: () -> Unit,
-    onSportsClick: () -> Unit,
+    onMatchesClick: () -> Unit,
     onWalletClick: () -> Unit,
     onProfileClick: () -> Unit,
     onPlaygroundClick: (String) -> Unit = {},
     onMatchClick: (String) -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel()
 ) {
-    // Get coords from user profile if logged in (SearchViewModel already has access to user repository implicitly via injection if needed, 
-    // but here we might rely on a user profile state if available or just use passed args if guest.
-    // However, SearchViewModel doesn't expose UserProfile yet.
-    // Let's assume we use guest params if provided, OR we rely on Home passing them correctly even for signed-in users if that's how nav works.
-    // BUT the user request says: "depend on the data that i got from homeScreen if it guuest mode and from User data if i signed".
-    
-    // So we need to observe user data here or in VM. 
-    // To keep it clean, let's inject UserPreferences or similar in VM and expose location.
-    // But for now let's add the params.
-    
-    LaunchedEffect(guestLatitude, guestLongitude) {
-        if (guestLatitude != null && guestLongitude != null) {
-            viewModel.updateLocation(guestLatitude, guestLongitude)
-        }
-    }
-    var selectedTab by remember { mutableIntStateOf(if (initialTab == "playgrounds") 1 else 0) }
-    var showFilterSheet by remember { mutableStateOf(false) }
-    
+    // State from ViewModel
     val matchesState by viewModel.matchesState.collectAsState()
     val playgroundsState by viewModel.playgroundsState.collectAsState()
     val matchFilters by viewModel.matchFilters.collectAsState()
     val playgroundFilters by viewModel.playgroundFilters.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    // Lifted search state
-    var searchQuery by remember { mutableStateOf("") }
-    
-    // Sync search query with current filters when tab changes or filters update externally
-    LaunchedEffect(selectedTab, playgroundFilters.query) {
-        if (selectedTab == 1) {
-            if (searchQuery != playgroundFilters.query) {
-                searchQuery = playgroundFilters.query ?: ""
-            }
-        }
-    }
+    // Local UI State
+    var selectedTab by remember { mutableIntStateOf(if (initialTab == "playgrounds") 1 else 0) }
+    var showFilterSheet by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    @OptIn(ExperimentalMaterial3Api::class)
+    val sheetState = rememberModalBottomSheetState()
     
-    // Track search bar visibility based on scroll direction logic removed
-    
-    // Pagination detection logic
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo }
-            .collect { layoutInfo ->
-                val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index
-                val totalItems = layoutInfo.totalItemsCount
-                if (lastVisibleItemIndex != null && lastVisibleItemIndex >= totalItems - 2) {
-                    if (selectedTab == 0 && matchesState is UiState.Success) {
-                        viewModel.loadNextMatchPage()
-                    } else if (selectedTab == 1 && playgroundsState is UiState.Success) {
-                        viewModel.loadNextPlaygroundPage()
-                    }
-                }
-            }
-    }
+    // Check if filters are active (checking against default instance)
+    val isMatchFilterActive = matchFilters != MatchFilters()
+    val isPlaygroundFilterActive = playgroundFilters != PlaygroundFilters()
 
-    val isMatchFilterActive = matchFilters.let {
-        it.playersPerSide != null || it.price != null || it.startTime != null || 
-        it.endTime != null || it.gender != null || it.date != null
-    }
-
-    val isPlaygroundFilterActive = playgroundFilters.let {
-        it.accessibility != null || it.radius != null || it.surfaceType != null || 
-        it.playersPerSide != null
-    }
 
     Scaffold(
         modifier = Modifier.systemBarsPadding().background(BackgroundWhite),
@@ -149,7 +102,7 @@ fun SportsAppSearchScreen(
                 currentRoute = "search",
                 onHomeClick = onHomeClick,
                 onSearchClick = {},
-                onSportsClick = onSportsClick,
+                onMatchesClick = onMatchesClick,
                 onWalletClick = onWalletClick,
                 onProfileClick = onProfileClick
             )
@@ -179,15 +132,13 @@ fun SportsAppSearchScreen(
                         SearchBarSection(
                             query = searchQuery,
                             onQueryChange = { newQuery ->
-                                searchQuery = newQuery
                                 // Update ViewModel to trigger unified search on both tabs
                                 viewModel.updateSearchQuery(newQuery)
                             },
-                            onSearch = { 
+                        onSearch = { 
                                 // Hide keyboard, force search
                             },
                             onClear = {
-                                searchQuery = ""
                                 // Clear search in ViewModel
                                 viewModel.updateSearchQuery("")
                             }
