@@ -70,7 +70,7 @@ class MatchesViewModel @Inject constructor(
                             val user = result.data?.data?.user?.toDomain()
                             if (user != null) {
                                 // Fetch Upcoming Matches
-                                launch {
+                                val upcomingJob = launch {
                                     userRepository.getUpcomingMatches(user.id).collect { matchResult ->
                                         if (matchResult is Resource.Success) {
                                             val matches = matchResult.data?.data?.data?.map { it.toDomain() } ?: emptyList()
@@ -80,7 +80,7 @@ class MatchesViewModel @Inject constructor(
                                 }
 
                                 // Fetch Played Matches
-                                launch {
+                                val playedJob = launch {
                                     userRepository.getPlayedMatches(user.id).collect { matchResult ->
                                         if (matchResult is Resource.Success) {
                                             val matches = matchResult.data?.data?.data?.map { it.toDomain() } ?: emptyList()
@@ -88,6 +88,9 @@ class MatchesViewModel @Inject constructor(
                                         }
                                     }
                                 }
+                                
+                                // Wait for both requests to complete
+                                kotlinx.coroutines.joinAll(upcomingJob, playedJob)
                                 _uiState.update { it.copy(isLoading = false) }
                             } else {
                                 _uiState.update { it.copy(isLoading = false, error = "User not found") }

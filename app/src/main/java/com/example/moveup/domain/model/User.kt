@@ -22,5 +22,6 @@ data class User(
     val bio: String? = null,
     val nationality: String? = null,
     val location: String? = null, // Store name for simplicity or ID if needed
-    val category: String? = null // Store name for simplicity
+    val category: String? = null, // Store name for simplicity
+    val notificationEnabled: Boolean = false
 )

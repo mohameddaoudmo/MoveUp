@@ -312,4 +312,66 @@ class PlaygroundRepositoryImpl @Inject constructor(
             emit(Result.Error(e))
         }
     }
+
+    override suspend fun addReview(
+        userId: Int,
+        comment: String,
+        rating: String,
+        reviewableId: Int,
+        reviewableType: String
+    ): Result<com.example.moveup.domain.model.Review> {
+        return try {
+            val response = apiService.addReview(
+                com.example.moveup.data.remote.dto.AddReviewRequestDto(
+                    userId = userId,
+                    comment = comment,
+                    rating = rating,
+                    reviewableId = reviewableId,
+                    reviewableType = reviewableType
+                )
+            )
+            // Manual mapping since extension might be missing or private
+            val dto = response.data
+            val userDto = dto.user
+            
+            // Map UserDto to Domain User
+            val userDomain = com.example.moveup.domain.model.User(
+                id = userDto.id,
+                name = (userDto.firstName ?: "") + " " + (userDto.lastName ?: "") + (if (userDto.firstName == null && userDto.lastName == null) userDto.name ?: "" else ""),
+                nickName = userDto.nickName,
+                email = userDto.email,
+                role = userDto.role?.name ?: "player",
+                image = userDto.image,
+                latitude = userDto.latitude?.toDoubleOrNull(),
+                longitude = userDto.longitude?.toDoubleOrNull(),
+                phone = userDto.phone,
+                dateOfBirth = userDto.dateOfBirth,
+                gender = userDto.gender,
+                balance = userDto.balance,
+                currency = userDto.currency,
+                selfRanking = userDto.selfRanking,
+                gamesPlayed = userDto.gamesPlayed,
+                reliabilityScore = userDto.reliabilityScore,
+                bio = userDto.bio,
+                nationality = userDto.nationality,
+                location = userDto.location?.name,
+                category = userDto.category?.name
+            )
+
+            // Map ReviewDto to Domain Review
+            val reviewDomain = com.example.moveup.domain.model.Review(
+                id = dto.id,
+                user = userDomain,
+                rating = dto.rating,
+                comment = dto.comment,
+                reviewType = dto.reviewType ?: "user",
+                createdAt = dto.createdAt ?: "",
+                reviewable = null
+            )
+            
+            Result.Success(reviewDomain)
+        } catch (e: Exception) {
+            Result.Error(e)
+        }
+    }
 }

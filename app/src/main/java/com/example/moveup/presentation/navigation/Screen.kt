@@ -65,4 +65,10 @@ sealed class Screen(val route: String) {
     data object Languages : Screen("languages_screen")
     data object Matches : Screen("matches_screen")
     data object PrivacyPolicy : Screen("privacy_policy_screen")
+    data object Reviews : Screen("reviews_screen/{type}/{id}") {
+        fun createRoute(type: String, id: String) = "reviews_screen/$type/$id"
+    }
+    data object AllReviews : Screen("all_reviews_screen/{type}/{id}") {
+        fun createRoute(type: String, id: String) = "all_reviews_screen/$type/$id"
+    }
 }

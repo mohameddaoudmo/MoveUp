@@ -230,6 +230,11 @@ interface ApiService {
         @retrofit2.http.PartMap params: Map<String, @JvmSuppressWildcards okhttp3.RequestBody>
     ): com.example.moveup.data.remote.dto.MediaUploadResponseDto // Reusing response if similar (status, message) or CreatePlaygroundResponse
 
+    @retrofit2.http.POST("reviews/store")
+    suspend fun addReview(
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.AddReviewRequestDto
+    ): com.example.moveup.data.remote.dto.AddReviewResponseDto
+
 
     @retrofit2.http.GET("reviews/index")
     suspend fun getReviews(
@@ -289,6 +294,12 @@ interface ApiService {
         @retrofit2.http.Header("Authorization") token: String,
         @retrofit2.http.Body request: com.example.moveup.data.remote.dto.WithdrawRequestDto
     ): com.example.moveup.data.remote.dto.WithdrawResponseDto
+
+    @retrofit2.http.POST("auth/update-notification-settings")
+    suspend fun updateNotificationSettings(
+        @retrofit2.http.Header("Authorization") token: String,
+        @retrofit2.http.Body request: com.example.moveup.data.remote.dto.UpdateNotificationSettingsRequestDto
+    ): com.example.moveup.data.remote.dto.AuthResponseDto
 
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"

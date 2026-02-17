@@ -9,6 +9,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navDeepLink
 import android.content.Intent
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import com.example.moveup.presentation.auth.LoginScreen
 import com.example.moveup.presentation.auth.OtpVerificationScreen
 import com.example.moveup.presentation.auth.SignUpScreen
@@ -262,6 +264,7 @@ fun NavGraph(
                                 popUpTo(Screen.PlayerHome.route) { inclusive = true }
                             }
                         },
+
                         onNavigateToMatches = {
                             navController.navigate(Screen.Matches.route)
                         },
@@ -360,6 +363,12 @@ fun NavGraph(
                         },
                         onNavigateToPlayground = { playgroundId ->
                             navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
+                        },
+                        onNavigateToReviews = { type, id ->
+                            navController.navigate(Screen.Reviews.createRoute(type, id))
+                        },
+                        onNavigateToLineup = { matchId ->
+                            navController.navigate(Screen.LineUp.createRoute(matchId, isGuest))
                         }
                     )
                 }
@@ -740,6 +749,45 @@ fun NavGraph(
                 val playgroundId = backStackEntry.arguments?.getString("playgroundId") ?: ""
                 com.example.moveup.presentation.playground_details.PlaygroundDetailsScreen(
                     onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(
+                route = Screen.Reviews.route,
+                arguments = listOf(
+                    navArgument("type") { type = NavType.StringType },
+                    navArgument("id") { type = NavType.StringType }
+                )
+            ) { backStackEntry ->
+                val type = backStackEntry.arguments?.getString("type") ?: ""
+                val id = backStackEntry.arguments?.getString("id") ?: ""
+                com.example.moveup.presentation.reviews.ReviewsScreen(
+                    type = type,
+                    id = id,
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onNavigateToAllReviews = { reviewType, reviewId ->
+                        navController.navigate(Screen.AllReviews.createRoute(reviewType, reviewId))
+                    }
+                )
+            }
+
+            composable(
+                route = Screen.AllReviews.route,
+                arguments = listOf(
+                    navArgument("type") { type = NavType.StringType },
+                    navArgument("id") { type = NavType.StringType }
+                )
+            ) { backStackEntry ->
+                val type = backStackEntry.arguments?.getString("type") ?: ""
+                val id = backStackEntry.arguments?.getString("id") ?: ""
+                com.example.moveup.presentation.reviews.AllReviewsScreen(
+                    type = type,
+                    id = id,
+                    onBackClick = {
                         navController.popBackStack()
                     }
                 )

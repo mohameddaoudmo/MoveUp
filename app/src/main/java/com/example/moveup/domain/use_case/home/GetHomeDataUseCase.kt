@@ -71,6 +71,9 @@ class GetHomeDataUseCase @Inject constructor(
                                 }
                             }
                          }
+                    } else if (profileResult is Resource.Error) {
+                        emit(Resource.Error(profileResult.message ?: "Failed to fetch profile"))
+                        return@flow
                     }
                 }
                 
@@ -86,8 +89,10 @@ class GetHomeDataUseCase @Inject constructor(
                 val nearbyMatchesFlow = matchRepository.getNearbyMatches(targetLocation.latitude, targetLocation.longitude, limit = 5)
                 val nearbyPlaygroundsFlow = playgroundRepository.getNearbyPlaygrounds(targetLocation.latitude, targetLocation.longitude, limit = 5)
                 
-                val upcomingMatchFlow: Flow<Resource<List<com.example.moveup.domain.model.Match>>> = if (userProfile != null) {
-                    userRepository.getUpcomingMatches(userProfile.id).map { result ->
+                val finalUserProfile = userProfile
+                
+                val upcomingMatchFlow: Flow<Resource<List<com.example.moveup.domain.model.Match>>> = if (finalUserProfile != null) {
+                    userRepository.getUpcomingMatches(finalUserProfile.id).map { result ->
                         when(result) {
                             is Resource.Success -> {
                                 val matches = result.data?.data?.data?.map { it.toDomain() } ?: emptyList()
@@ -110,6 +115,18 @@ class GetHomeDataUseCase @Inject constructor(
                     settingsFlow
                 ) { matchesResult, playgroundsResult, upcomingResult, settingsResult ->
                     
+                    val isMatchesLoading = matchesResult is Result.Loading
+                    val isPlaygroundsLoading = playgroundsResult is Result.Loading
+                    val isUpcomingLoading = upcomingResult is Resource.Loading
+                    
+                    if (isMatchesLoading || isPlaygroundsLoading || isUpcomingLoading) {
+                        return@combine Resource.Loading<HomeData>()
+                    }
+                    
+                    if (upcomingResult is Resource.Error) {
+                        return@combine Resource.Error<HomeData>(upcomingResult.message ?: "Failed to load upcoming match")
+                    }
+
                     val matches = if (matchesResult is Result.Success) matchesResult.data else null
                     val playgrounds = if (playgroundsResult is Result.Success) playgroundsResult.data else null
                     val upcoming = if (upcomingResult is Resource.Success) upcomingResult.data?.firstOrNull() else null
@@ -125,15 +142,15 @@ class GetHomeDataUseCase @Inject constructor(
                         }
                     }
                     
-                    HomeData(
-                        userProfile = userProfile,
+                    Resource.Success(HomeData(
+                        userProfile = finalUserProfile,
                         nearbyMatches = matches,
                         nearbyPlaygrounds = playgrounds,
                         upcomingMatch = upcoming,
                         currency = currency
-                    )
-                }.collect { homeData ->
-                    emit(Resource.Success(homeData))
+                    ))
+                }.collect { resource ->
+                    emit(resource)
                 }
                 
             } catch (e: Exception) {

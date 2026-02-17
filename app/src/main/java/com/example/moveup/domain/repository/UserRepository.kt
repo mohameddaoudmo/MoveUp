@@ -34,4 +34,6 @@ interface UserRepository {
     
     // Update profile
     suspend fun updateProfile(token: String, fields: Map<String, okhttp3.RequestBody>, image: okhttp3.MultipartBody.Part?): Flow<Resource<com.example.moveup.data.remote.dto.ProfileResponseDto>>
+
+    suspend fun updateNotificationSettings(token: String, key: String, value: Boolean): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>>
 }

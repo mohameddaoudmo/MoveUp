@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import com.example.moveup.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -100,6 +101,7 @@ fun PlayerProfileScreen(
     onNavigateToMatchDetails: (String) -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
+
     // Collect UI State
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val user = uiState.user
@@ -134,7 +136,7 @@ fun PlayerProfileScreen(
     }
 
     // State for Main Tabs
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf(
         stringResource(R.string.profile_tab_profile),
         stringResource(R.string.profile_tab_activity),

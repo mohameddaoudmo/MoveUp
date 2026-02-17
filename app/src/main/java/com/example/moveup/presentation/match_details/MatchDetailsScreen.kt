@@ -1,24 +1,69 @@
 package com.example.moveup.presentation.match_details
 
-import android.content.Context
-import android.content.Intent
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SportsSoccer
+import androidx.compose.material.icons.filled.Stadium
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
-import androidx.compose.runtime.*
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,13 +71,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
 import com.example.moveup.R
 import com.example.moveup.domain.model.Match
 import java.text.SimpleDateFormat
@@ -58,7 +108,10 @@ fun MatchDetailsScreen(
     onNavigateToLogin: () -> Unit = {},
     onNavigateToSignUp: () -> Unit = {},
     onNavigateToPlayground: (String) -> Unit = {},
-    onNavigateToWallet: () -> Unit = {}
+
+    onNavigateToWallet: () -> Unit = {},
+    onNavigateToReviews: (String, String) -> Unit = { _, _ -> },
+    onNavigateToLineup: (String) -> Unit = {}
 ) {
     val matchDetailsState by viewModel.matchDetailsState.collectAsState()
     var showLoginDialog by remember { mutableStateOf(false) }
@@ -149,7 +202,9 @@ fun MatchDetailsScreen(
                 MatchDetailsContentNew(
                     match = state.match,
                     paddingValues = paddingValues,
-                    onNavigateToPlayground = onNavigateToPlayground
+                    onNavigateToPlayground = onNavigateToPlayground,
+                    onNavigateToReviews = onNavigateToReviews,
+                    onNavigateToLineup = onNavigateToLineup
                 )
             }
             is MatchDetailsUiState.Error -> {
@@ -174,9 +229,11 @@ fun MatchDetailsScreen(
 fun MatchDetailsContentNew(
     match: Match,
     paddingValues: PaddingValues,
-    onNavigateToPlayground: (String) -> Unit
+    onNavigateToPlayground: (String) -> Unit,
+    onNavigateToReviews: (String, String) -> Unit,
+    onNavigateToLineup: (String) -> Unit
 ) {
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
+    var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf("Info", "Chat", "Reviews")
     
     // Determine match state for Reviews tab
@@ -227,9 +284,9 @@ fun MatchDetailsContentNew(
 
         // 3. Content Body
         when (selectedTabIndex) {
-            0 -> InfoTabContent(match = match, onNavigateToPlayground = onNavigateToPlayground)
+            0 -> InfoTabContent(match = match, onNavigateToPlayground = onNavigateToPlayground, onNavigateToLineup = onNavigateToLineup)
             1 -> ChatTabContent()
-            2 -> ReviewsTabContent(match = match, isMatchEnded = isMatchEnded)
+            2 -> ReviewsTabContent(match = match, isMatchEnded = isMatchEnded, onNavigateToReviews = onNavigateToReviews)
         }
     }
 }
@@ -238,7 +295,7 @@ fun MatchDetailsContentNew(
 // TAB 1: INFO CONTENT
 // -----------------------------------------------------------
 @Composable
-fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit) {
+fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit, onNavigateToLineup: (String) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text(match.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextBlack)
         Text(match.playground.name, fontSize = 14.sp, color = TextGray)
@@ -284,7 +341,7 @@ fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
 
         // Attendees Row (Dynamic)
-        AttendeesSection(match = match, onClick = { /* TODO: Navigate to Attendees List */ })
+        AttendeesSection(match = match, onClick = { onNavigateToLineup(match.id.toString()) })
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -391,32 +448,59 @@ fun ChatTabContent() {
 // TAB 3: REVIEWS CONTENT (Conditional)
 // -----------------------------------------------------------
 @Composable
-fun ReviewsTabContent(match: Match, isMatchEnded: Boolean) {
+fun ReviewsTabContent(match: Match, isMatchEnded: Boolean, onNavigateToReviews: (String, String) -> Unit) {
     if (!isMatchEnded) {
         // --- STATE 1: MATCH NOT ENDED (Empty State) ---
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 60.dp),
+                .padding(top = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Box(
+            val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.lottie_continue_to_login))
+            val progress by animateLottieCompositionAsState(composition, iterations = LottieConstants.IterateForever)
+
+            Column(
                 modifier = Modifier
-                    .size(150.dp)
-                    .background(Color(0xFFEEEEEE), CircleShape), // Grey placeholder
-                contentAlignment = Alignment.Center
+                    .fillMaxSize()
+                    .padding(5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Text("☁️", fontSize = 60.sp) // Emoji representation
+                LottieAnimation(
+                    composition = composition,
+                    progress = { progress },
+                    modifier = Modifier.size(250.dp)
+                )
+
+                Spacer(modifier = Modifier.height(0.dp))
+                Text(
+                    "No Reviews Available yet",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color.Black,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Button handled in main scaffold or here if Step 0 has custom button
+                // For consistency with AddNewMatch, Step 0 often implies the start.
+                // But here we put the button in the bottom bar for step 0..4?
+                // Actually AddNewMatch puts bottom bar only for step 0..4 (Wait, AddNewMatch IntroStep doesn't have next button in bottom bar?)
+                // Let's check AddNewMatch. It hides bottom bar for step 0?
+                // AddNewMatch: if (currentStep in 0..4). so it DOES show bottom bar.
+                // But in IntroStep of AddNewMatch, it doesn't seem to have a button inside content.
+                // Ah, looking at AddNewMatchScreen.kt:
+                // bottomBar is visible for 0..4.
+                // if currentStep > 1 (Previous button).
+                // Next Button logic: if currentStep == 4 "Create" else "Next".
+                // So for Step 0, it shows "Next".
+                // BUT, AddNewMatch IntroStep is just info.
+                // Wait, AddPlayground IntroScreen had a button inside it in the previous version.
+                // To match AddNewMatch style, we should rely on the bottom bar "Next" button to proceed from 0 to 1.
+                // So we remove the button from IntroStep content.
             }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = "No Reviews Available yet",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = TextBlack
-            )
+
+
         }
     } else {
         // --- STATE 2: MATCH ENDED (Review List) ---
@@ -430,7 +514,8 @@ fun ReviewsTabContent(match: Match, isMatchEnded: Boolean) {
                 imageVector = Icons.Default.Stadium,
                 title = match.playground.name,
                 subtitle = match.playground.grassType, // Using grassType as subtitle for playground
-                rating = match.playground.averageRating
+                rating = match.playground.averageRating,
+                onClick = { onNavigateToReviews("playground", match.playground.id.toString()) }
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -446,7 +531,8 @@ fun ReviewsTabContent(match: Match, isMatchEnded: Boolean) {
                         title = "${player.firstName} ${player.lastName}",
                         subtitle = player.position ?: "Player",
                         rating = player.averageRating,
-                        imageUrl = player.image // Pass image URL if available
+                        imageUrl = player.image, // Pass image URL if available
+                        onClick = { onNavigateToReviews("player", player.id.toString()) }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
@@ -454,18 +540,7 @@ fun ReviewsTabContent(match: Match, isMatchEnded: Boolean) {
                  Text("No players to review yet.", fontSize = 14.sp, color = TextGray)
             }
             
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            Button(
-                onClick = {},
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6C757D)), // Greyish blue
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Text("Submit Comment", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
-            }
+
             
             Spacer(modifier = Modifier.height(40.dp))
         }
@@ -649,16 +724,20 @@ fun AttendeesSection(match: Match, onClick: () -> Unit) {
     ) {
         val displayPlayers = match.players.take(4)
         val remaining = match.playersCount
-        // Mock logic for "Left". 
-        // total needed = playersPerSide * 2. 
-        // left = total - playersCount.
-        val needed = (match.playersPerSide * 2) - match.playersCount
+        // Mock logic for "Left"
+        // total needed = playersPerSide * 2
+        // left = total - playersCount
+        // Ensure non-negative
+        val needed = ((match.playersPerSide * 2) - match.playersCount).coerceAtLeast(0)
         
-        Row(modifier = Modifier.width((30 + (displayPlayers.size - 1) * 20).dp)) {
-             displayPlayers.forEachIndexed { index, player ->
+        // Use a Box to stack items or a Row with negative spacing
+        Row(
+            horizontalArrangement = Arrangement.spacedBy((-10).dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+             displayPlayers.forEach { player ->
                  Box(
                     modifier = Modifier
-                        .offset(x = (index * -10).dp)
                         .size(30.dp)
                         .clip(CircleShape)
                         .background(Color.Gray)
@@ -676,6 +755,7 @@ fun AttendeesSection(match: Match, onClick: () -> Unit) {
                 }
              }
         }
+        
         Spacer(modifier = Modifier.width(if (displayPlayers.isNotEmpty()) 8.dp else 0.dp))
         
         Text("+$remaining Attending - ", fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -729,13 +809,14 @@ fun ReviewRowItem(
     title: String, 
     subtitle: String, 
     rating: Double,
-    imageUrl: String? = null
+    imageUrl: String? = null,
+    onClick: () -> Unit = {}
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(1.dp),
         shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -774,7 +855,7 @@ fun ReviewRowItem(
             
             // Rating
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(rating.toString(), color = Color(0xFFFFC107), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(String.format(java.util.Locale.US, "%.2f", rating), color = Color(0xFFFFC107), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(14.dp))
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextGray, modifier = Modifier.size(16.dp))
             }

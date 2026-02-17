@@ -56,7 +56,15 @@ data class UserDto(
     val location: LocationItemDto?, // Reusing LocationItemDto from LocationsResponseDto or defining here if not imported
     
     @SerializedName("category")
-    val category: CategoryDto? // Reusing CategoryDto
+    val category: CategoryDto?, // Reusing CategoryDto
+
+    @SerializedName("notification_settings")
+    val notificationSettings: NotificationSettingsDto?
+)
+
+data class NotificationSettingsDto(
+    @SerializedName("Toggle")
+    val toggle: Boolean?
 )
 
 data class RoleDto(
@@ -87,6 +95,7 @@ fun UserDto.toDomain(): User {
         bio = bio,
         nationality = nationality,
         location = location?.name,
-        category = category?.name
+        category = category?.name,
+        notificationEnabled = notificationSettings?.toggle == true
     )
 }

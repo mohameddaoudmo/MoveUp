@@ -166,17 +166,17 @@ fun SettingsScreen(
                     SettingsRow(Icons.Outlined.Lock, stringResource(R.string.settings_password_security), onClick = { viewModel.resetPassword() })
                     Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
                     
-                    var notificationsEnabled by remember { mutableStateOf(false) }
+                    val notificationsEnabled by viewModel.notificationsEnabled.collectAsState()
                     SettingsRow(
                         icon = Icons.Outlined.Notifications, 
                         title = stringResource(R.string.settings_notifications), 
                         showChevron = false,
-                        onClick = { notificationsEnabled = !notificationsEnabled }
+                        onClick = { viewModel.toggleNotifications(!notificationsEnabled) }
                     ) {
                         val isDark = isSystemInDarkTheme()
                         Switch(
                             checked = notificationsEnabled, 
-                            onCheckedChange = { notificationsEnabled = it },
+                            onCheckedChange = { viewModel.toggleNotifications(it) },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
                                 checkedTrackColor = Color(0xFF007AFF),

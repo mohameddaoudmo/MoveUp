@@ -59,4 +59,12 @@ interface PlaygroundRepository {
         page: Int,
         limit: Int = 5
     ): Flow<Result<com.example.moveup.domain.model.PaginatedMatches>>
+
+    suspend fun addReview(
+        userId: Int,
+        comment: String,
+        rating: String,
+        reviewableId: Int,
+        reviewableType: String
+    ): Result<com.example.moveup.domain.model.Review>
 }

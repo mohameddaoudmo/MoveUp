@@ -559,4 +559,29 @@ class UserRepositoryImpl @Inject constructor(
             ))
         }
     }
+
+    override suspend fun updateNotificationSettings(token: String, key: String, value: Boolean): Flow<Resource<com.example.moveup.data.remote.dto.AuthResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val request = com.example.moveup.data.remote.dto.UpdateNotificationSettingsRequestDto(key = key, value = value)
+            val response = api.updateNotificationSettings("Bearer $token", request)
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+             val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.example.moveup.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Failed to update settings",
+                data = errorData
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
 }

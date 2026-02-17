@@ -44,6 +44,9 @@ class SettingsViewModel @Inject constructor(
 
     private var userEmail: String? = null
 
+    private val _notificationsEnabled = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val notificationsEnabled = _notificationsEnabled.asStateFlow()
+
     init {
         loadUserProfile()
     }
@@ -71,6 +74,9 @@ class SettingsViewModel @Inject constructor(
                              _userImage.value = user?.image
                              _userBio.value = user?.bio
                              
+                             // Set Notification Toggle
+                             _notificationsEnabled.value = user?.notificationSettings?.toggle == true
+                             
                              _isProfileLoading.value = false
                          }
                          is com.example.moveup.core.util.Resource.Error -> {
@@ -85,6 +91,33 @@ class SettingsViewModel @Inject constructor(
                 }
             } else {
                 _isProfileLoading.value = false
+            }
+        }
+    }
+    
+    fun toggleNotifications(enabled: Boolean) {
+        // Optimistic update
+        _notificationsEnabled.value = enabled
+        
+        viewModelScope.launch {
+            val token = userPreferencesManager.authToken.first()
+            if (token != null) {
+                userRepository.updateNotificationSettings(token, "Toggle", enabled).collect { result ->
+                     when(result) {
+                         is com.example.moveup.core.util.Resource.Success -> {
+                             // Success, keep optimistic state
+                         }
+                         is com.example.moveup.core.util.Resource.Error -> {
+                             // Revert on error
+                             _notificationsEnabled.value = !enabled
+                             _error.value = result.message ?: "Failed to update settings"
+                         }
+                         else -> {}
+                     }
+                }
+            } else {
+                 _notificationsEnabled.value = !enabled
+                 _error.value = "User not logged in"
             }
         }
     }
