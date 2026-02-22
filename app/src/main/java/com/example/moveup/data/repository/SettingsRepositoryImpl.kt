@@ -28,4 +28,51 @@ class SettingsRepositoryImpl @Inject constructor(
             Resource.Error(e.localizedMessage ?: "An unexpected error occurred")
         }
     }
+
+    override suspend fun getPolicy(): Resource<com.example.moveup.data.remote.dto.GenericPageResponseDto> {
+        return try {
+            val response = api.getPolicy()
+            if (response.status == 200 || response.message == "Loaded Successfully") {
+                Resource.Success(response)
+            } else {
+                Resource.Error(response.message)
+            }
+        } catch (e: Exception) {
+            handleException(e)
+        }
+    }
+
+    override suspend fun getTerms(): Resource<com.example.moveup.data.remote.dto.GenericPageResponseDto> {
+        return try {
+            val response = api.getTerms()
+            if (response.status == 200 || response.message == "Loaded Successfully") {
+                Resource.Success(response)
+            } else {
+                Resource.Error(response.message)
+            }
+        } catch (e: Exception) {
+             handleException(e)
+        }
+    }
+
+    override suspend fun getAbout(): Resource<com.example.moveup.data.remote.dto.GenericPageResponseDto> {
+        return try {
+            val response = api.getAbout()
+            if (response.status == 200 || response.message == "Loaded Successfully") {
+                Resource.Success(response)
+            } else {
+                Resource.Error(response.message)
+            }
+        } catch (e: Exception) {
+             handleException(e)
+        }
+    }
+
+    private fun <T> handleException(e: Exception): Resource<T> {
+        return when (e) {
+            is IOException -> Resource.Error("Couldn't reach server. Check your internet connection.")
+            is HttpException -> Resource.Error(e.localizedMessage ?: "An unexpected error occurred")
+            else -> Resource.Error(e.localizedMessage ?: "An unexpected error occurred")
+        }
+    }
 }

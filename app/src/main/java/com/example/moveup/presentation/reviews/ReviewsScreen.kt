@@ -38,6 +38,7 @@ fun ReviewsScreen(
     type: String,
     id: String,
     onNavigateToAllReviews: (String, String) -> Unit = { _, _ -> },
+    onNavigateToProfile: (Int, String, String?) -> Unit = { _, _, _ -> },
     viewModel: ReviewsViewModel = hiltViewModel(),
     onBackClick: () -> Unit
 ) {
@@ -191,8 +192,8 @@ fun ReviewsScreen(
                 }
 
                 // 3. List of Reviews
-                items(uiState.reviews) { review ->
-                    ReviewItem(review)
+                items(uiState.reviews.take(2)) { review ->
+                    ReviewItem(review, onNavigateToProfile)
                 }
 
                 // 4. Input Section
@@ -250,10 +251,15 @@ fun ProfileHeaderSection(headerData: ReviewHeaderData) {
 }
 
 @Composable
-fun ReviewItem(review: Review) {
+fun ReviewItem(
+    review: Review,
+    onUserClick: (Int, String, String?) -> Unit = { _, _, _ -> }
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onUserClick(review.user.id, review.user.name, review.user.image) },
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Avatar

@@ -88,15 +88,40 @@ class NewPasswordViewModel @Inject constructor(
                         )
                     }
                     is Resource.Error -> {
-                         val errorMessage = if (result.data?.error != null) {
-                             result.data.message ?: result.message ?: "An unexpected error occurred"
-                        } else {
-                            result.message ?: "An unexpected error occurred"
-                        }
+                         val errorMap = result.data?.error
+                         var passwordErrorMsg: String? = null
+                         var generalErrorMsg = result.data?.message ?: result.message ?: "An unexpected error occurred"
+
+                         if (errorMap != null) {
+                             val passwordErrors = errorMap["password"]
+                             if (passwordErrors is List<*> && passwordErrors.isNotEmpty()) {
+                                 passwordErrorMsg = passwordErrors.firstOrNull()?.toString()
+                             } else if (passwordErrors is String) {
+                                 passwordErrorMsg = passwordErrors
+                             }
+                             
+                             // If we have a specific password error, we can also show it in the general error or keep general as is
+                             if (passwordErrorMsg != null) {
+                                  // Optionally update general message or keep it as "Validation Error" from repo
+                                  // Let's append or just use the specific one if the general one is generic
+                                  if (generalErrorMsg == "Validation Error" || generalErrorMsg == "fail") {
+                                      generalErrorMsg = passwordErrorMsg
+                                  }
+                             } else {
+                                  // Try to find ANY error message in the map 
+                                 val firstError = errorMap.values.firstOrNull()
+                                 if (firstError is List<*> && firstError.isNotEmpty()) {
+                                     generalErrorMsg = firstError.firstOrNull()?.toString() ?: generalErrorMsg
+                                 } else if (firstError is String) {
+                                     generalErrorMsg = firstError
+                                 }
+                             }
+                         }
                         
                         _state.value = state.value.copy(
                             isLoading = false,
-                            error = errorMessage
+                            error = generalErrorMsg,
+                            passwordError = passwordErrorMsg
                         )
                     }
                     is Resource.Loading -> {

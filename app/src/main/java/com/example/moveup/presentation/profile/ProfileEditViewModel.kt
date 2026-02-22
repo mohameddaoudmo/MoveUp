@@ -41,7 +41,8 @@ data class ProfileEditState(
     val selectedImageUri: android.net.Uri? = null,
     val error: String? = null,
     val successMessage: String? = null,
-    val isEditingBio: Boolean = false
+    val isEditingBio: Boolean = false,
+    val fieldErrors: Map<String, String> = emptyMap()
 )
 
 data class LocationsState(
@@ -243,7 +244,7 @@ class ProfileEditViewModel @Inject constructor(
             userRepository.updateProfile("Bearer $token", fields, imagePart).collect { result ->
                 when (result) {
                     is Resource.Loading -> {
-                        state = state.copy(isLoading = true, error = null, successMessage = null)
+                        state = state.copy(isLoading = true, error = null, successMessage = null, fieldErrors = emptyMap())
                     }
                     is Resource.Success -> {
                         state = state.copy(
@@ -257,10 +258,17 @@ class ProfileEditViewModel @Inject constructor(
                         loadProfile()
                     }
                     is Resource.Error -> {
+                        val fieldErrors = result.data?.error ?: emptyMap()
+                        val errorMessage = if (fieldErrors.isNotEmpty()) {
+                            fieldErrors.values.first()
+                        } else {
+                            result.message ?: "Failed to update profile"
+                        }
                         state = state.copy(
                             isLoading = false,
-                            error = result.message ?: "Failed to update profile",
-                            successMessage = null
+                            error = errorMessage,
+                            successMessage = null,
+                            fieldErrors = fieldErrors
                         )
                     }
                 }

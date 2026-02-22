@@ -301,6 +301,15 @@ interface ApiService {
         @retrofit2.http.Body request: com.example.moveup.data.remote.dto.UpdateNotificationSettingsRequestDto
     ): com.example.moveup.data.remote.dto.AuthResponseDto
 
+    @retrofit2.http.GET("policy")
+    suspend fun getPolicy(): com.example.moveup.data.remote.dto.GenericPageResponseDto
+
+    @retrofit2.http.GET("terms")
+    suspend fun getTerms(): com.example.moveup.data.remote.dto.GenericPageResponseDto
+
+    @retrofit2.http.GET("about")
+    suspend fun getAbout(): com.example.moveup.data.remote.dto.GenericPageResponseDto
+
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"
     }

@@ -38,7 +38,8 @@ fun ProfileInputField(
     onValueChange: (String) -> Unit = {},
     trailingIcon: @Composable (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    readOnly: Boolean = true
+    readOnly: Boolean = true,
+    error: String? = null
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text(
@@ -55,14 +56,25 @@ fun ProfileInputField(
             shape = RoundedCornerShape(12.dp),
             trailingIcon = trailingIcon,
             readOnly = readOnly,
+            isError = error != null,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Color.LightGray,
                 unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
                 focusedTextColor = Color.DarkGray,
-                unfocusedTextColor = Color.DarkGray
+                unfocusedTextColor = Color.DarkGray,
+                errorBorderColor = MaterialTheme.colorScheme.error,
+                errorLabelColor = MaterialTheme.colorScheme.error
             ),
             singleLine = true
         )
+        if (error != null) {
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+            )
+        }
     }
 }
 
@@ -181,23 +193,26 @@ fun PlayerProfileEditScreen(
                     label = stringResource(R.string.label_first_name),
                     value = state.firstName,
                     onValueChange = { viewModel.onFirstNameChange(it) },
-                    readOnly = false
+                    readOnly = false,
+                    error = state.fieldErrors["FirstName"]
                 )
                 ProfileInputField(
                     label = stringResource(R.string.label_last_name),
                     value = state.lastName,
                     onValueChange = { viewModel.onLastNameChange(it) },
-                    readOnly = false
+                    readOnly = false,
+                    error = state.fieldErrors["LastName"]
                 )
                 ProfileInputField(
                     label = stringResource(R.string.label_nick_name),
                     value = state.nickName,
                     onValueChange = { viewModel.onNickNameChange(it) },
-                    readOnly = false
+                    readOnly = false,
+                    error = state.fieldErrors["NickName"]
                 )
-                ProfileInputField(label = stringResource(R.string.label_phone), value = state.phone)
-                ProfileInputField(label = stringResource(R.string.label_email), value = state.email)
-                ProfileInputField(label = stringResource(R.string.label_dob), value = state.dateOfBirth)
+                ProfileInputField(label = stringResource(R.string.label_phone), value = state.phone, error = state.fieldErrors["Phone"])
+                ProfileInputField(label = stringResource(R.string.label_email), value = state.email, error = state.fieldErrors["Email"])
+                ProfileInputField(label = stringResource(R.string.label_dob), value = state.dateOfBirth, error = state.fieldErrors["Date_Of_Birth"])
 
                 // Nationality with flag and picker
                 var showNationalityPicker by remember { mutableStateOf(false) }
@@ -367,6 +382,11 @@ fun PlayerProfileEditScreen(
                             androidx.compose.foundation.lazy.LazyColumn {
                                 items(10) { index ->
                                     val level = index + 1
+                                    val levelLabel = when (level) {
+                                        in 1..3 -> "Casual"
+                                        in 4..7 -> "Amateur"
+                                        else -> "Pro"
+                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -377,7 +397,7 @@ fun PlayerProfileEditScreen(
                                             .padding(vertical = 12.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text(text = stringResource(R.string.skill_level_format, level), style = MaterialTheme.typography.bodyLarge)
+                                        Text(text = "${stringResource(R.string.skill_level_format, level)} - $levelLabel", style = MaterialTheme.typography.bodyLarge)
                                         if (state.selfRanking == level.toString()) {
                                             Icon(
                                                 imageVector = Icons.Default.Check,

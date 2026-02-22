@@ -69,10 +69,12 @@ class SearchViewModel @Inject constructor(
                 try {
                     val response = apiService.getProfile("Bearer $token")
                     if (response.status == 200) {
-                        val lat = response.data.user.latitude?.toDoubleOrNull()
-                        val lng = response.data.user.longitude?.toDoubleOrNull()
-                        if (lat != null && lng != null) {
-                            updateLocation(lat, lng)
+                        response.data?.user?.let { user ->
+                            val lat = user.latitude?.toDoubleOrNull()
+                            val lng = user.longitude?.toDoubleOrNull()
+                            if (lat != null && lng != null) {
+                                updateLocation(lat, lng)
+                            }
                         }
                     }
                 } catch (e: Exception) {

@@ -85,12 +85,14 @@ class LineUpViewModel @Inject constructor(
                     try {
                         val response = apiService.getProfile("Bearer $token")
                         if (response.status == 200) {
-                             _userProfile.value = UserProfile(
-                                id = response.data.user.id,
-                                firstName = response.data.user.firstName ?: "",
-                                lastName = response.data.user.lastName ?: "",
-                                image = response.data.user.image
-                            )
+                            response.data?.user?.let { user ->
+                                _userProfile.value = UserProfile(
+                                    id = user.id,
+                                    firstName = user.firstName ?: "",
+                                    lastName = user.lastName ?: "",
+                                    image = user.image
+                                )
+                            }
                         }
                     } catch (e: Exception) {
                         // API call failed

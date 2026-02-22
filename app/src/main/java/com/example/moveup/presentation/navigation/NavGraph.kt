@@ -481,6 +481,15 @@ fun NavGraph(
                                     isGuest = false
                                 )
                             )
+                        },
+                        onNavigateToProfile = { userId, name, image ->
+                            navController.navigate(
+                                Screen.PlayerProfile.createRoute(
+                                    name = name,
+                                    image = image,
+                                    userId = userId
+                                )
+                            )
                         }
                     )
                 }
@@ -600,7 +609,13 @@ fun NavGraph(
                             navController.navigate(Screen.Languages.route)
                         },
                         onNavigateToPrivacyPolicy = {
-                            navController.navigate(Screen.PrivacyPolicy.route)
+                            navController.navigate(Screen.Info.createRoute("policy"))
+                        },
+                        onNavigateToTerms = {
+                            navController.navigate(Screen.Info.createRoute("terms"))
+                        },
+                        onNavigateToAbout = {
+                            navController.navigate(Screen.Info.createRoute("about"))
                         },
                         onNavigateToOtp = { email ->
                             navController.navigate(
@@ -656,13 +671,7 @@ fun NavGraph(
                 )
             }
 
-            composable(route = Screen.PrivacyPolicy.route) {
-                com.example.moveup.presentation.settings.PrivacyPolicyScreen(
-                    onBackClick = {
-                        navController.popBackStack()
-                    }
-                )
-            }
+
 
             // Forget Password Flow
             composable(route = Screen.ForgetPassword.route) {
@@ -771,6 +780,15 @@ fun NavGraph(
                     },
                     onNavigateToAllReviews = { reviewType, reviewId ->
                         navController.navigate(Screen.AllReviews.createRoute(reviewType, reviewId))
+                    },
+                    onNavigateToProfile = { userId, name, image ->
+                        navController.navigate(
+                            Screen.PlayerProfile.createRoute(
+                                name = name,
+                                image = image,
+                                userId = userId
+                            )
+                        )
                     }
                 )
             }
@@ -787,6 +805,29 @@ fun NavGraph(
                 com.example.moveup.presentation.reviews.AllReviewsScreen(
                     type = type,
                     id = id,
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onNavigateToProfile = { userId, name, image ->
+                        navController.navigate(
+                            Screen.PlayerProfile.createRoute(
+                                name = name,
+                                image = image,
+                                userId = userId
+                            )
+                        )
+                    }
+                )
+            }
+            composable(
+                route = Screen.Info.route,
+                arguments = listOf(
+                    navArgument("type") { type = NavType.StringType }
+                )
+            ) { backStackEntry ->
+                val type = backStackEntry.arguments?.getString("type") ?: ""
+                com.example.moveup.presentation.settings.InfoScreen(
+                    pageType = type,
                     onBackClick = {
                         navController.popBackStack()
                     }

@@ -49,6 +49,8 @@ fun SettingsScreen(
     onNavigateToProfileEdit: (String, String?) -> Unit = { _, _ -> },
     onNavigateToLanguages: () -> Unit = {},
     onNavigateToPrivacyPolicy: () -> Unit = {},
+    onNavigateToTerms: () -> Unit = {},
+    onNavigateToAbout: () -> Unit = {},
     onNavigateToOtp: (String) -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -211,11 +213,11 @@ fun SettingsScreen(
                 Column {
                     SettingsRow(Icons.Outlined.PersonSearch, stringResource(R.string.settings_contact_social), onClick = onNavigateToContactUs)
                     Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
-                    SettingsRow(Icons.Outlined.Description, stringResource(R.string.settings_terms), onClick = {})
+                    SettingsRow(Icons.Outlined.Description, stringResource(R.string.settings_terms), onClick = { onNavigateToTerms() })
                     Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
                     SettingsRow(Icons.Outlined.Shield, stringResource(R.string.settings_privacy), onClick = onNavigateToPrivacyPolicy)
                     Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
-                    SettingsRow(Icons.Outlined.Info, stringResource(R.string.settings_about), onClick = {})
+                    SettingsRow(Icons.Outlined.Info, stringResource(R.string.settings_about), onClick = { onNavigateToAbout() })
                     Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
                     SettingsRow(Icons.Outlined.Delete, stringResource(R.string.settings_delete_account), textColor = Color.Red, iconColor = Color.Red, onClick = { showDeleteDialog = true })
                 }

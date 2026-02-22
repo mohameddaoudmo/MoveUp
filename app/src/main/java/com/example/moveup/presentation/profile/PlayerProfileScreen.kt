@@ -99,6 +99,7 @@ fun PlayerProfileScreen(
     profileImage: String? = null,
     onBackClick: () -> Unit = {},
     onNavigateToMatchDetails: (String) -> Unit = {},
+    onNavigateToProfile: (Int, String, String?) -> Unit = { _, _, _ -> },
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
 
@@ -282,7 +283,14 @@ fun PlayerProfileScreen(
                         currency = uiState.currency,
                         onMatchClick = onNavigateToMatchDetails
                     )
-                    2 -> ReviewsSection(currentName, currentImage, formattedRating, user, uiState.reviews)
+                    2 -> ReviewsSection(
+                        currentName, 
+                        currentImage, 
+                        formattedRating, 
+                        user, 
+                        uiState.reviews,
+                        onUserClick = onNavigateToProfile
+                    )
                 }
                 
                 // Bottom padding to ensure content isn't cut off
@@ -776,8 +784,11 @@ fun MatchCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.AccessTime, contentDescription = null, tint = TextGray, modifier = Modifier.size(12.dp))
                         Spacer(modifier = Modifier.width(4.dp))
+                        val formattedDate = com.example.moveup.presentation.common.DateFormatter.formatMatchDate(match.date)
+                        val startTime = com.example.moveup.presentation.common.DateFormatter.formatMatchTime(match.startTime)
+                        val endTime = com.example.moveup.presentation.common.DateFormatter.formatMatchTime(match.endTime)
                         Text(
-                            text = "${match.date}, ${match.startTime} - ${match.endTime}", 
+                            text = "$formattedDate • $startTime - $endTime", 
                             style = MaterialTheme.typography.bodySmall, 
                             color = TextGray
                         )
@@ -1070,14 +1081,14 @@ fun RealFifaCard(
     // The main container for the card
     Box(
         modifier = Modifier
-            .width(300.dp) // Adjust width as needed
+            .width(320.dp) // Adjust width as needed
             .wrapContentHeight()
     ) {
         // 1. BACKGROUND PNG (The empty gold card)
         Image(
             painter = painterResource(id = R.drawable.real_fifa_card),
             contentDescription = null,
-            modifier = Modifier.fillMaxWidth().height(440.dp),
+            modifier = Modifier.fillMaxWidth().height(460.dp),
             contentScale = ContentScale.FillWidth
         )
 
@@ -1386,7 +1397,8 @@ fun LazyListScope.ReviewsSection(
     profileImage: String?, 
     rating: String = "88",
     user: com.example.moveup.domain.model.User?,
-    reviews: List<com.example.moveup.domain.model.Review> = emptyList()
+    reviews: List<com.example.moveup.domain.model.Review> = emptyList(),
+    onUserClick: (Int, String, String?) -> Unit
 ) {
     // FIFA Ultimate Team Card with Download Button
     item {
@@ -1410,14 +1422,17 @@ fun LazyListScope.ReviewsSection(
     } else {
         items(reviews) { review ->
             Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                ReviewItem(review)
+                ReviewItem(review, onUserClick)
             }
         }
     }
 }
 
 @Composable
-fun ReviewItem(review: com.example.moveup.domain.model.Review) {
+fun ReviewItem(
+    review: com.example.moveup.domain.model.Review,
+    onUserClick: (Int, String, String?) -> Unit
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -1425,27 +1440,43 @@ fun ReviewItem(review: com.example.moveup.domain.model.Review) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Reviewer Avatar
-                val painter = rememberAsyncImagePainter(
-                    model = review.user.image ?: R.drawable.profileofplayer,
-                    placeholder = painterResource(R.drawable.profileofplayer),
-                    error = painterResource(R.drawable.profileofplayer)
-                )
-                Image(
-                    painter = painter,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.LightGray)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(review.user.name, style = MaterialTheme.typography.titleSmall, color = TextDark)
-                    Text(
-                        text = review.user.role.capitalize(), 
-                        color = SuccessGreen, 
-                        style = MaterialTheme.typography.bodySmall
+                // User Info Clickable Area
+                Row(
+                    modifier = Modifier
+                        .clickable { 
+                            onUserClick(
+                                review.user.id,
+                                review.user.name,
+                                review.user.image
+                            ) 
+                        }
+                        .padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Reviewer Avatar
+                    val painter = rememberAsyncImagePainter(
+                        model = review.user.image ?: R.drawable.profileofplayer,
+                        placeholder = painterResource(R.drawable.profileofplayer),
+                        error = painterResource(R.drawable.profileofplayer)
                     )
+                    Image(
+                        painter = painter,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.LightGray)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(review.user.name, style = MaterialTheme.typography.titleSmall, color = TextDark)
+                        Text(
+                            text = review.user.role.capitalize(), 
+                            color = SuccessGreen, 
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
+                
+                Spacer(modifier = Modifier.weight(1f))
                 // Stars
                 Row {
                     val rating = review.rating ?: 0

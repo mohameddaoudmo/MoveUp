@@ -47,6 +47,7 @@ fun AllReviewsScreen(
     type: String,
     id: String,
     viewModel: ReviewsViewModel = hiltViewModel(),
+    onNavigateToProfile: (Int, String, String?) -> Unit = { _, _, _ -> },
     onBackClick: () -> Unit
 ) {
     // Fetch data on enter
@@ -136,7 +137,7 @@ fun AllReviewsScreen(
                  }
             } else {
                 items(reviews) { review ->
-                    AllReviewsReviewItem(review)
+                    AllReviewsReviewItem(review, onNavigateToProfile)
                 }
             }
         }
@@ -195,10 +196,15 @@ fun AllReviewsProfileHeader(name: String, role: String, image: String, rating: D
 }
 
 @Composable
-fun AllReviewsReviewItem(review: com.example.moveup.domain.model.Review) {
+fun AllReviewsReviewItem(
+    review: com.example.moveup.domain.model.Review,
+    onUserClick: (Int, String, String?) -> Unit = { _, _, _ -> }
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onUserClick(review.user.id, review.user.name, review.user.image) },
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Avatar

@@ -71,4 +71,7 @@ sealed class Screen(val route: String) {
     data object AllReviews : Screen("all_reviews_screen/{type}/{id}") {
         fun createRoute(type: String, id: String) = "all_reviews_screen/$type/$id"
     }
+    data object Info : Screen("info_screen/{type}") {
+        fun createRoute(type: String) = "info_screen/$type"
+    }
 }

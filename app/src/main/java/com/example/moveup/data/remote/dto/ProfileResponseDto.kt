@@ -5,7 +5,8 @@ import com.google.gson.annotations.SerializedName
 data class ProfileResponseDto(
     val status: Int,
     val message: String,
-    val data: ProfileData
+    val data: ProfileData?,
+    val error: Map<String, String>? = null
 )
 
 data class ProfileData(
