@@ -1,7 +1,0 @@
-package com.example.moveup.data.remote.dto
-
-data class ContactUsRequestDto(
-    val name: String,
-    val email: String,
-    val message: String
-)

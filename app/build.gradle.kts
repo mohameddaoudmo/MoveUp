@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.moveup"
+    namespace = "com.moveup.semicolonltd"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.moveup"
+        applicationId = "com.moveup.semicolonltd"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
