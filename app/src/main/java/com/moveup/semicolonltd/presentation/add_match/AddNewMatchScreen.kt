@@ -166,6 +166,41 @@ fun AddNewMatchScreen(
         }
     }
 
+    val isNextEnabled = remember(currentStep, formData) {
+        when (currentStep) {
+            1 -> formData.location.isNotBlank()
+            2 -> {
+                if (formData.date.isBlank()) false
+                else {
+                    try {
+                        val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH)
+                        val timeFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
+                        val selectedDate = LocalDate.parse(formData.date, dateFormatter)
+                        val startTime = LocalTime.parse(formData.startTime, timeFormatter)
+                        val endTime = LocalTime.parse(formData.endTime, timeFormatter)
+                        val now = java.time.LocalDateTime.now()
+                        val selectedDateTime = java.time.LocalDateTime.of(selectedDate, startTime)
+                        
+                        var valid = true
+                        
+                        // Rule: Must be at least 25 hours from now
+                        if (java.time.Duration.between(now, selectedDateTime).toHours() < 25) {
+                            valid = false
+                        }
+                        
+                        if (valid && !endTime.isAfter(startTime)) valid = false
+                        valid
+                    } catch (e: Exception) {
+                        true
+                    }
+                }
+            }
+            3 -> requiredValidator(formData.title) && requiredValidator(formData.description)
+            4 -> formData.price.isNotBlank()
+            else -> true
+        }
+    }
+
     Scaffold(
         modifier = Modifier.background(Color.White),
         contentColor = Color.White,
@@ -243,15 +278,13 @@ fun AddNewMatchScreen(
                                             val selectedDate = LocalDate.parse(formData.date, dateFormatter)
                                             val startTime = LocalTime.parse(formData.startTime, timeFormatter)
                                             val endTime = LocalTime.parse(formData.endTime, timeFormatter)
-                                            val now = LocalTime.now()
-                                            val today = LocalDate.now()
+                                            val now = java.time.LocalDateTime.now()
+                                            val selectedDateTime = java.time.LocalDateTime.of(selectedDate, startTime)
 
-                                            if (selectedDate.isEqual(today)) {
-                                                if (startTime.isBefore(now)) {
-                                                    isValidStep = false
-                                                    scope.launch {
-                                                        snackbarHostState.showSnackbar("Start time must be in the future")
-                                                    }
+                                            if (java.time.Duration.between(now, selectedDateTime).toHours() < 25) {
+                                                isValidStep = false
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar("Start time must be at least 25 hours from now")
                                                 }
                                             }
 
@@ -262,10 +295,7 @@ fun AddNewMatchScreen(
                                                 }
                                             }
                                         } catch (e: Exception) {
-                                            // Fallback if parsing fails (shouldn't happen with strict format)
-                                            // isValidStep = true // Allow passing if parsing fails? Or block?
-                                            // For safety, let's just log or ignore, but if format is strict, maybe block.
-                                            // However, simple string check might be enough if format is guaranteed.
+                                            // Fallback if parsing fails
                                         }
                                     }
                                 }
@@ -289,7 +319,6 @@ fun AddNewMatchScreen(
                                         }
                                     } else {
                                          // Submit match creation
-                                        // Extract number from "X a side" format
                                         val playersPerSide = formData.gameType.split(" ").firstOrNull()?.toIntOrNull() ?: 11
                                         
                                         viewModel.createMatch(
@@ -314,11 +343,15 @@ fun AddNewMatchScreen(
                                 currentStep++
                             }
                         },
-                        enabled = createMatchState !is com.moveup.semicolonltd.presentation.home.UiState.Loading,
+                        enabled = isNextEnabled && createMatchState !is com.moveup.semicolonltd.presentation.home.UiState.Loading,
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = BrandBlue,
+                            disabledContainerColor = Color(0xFF9E9E9E),
+                            disabledContentColor = Color.White
+                        ),
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         if (createMatchState is com.moveup.semicolonltd.presentation.home.UiState.Loading) {
@@ -1064,13 +1097,13 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
             onPrimary = Color.White,
             primaryContainer = BrandBlue.copy(alpha = 0.1f),
             onPrimaryContainer = BrandBlue,
-            secondary = BrandBlue, // Added to ensure arrows/accents use BrandBlue
+            secondary = BrandBlue,
             onSecondary = Color.White,
-            tertiary = BrandBlue, // Added for completeness
+            tertiary = BrandBlue,
             surface = Color.White,
             onSurface = Color.Black,
             surfaceVariant = Color.LightGray.copy(alpha = 0.1f),
-            onSurfaceVariant = BrandBlue // Changed from TextGray to BrandBlue for icons/arrows
+            onSurfaceVariant = BrandBlue
         )
     ) {
         CalendarDialog(
@@ -1079,7 +1112,7 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                 yearSelection = true,
                 monthSelection = true,
                 style = CalendarStyle.MONTH,
-                boundary = LocalDate.now()..LocalDate.now().plusYears(100)
+                boundary = LocalDate.now().plusDays(1)..LocalDate.now().plusYears(10)
             ),
             selection = CalendarSelection.Date { date ->
                 selectedDate = date
