@@ -62,6 +62,8 @@ class UserPreferencesManager(private val context: Context) {
     private object AuthKeys {
         val TOKEN = stringPreferencesKey("auth_token")
         val USER_ID = stringPreferencesKey("user_id")
+        val USER_LAT = stringPreferencesKey("user_lat")
+        val USER_LNG = stringPreferencesKey("user_lng")
     }
 
     // Global Settings
@@ -160,6 +162,13 @@ class UserPreferencesManager(private val context: Context) {
             preferences[AuthKeys.USER_ID] = userId
         }
     }
+
+    suspend fun saveUserLocation(latitude: Double, longitude: Double) {
+        context.dataStore.edit { preferences ->
+            preferences[AuthKeys.USER_LAT] = latitude.toString()
+            preferences[AuthKeys.USER_LNG] = longitude.toString()
+        }
+    }
     
     // --- RETRIEVE METHODS (as Flow) ---
     
@@ -185,6 +194,8 @@ class UserPreferencesManager(private val context: Context) {
     
     val authToken: Flow<String?> = context.dataStore.data.map { it[AuthKeys.TOKEN] }
     val userId: Flow<String?> = context.dataStore.data.map { it[AuthKeys.USER_ID] }
+    val userLatitude: Flow<Double?> = context.dataStore.data.map { it[AuthKeys.USER_LAT]?.toDoubleOrNull() }
+    val userLongitude: Flow<Double?> = context.dataStore.data.map { it[AuthKeys.USER_LNG]?.toDoubleOrNull() }
     val currency: Flow<String?> = context.dataStore.data.map { it[SettingsKeys.CURRENCY] }
     val language: Flow<String> = context.dataStore.data.map { it[SettingsKeys.LANGUAGE] ?: "en" } // Default to English
 

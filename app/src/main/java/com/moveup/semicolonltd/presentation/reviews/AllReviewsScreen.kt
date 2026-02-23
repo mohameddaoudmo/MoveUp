@@ -1,4 +1,4 @@
-package com.example.moveup.presentation.reviews
+package com.moveup.semicolonltd.presentation.reviews
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.moveup.R
+import com.moveup.semicolonltd.R
 import coil.compose.rememberAsyncImagePainter
 
 // --- Data Model for Preview (if needed) ---
@@ -197,7 +197,7 @@ fun AllReviewsProfileHeader(name: String, role: String, image: String, rating: D
 
 @Composable
 fun AllReviewsReviewItem(
-    review: com.example.moveup.domain.model.Review,
+    review: com.moveup.semicolonltd.domain.model.Review,
     onUserClick: (Int, String, String?) -> Unit = { _, _, _ -> }
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {

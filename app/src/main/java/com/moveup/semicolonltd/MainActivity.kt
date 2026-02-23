@@ -39,7 +39,15 @@ import com.moveup.semicolonltd.ui.theme.MoveUpTheme
 import com.moveup.semicolonltd.util.ConnectivityObserver
 import com.moveup.semicolonltd.util.NetworkConnectivityObserver
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.isGranted
+import com.google.accompanist.permissions.rememberPermissionState
 import dagger.hilt.android.AndroidEntryPoint
+import android.Manifest
+import android.os.Build
+import android.util.Log
+import com.google.android.gms.tasks.OnCompleteListener
+import com.google.firebase.messaging.FirebaseMessaging
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -47,9 +55,21 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var globalErrorManager: GlobalErrorManager
 
+    @OptIn(ExperimentalPermissionsApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Log FCM Token for debugging
+        FirebaseMessaging.getInstance().token.addOnCompleteListener(OnCompleteListener { task ->
+            if (!task.isSuccessful) {
+                Log.w("FCM_DEBUG", "Fetching FCM registration token failed", task.exception)
+                return@OnCompleteListener
+            }
+            val token = task.result
+            Log.d("FCM_DEBUG", "FCM Token: $token")
+        })
+
         setContent {
             val context = LocalContext.current
             val connectivityObserver = remember { NetworkConnectivityObserver(context) }
@@ -67,6 +87,20 @@ class MainActivity : ComponentActivity() {
                             globalErrorManager.clearError()
                         }
                         else -> {}
+                    }
+                }
+            }
+
+            // Request Notification Permission for Android 13+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                @OptIn(ExperimentalPermissionsApi::class)
+                val notificationPermissionState = rememberPermissionState(
+                    permission = Manifest.permission.POST_NOTIFICATIONS
+                )
+
+                LaunchedEffect(Unit) {
+                    if (!notificationPermissionState.status.isGranted) {
+                        notificationPermissionState.launchPermissionRequest()
                     }
                 }
             }

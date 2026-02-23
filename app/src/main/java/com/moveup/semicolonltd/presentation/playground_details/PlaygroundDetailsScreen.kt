@@ -26,6 +26,7 @@ import com.moveup.semicolonltd.presentation.common.FullScreenMediaViewer
 @Composable
 fun PlaygroundDetailsScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToMatchDetails: (String) -> Unit = {},
     viewModel: PlaygroundDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -150,7 +151,8 @@ fun PlaygroundDetailsScreen(
                                     upcomingMatches = currentState.upcomingMatches,
                                     onPageChange = { page ->
                                         viewModel.loadUpcomingMatches(playground.id.toString(), page)
-                                    }
+                                    },
+                                    onMatchClick = onNavigateToMatchDetails
                                 )
                                 2 -> ReviewsTabContent(
                                     reviews = currentState.reviews,

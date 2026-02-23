@@ -2,6 +2,7 @@
 
 import com.moveup.semicolonltd.core.util.Resource
 import com.moveup.semicolonltd.data.remote.api.ApiService
+import com.moveup.semicolonltd.data.remote.dto.GenericPageResponseDto
 import com.moveup.semicolonltd.data.remote.dto.SettingsResponseDto
 import com.moveup.semicolonltd.domain.repository.SettingsRepository
 import retrofit2.HttpException
@@ -29,7 +30,7 @@ class SettingsRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getPolicy(): Resource<com.example.moveup.data.remote.dto.GenericPageResponseDto> {
+    override suspend fun getPolicy(): Resource<GenericPageResponseDto> {
         return try {
             val response = api.getPolicy()
             if (response.status == 200 || response.message == "Loaded Successfully") {
@@ -42,7 +43,7 @@ class SettingsRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getTerms(): Resource<com.example.moveup.data.remote.dto.GenericPageResponseDto> {
+    override suspend fun getTerms(): Resource<GenericPageResponseDto> {
         return try {
             val response = api.getTerms()
             if (response.status == 200 || response.message == "Loaded Successfully") {
@@ -55,7 +56,7 @@ class SettingsRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getAbout(): Resource<com.example.moveup.data.remote.dto.GenericPageResponseDto> {
+    override suspend fun getAbout(): Resource<GenericPageResponseDto> {
         return try {
             val response = api.getAbout()
             if (response.status == 200 || response.message == "Loaded Successfully") {

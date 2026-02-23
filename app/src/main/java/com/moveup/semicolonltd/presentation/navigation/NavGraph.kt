@@ -1,4 +1,4 @@
-package com.example.moveup.presentation.navigation
+package com.moveup.semicolonltd.presentation.navigation
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -11,25 +11,25 @@ import androidx.navigation.navDeepLink
 import android.content.Intent
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
-import com.example.moveup.presentation.auth.LoginScreen
-import com.example.moveup.presentation.auth.OtpVerificationScreen
-import com.example.moveup.presentation.auth.SignUpScreen
-import com.example.moveup.presentation.auth.SuccessScreen
-import com.example.moveup.presentation.auth.ForgetPasswordScreen
-import com.example.moveup.presentation.auth.VerifyCodeScreen
-import com.example.moveup.presentation.auth.NewPasswordScreen
-import com.example.moveup.presentation.auth.PasswordResetSuccessScreen
-import com.example.moveup.presentation.home.HomeScreen
-import com.example.moveup.presentation.common.LocalNavAnimatedVisibilityScope
-import com.example.moveup.presentation.common.LocalSharedTransitionScope
-import com.example.moveup.presentation.home.PlayerHomeScreen
-import com.example.moveup.presentation.onboarding.OnboardingScreen
-import com.example.moveup.presentation.role_selection.RoleSelectionScreen
-import com.example.moveup.presentation.splash.SplashScreen
-import com.example.moveup.presentation.sport_selection.PickSportScreen
-import com.example.moveup.presentation.users.UsersScreen
-import com.example.moveup.presentation.notifications.NotificationsScreen
-import com.example.moveup.presentation.wallet.WalletScreen
+import com.moveup.semicolonltd.presentation.auth.LoginScreen
+import com.moveup.semicolonltd.presentation.auth.OtpVerificationScreen
+import com.moveup.semicolonltd.presentation.auth.SignUpScreen
+import com.moveup.semicolonltd.presentation.auth.SuccessScreen
+import com.moveup.semicolonltd.presentation.auth.ForgetPasswordScreen
+import com.moveup.semicolonltd.presentation.auth.VerifyCodeScreen
+import com.moveup.semicolonltd.presentation.auth.NewPasswordScreen
+import com.moveup.semicolonltd.presentation.auth.PasswordResetSuccessScreen
+import com.moveup.semicolonltd.presentation.home.HomeScreen
+import com.moveup.semicolonltd.presentation.common.LocalNavAnimatedVisibilityScope
+import com.moveup.semicolonltd.presentation.common.LocalSharedTransitionScope
+import com.moveup.semicolonltd.presentation.home.PlayerHomeScreen
+import com.moveup.semicolonltd.presentation.onboarding.OnboardingScreen
+import com.moveup.semicolonltd.presentation.role_selection.RoleSelectionScreen
+import com.moveup.semicolonltd.presentation.splash.SplashScreen
+import com.moveup.semicolonltd.presentation.sport_selection.PickSportScreen
+import com.moveup.semicolonltd.presentation.users.UsersScreen
+import com.moveup.semicolonltd.presentation.notifications.NotificationsScreen
+import com.moveup.semicolonltd.presentation.wallet.WalletScreen
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -320,7 +320,7 @@ fun NavGraph(
             }
 
             composable(route = Screen.Home.route) {
-                com.example.moveup.presentation.playground_dashboard.PlaygroundDashboardScreen()
+                com.moveup.semicolonltd.presentation.playground_dashboard.PlaygroundDashboardScreen()
             }
 
             composable(route = Screen.Users.route) {
@@ -342,7 +342,7 @@ fun NavGraph(
                     LocalNavAnimatedVisibilityScope provides this,
                     LocalSharedTransitionScope provides this@SharedTransitionLayout
                 ) {
-                    com.example.moveup.presentation.match_details.MatchDetailsScreen(
+                    com.moveup.semicolonltd.presentation.match_details.MatchDetailsScreen(
                         gameId = gameId,
                         isGuest = isGuest,
                         onBackClick = {
@@ -375,7 +375,7 @@ fun NavGraph(
             }
 
             composable(route = Screen.AddMatch.route) {
-                com.example.moveup.presentation.add_match.AddNewMatchScreen(
+                com.moveup.semicolonltd.presentation.add_match.AddNewMatchScreen(
                     onBackClick = {
                         navController.popBackStack()
                     },
@@ -390,7 +390,7 @@ fun NavGraph(
             }
 
             composable(route = Screen.AddPlayground.route) {
-                com.example.moveup.presentation.add_playground.AddPlaygroundScreen(
+                com.moveup.semicolonltd.presentation.add_playground.AddPlaygroundScreen(
                     onNavigateBack = {
                         navController.popBackStack()
                     },
@@ -407,7 +407,7 @@ fun NavGraph(
             }
 
             composable(route = Screen.AllMatches.route) {
-                com.example.moveup.presentation.matches.AllMatchesScreen(
+                com.moveup.semicolonltd.presentation.matches.AllMatchesScreen(
                     onNavigateBack = {
                         navController.popBackStack()
                     },
@@ -423,7 +423,7 @@ fun NavGraph(
             }
 
             composable(route = Screen.Matches.route) {
-                com.example.moveup.presentation.matches.MatchesScreen(
+                com.moveup.semicolonltd.presentation.matches.MatchesScreen(
                     onNavigateToMatchDetails = { gameId ->
                         navController.navigate(
                             Screen.MatchDetails.createRoute(
@@ -450,7 +450,7 @@ fun NavGraph(
             }
 
             composable(route = Screen.AllPlaygrounds.route) {
-                com.example.moveup.presentation.playgrounds.AllPlaygroundsScreen(
+                com.moveup.semicolonltd.presentation.playgrounds.AllPlaygroundsScreen(
                     onNavigateBack = {
                         navController.popBackStack()
                     },
@@ -468,7 +468,7 @@ fun NavGraph(
                     LocalNavAnimatedVisibilityScope provides this,
                     LocalSharedTransitionScope provides this@SharedTransitionLayout
                 ) {
-                    com.example.moveup.presentation.profile.PlayerProfileScreen(
+                    com.moveup.semicolonltd.presentation.profile.PlayerProfileScreen(
                         name = name,
                         profileImage = image,
                         onBackClick = {
@@ -498,7 +498,7 @@ fun NavGraph(
             composable(route = Screen.LineUp.route) { backStackEntry ->
                 val matchId = backStackEntry.arguments?.getString("matchId") ?: ""
                 val isGuest = backStackEntry.arguments?.getString("isGuest")?.toBoolean() ?: false
-                com.example.moveup.presentation.lineup.LineUpScreen(
+                com.moveup.semicolonltd.presentation.lineup.LineUpScreen(
                     matchId = matchId,
                     isGuest = isGuest,
                     onBackClick = {
@@ -533,7 +533,7 @@ fun NavGraph(
 
             composable(route = Screen.Search.route) { backStackEntry ->
                 val initialTab = backStackEntry.arguments?.getString("initialTab") ?: "matches"
-                com.example.moveup.presentation.search.SportsAppSearchScreen(
+                com.moveup.semicolonltd.presentation.search.SportsAppSearchScreen(
                     initialTab = initialTab,
                     onHomeClick = {
                         navController.navigate(Screen.PlayerHome.route) {
@@ -568,7 +568,7 @@ fun NavGraph(
                     LocalNavAnimatedVisibilityScope provides this,
                     LocalSharedTransitionScope provides this@SharedTransitionLayout
                 ) {
-                    com.example.moveup.presentation.settings.SettingsScreen(
+                    com.moveup.semicolonltd.presentation.settings.SettingsScreen(
                         onBackClick = {
                             navController.popBackStack()
                         },
@@ -630,7 +630,7 @@ fun NavGraph(
             }
 
             composable(route = Screen.Languages.route) {
-                com.example.moveup.presentation.settings.LanguagesScreen(
+                com.moveup.semicolonltd.presentation.settings.LanguagesScreen(
                     onBackClick = {
                         navController.popBackStack()
                     },
@@ -656,7 +656,7 @@ fun NavGraph(
             }
 
             composable(route = Screen.ContactUs.route) {
-                com.example.moveup.presentation.settings.ContactUsScreen(
+                com.moveup.semicolonltd.presentation.settings.ContactUsScreen(
                     onBackClick = {
                         navController.popBackStack()
                     }
@@ -664,7 +664,7 @@ fun NavGraph(
             }
             composable(route = Screen.PlayerProfileEdit.route) { backStackEntry ->
 
-                com.example.moveup.presentation.profile.PlayerProfileEditScreen(
+                com.moveup.semicolonltd.presentation.profile.PlayerProfileEditScreen(
                     onNavigateBack = {
                         navController.popBackStack()
                     }
@@ -740,7 +740,7 @@ fun NavGraph(
             }
 
             composable(route = Screen.Map.route) {
-                com.example.moveup.presentation.map.MapScreen(
+                com.moveup.semicolonltd.presentation.map.MapScreen(
                     onBackClick = {
                         navController.popBackStack()
                     },
@@ -756,9 +756,12 @@ fun NavGraph(
 
             composable(route = Screen.PlaygroundDetails.route) { backStackEntry ->
                 val playgroundId = backStackEntry.arguments?.getString("playgroundId") ?: ""
-                com.example.moveup.presentation.playground_details.PlaygroundDetailsScreen(
+                com.moveup.semicolonltd.presentation.playground_details.PlaygroundDetailsScreen(
                     onNavigateBack = {
                         navController.popBackStack()
+                    },
+                    onNavigateToMatchDetails = { gameId ->
+                        navController.navigate(Screen.MatchDetails.createRoute(gameId, isGuest = false))
                     }
                 )
             }
@@ -772,7 +775,7 @@ fun NavGraph(
             ) { backStackEntry ->
                 val type = backStackEntry.arguments?.getString("type") ?: ""
                 val id = backStackEntry.arguments?.getString("id") ?: ""
-                com.example.moveup.presentation.reviews.ReviewsScreen(
+                com.moveup.semicolonltd.presentation.reviews.ReviewsScreen(
                     type = type,
                     id = id,
                     onBackClick = {
@@ -802,7 +805,7 @@ fun NavGraph(
             ) { backStackEntry ->
                 val type = backStackEntry.arguments?.getString("type") ?: ""
                 val id = backStackEntry.arguments?.getString("id") ?: ""
-                com.example.moveup.presentation.reviews.AllReviewsScreen(
+                com.moveup.semicolonltd.presentation.reviews.AllReviewsScreen(
                     type = type,
                     id = id,
                     onBackClick = {
@@ -826,7 +829,7 @@ fun NavGraph(
                 )
             ) { backStackEntry ->
                 val type = backStackEntry.arguments?.getString("type") ?: ""
-                com.example.moveup.presentation.settings.InfoScreen(
+                com.moveup.semicolonltd.presentation.settings.InfoScreen(
                     pageType = type,
                     onBackClick = {
                         navController.popBackStack()

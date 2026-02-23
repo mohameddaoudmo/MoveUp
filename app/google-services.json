@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "708295532732",
+    "project_id": "move-up-81458",
+    "storage_bucket": "move-up-81458.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:708295532732:android:996b3b52d13de5c50d70b9",
+        "android_client_info": {
+          "package_name": "com.moveup.semicolonltd"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQf0vmnEJty57AxKz0FtlLqNZKTvBi1cA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

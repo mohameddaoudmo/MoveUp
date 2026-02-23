@@ -1,4 +1,4 @@
-package com.example.moveup.presentation.profile
+package com.moveup.semicolonltd.presentation.profile
 
 
 import android.content.ContentValues
@@ -69,7 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.moveup.R
+import com.moveup.semicolonltd.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,8 +79,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.rememberAsyncImagePainter
 import coil.compose.AsyncImage
 import androidx.compose.ui.res.stringResource
-import com.example.moveup.presentation.common.LocalNavAnimatedVisibilityScope
-import com.example.moveup.presentation.common.LocalSharedTransitionScope
+import com.moveup.semicolonltd.presentation.common.LocalNavAnimatedVisibilityScope
+import com.moveup.semicolonltd.presentation.common.LocalSharedTransitionScope
 
 // --- Custom Colors ---
 val BrandBlue = Color(0xFF007AFF)
@@ -567,7 +567,7 @@ fun LazyListScope.ProfileOverviewSection(
     gamesPlayed: Int,
     postion: String?,
     reliability: Int,
-    user: com.example.moveup.domain.model.User?,
+    user: com.moveup.semicolonltd.domain.model.User?,
     averageRating: String?
 ) {
     item {
@@ -667,8 +667,8 @@ fun AboutItem(icon: ImageVector, label: String, value: String) {
 fun LazyListScope.ActivitySection(
     selectedOption: String,
     onOptionSelected: (String) -> Unit,
-    upcomingMatches: List<com.example.moveup.domain.model.Match>,
-    playedMatches: List<com.example.moveup.domain.model.Match>,
+    upcomingMatches: List<com.moveup.semicolonltd.domain.model.Match>,
+    playedMatches: List<com.moveup.semicolonltd.domain.model.Match>,
     currency: String,
     onMatchClick: (String) -> Unit
 ) {
@@ -742,7 +742,7 @@ fun TabButton(text: String, isSelected: Boolean, modifier: Modifier = Modifier, 
 
 @Composable
 fun MatchCard(
-    match: com.example.moveup.domain.model.Match, 
+    match: com.moveup.semicolonltd.domain.model.Match, 
     currency: String,
     onViewDetailsClick: () -> Unit = {}
 ) {
@@ -784,9 +784,9 @@ fun MatchCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.AccessTime, contentDescription = null, tint = TextGray, modifier = Modifier.size(12.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        val formattedDate = com.example.moveup.presentation.common.DateFormatter.formatMatchDate(match.date)
-                        val startTime = com.example.moveup.presentation.common.DateFormatter.formatMatchTime(match.startTime)
-                        val endTime = com.example.moveup.presentation.common.DateFormatter.formatMatchTime(match.endTime)
+                        val formattedDate = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchDate(match.date)
+                        val startTime = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchTime(match.startTime)
+                        val endTime = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchTime(match.endTime)
                         Text(
                             text = "$formattedDate • $startTime - $endTime", 
                             style = MaterialTheme.typography.bodySmall, 
@@ -1156,7 +1156,7 @@ fun RealFifaCard(
                         .clip(RoundedCornerShape(4.dp)),
                     contentScale = ContentScale.Crop,
                     loading = {
-                        com.example.moveup.presentation.common.ShimmerBox(
+                        com.moveup.semicolonltd.presentation.common.ShimmerBox(
                             modifier = Modifier.fillMaxSize()
                         )
                     },
@@ -1267,7 +1267,7 @@ fun FifaCardWithDownload(
     name: String, 
     profileImage: String?, 
     rating: String = "88",
-    user: com.example.moveup.domain.model.User?
+    user: com.moveup.semicolonltd.domain.model.User?
 ) {
     val context = LocalContext.current
     val graphicsLayer = rememberGraphicsLayer()
@@ -1396,8 +1396,8 @@ fun LazyListScope.ReviewsSection(
     name: String, 
     profileImage: String?, 
     rating: String = "88",
-    user: com.example.moveup.domain.model.User?,
-    reviews: List<com.example.moveup.domain.model.Review> = emptyList(),
+    user: com.moveup.semicolonltd.domain.model.User?,
+    reviews: List<com.moveup.semicolonltd.domain.model.Review> = emptyList(),
     onUserClick: (Int, String, String?) -> Unit
 ) {
     // FIFA Ultimate Team Card with Download Button
@@ -1430,7 +1430,7 @@ fun LazyListScope.ReviewsSection(
 
 @Composable
 fun ReviewItem(
-    review: com.example.moveup.domain.model.Review,
+    review: com.moveup.semicolonltd.domain.model.Review,
     onUserClick: (Int, String, String?) -> Unit
 ) {
     Card(

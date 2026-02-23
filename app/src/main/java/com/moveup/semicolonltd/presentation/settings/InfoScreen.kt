@@ -1,4 +1,4 @@
-package com.example.moveup.presentation.settings
+package com.moveup.semicolonltd.presentation.settings
 
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -20,8 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.moveup.presentation.common.ErrorScreen
-import com.example.moveup.presentation.common.LoadingScreen
+import com.moveup.semicolonltd.presentation.common.ErrorScreen
+import com.moveup.semicolonltd.presentation.common.LoadingScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

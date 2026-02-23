@@ -1,9 +1,9 @@
-package com.example.moveup.presentation.settings
+package com.moveup.semicolonltd.presentation.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.moveup.core.util.Resource
-import com.example.moveup.domain.repository.SettingsRepository
+import com.moveup.semicolonltd.core.util.Resource
+import com.moveup.semicolonltd.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow

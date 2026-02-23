@@ -1,15 +1,18 @@
 ﻿package com.moveup.semicolonltd
 
 import android.app.Application
-import dagger.hilt.android.HiltAndroidApp
-
 import android.content.pm.PackageManager
 import com.google.android.libraries.places.api.Places
+import com.google.firebase.FirebaseApp
+import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
 class MoveUpApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        
+        // Initialize Firebase
+        FirebaseApp.initializeApp(this)
         
         // Initialize Places
         try {

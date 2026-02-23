@@ -2,6 +2,7 @@
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,7 +25,8 @@ val StarYellow = Color(0xFFFFCC00)
 @Composable
 fun UpcomingTabContent(
     upcomingMatches: com.moveup.semicolonltd.domain.model.PaginatedMatches?,
-    onPageChange: (Int) -> Unit
+    onPageChange: (Int) -> Unit,
+    onMatchClick: (String) -> Unit
 ) {
     if (upcomingMatches == null) {
         Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
@@ -42,7 +44,7 @@ fun UpcomingTabContent(
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         upcomingMatches.matches.forEach { match ->
-            MatchCardItem(match = match)
+            MatchCardItem(match = match, onClick = { onMatchClick(match.id.toString()) })
         }
         
         // Pagination Controls
@@ -79,7 +81,7 @@ fun UpcomingTabContent(
 }
 
 @Composable
-fun MatchCardItem(match: com.moveup.semicolonltd.domain.model.Match) {
+fun MatchCardItem(match: com.moveup.semicolonltd.domain.model.Match, onClick: () -> Unit) {
     // Custom Colors based on the image
     val BadgeGreen = Color(0xFF3DD56D) // Bright green for "Approved"
     val PriceGold = Color(0xFFFFC400) // Gold/Yellow for price
@@ -89,6 +91,7 @@ fun MatchCardItem(match: com.moveup.semicolonltd.domain.model.Match) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { onClick() }
             // Removed outer padding 16.dp to let the parent List control spacing if needed, 
             // but preserving internal look. Parent uses SpacedBy(16.dp).
             ,
@@ -100,10 +103,9 @@ fun MatchCardItem(match: com.moveup.semicolonltd.domain.model.Match) {
             modifier = Modifier
                 .padding(16.dp) // Inner content padding
         ) {
-            // --- Top Row: Title and Badge ---
+            // --- Top Row: Title ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -112,20 +114,6 @@ fun MatchCardItem(match: com.moveup.semicolonltd.domain.model.Match) {
                     fontWeight = FontWeight.Bold,
                     color = Color.Black
                 )
-
-                // Approved Badge (Using status)
-                Box(
-                    modifier = Modifier
-                        .background(color = BadgeGreen, shape = RoundedCornerShape(50))
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = match.status.capitalize(),
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -189,7 +177,7 @@ fun MatchCardItem(match: com.moveup.semicolonltd.domain.model.Match) {
 
             // --- Bottom Row: Button ---
             OutlinedButton(
-                onClick = { /* Handle Click */ },
+                onClick = onClick,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),

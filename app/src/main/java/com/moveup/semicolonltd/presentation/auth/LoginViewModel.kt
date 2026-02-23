@@ -1,22 +1,29 @@
 ﻿package com.moveup.semicolonltd.presentation.auth
 
+import android.annotation.SuppressLint
+import android.content.Context
+import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.messaging.FirebaseMessaging
 import com.moveup.semicolonltd.data.local.UserPreferencesManager
 import com.moveup.semicolonltd.domain.repository.UserRepository
 import com.moveup.semicolonltd.core.util.Resource
 import com.moveup.semicolonltd.data.remote.dto.AuthResponseDto
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val userPreferencesManager: UserPreferencesManager,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     // Login State
@@ -41,15 +48,41 @@ class LoginViewModel @Inject constructor(
         _loginState.value = null
     }
 
+    @SuppressLint("HardwareIds")
     fun login(email: String, password: String) {
         viewModelScope.launch {
-             userRepository.login(email, password).collect { result ->
+            // Fetch FCM token
+            val fcmToken = try {
+                FirebaseMessaging.getInstance().token.await()
+            } catch (e: Exception) {
+                null
+            }
+
+            // Get device UUID (Android ID)
+            val deviceUuid = Settings.Secure.getString(
+                context.contentResolver,
+                Settings.Secure.ANDROID_ID
+            )
+
+            userRepository.login(
+                email = email,
+                password = password,
+                deviceToken = fcmToken,
+                uuid = deviceUuid
+            ).collect { result ->
                  if (result is Resource.Success) {
                      result.data?.data?.let { authData ->
                          authData.token?.let { token ->
                              userPreferencesManager.saveAuthToken(token)
                          }
                          userPreferencesManager.saveUserId(authData.user.id.toString())
+
+                         // Save user location from login response for use in nearby APIs
+                         val lat = authData.user.latitude?.toDoubleOrNull()
+                         val lng = authData.user.longitude?.toDoubleOrNull()
+                         if (lat != null && lng != null) {
+                             userPreferencesManager.saveUserLocation(lat, lng)
+                         }
                      }
                  }
                  _loginState.value = result
@@ -63,3 +96,4 @@ class LoginViewModel @Inject constructor(
         }
     }
 }
+

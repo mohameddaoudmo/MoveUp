@@ -306,10 +306,16 @@ class UserRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun login(email: String, password: String): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.AuthResponseDto>> = flow {
+    override suspend fun login(email: String, password: String, deviceToken: String?, uuid: String?): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.AuthResponseDto>> = flow {
         emit(Resource.Loading())
         try {
-            val request = com.moveup.semicolonltd.data.remote.dto.LoginRequestDto(email, password)
+            val request = com.moveup.semicolonltd.data.remote.dto.LoginRequestDto(
+                email = email,
+                password = password,
+                deviceToken = deviceToken,
+                platform = "android",
+                uuid = uuid
+            )
             val response = api.login(request)
             emit(Resource.Success(response))
         } catch (e: HttpException) {

@@ -1,4 +1,4 @@
-package com.example.moveup.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
 
 import com.google.gson.annotations.SerializedName
 

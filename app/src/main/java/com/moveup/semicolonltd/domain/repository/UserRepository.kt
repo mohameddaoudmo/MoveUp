@@ -20,7 +20,7 @@ interface UserRepository {
     suspend fun getUserReviews(userId: Int): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.UserReviewsResponseDto>>
     suspend fun getUpcomingMatches(userId: Int): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.SearchMatchResponseDto>>
     suspend fun getPlayedMatches(userId: Int): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.SearchMatchResponseDto>>
-    suspend fun login(email: String, password: String): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.AuthResponseDto>>
+    suspend fun login(email: String, password: String, deviceToken: String? = null, uuid: String? = null): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.AuthResponseDto>>
     suspend fun validateRequest(request: com.moveup.semicolonltd.data.remote.dto.ValidateRequestDto): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.ValidateResponseDto>>
     suspend fun verifyOtp(email: String, otp: String): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.AuthResponseDto>>
     suspend fun verifyOtpPassword(email: String, otp: String): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.AuthResponseDto>>

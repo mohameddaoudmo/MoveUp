@@ -77,9 +77,14 @@ class GetHomeDataUseCase @Inject constructor(
                     }
                 }
                 
-                // 3. Determine Location
-                // Use user profile location if available, otherwise device location, otherwise default
-                val targetLocation = userLocation ?: if (locationHelper.hasLocationPermission()) {
+                // 3. Determine Location — priority: profile API > saved login coords > GPS > default
+                val savedLat = userPreferencesManager.userLatitude.firstOrNull()
+                val savedLng = userPreferencesManager.userLongitude.firstOrNull()
+                val savedLocation = if (savedLat != null && savedLng != null) {
+                    com.moveup.semicolonltd.util.LocationCoordinates(savedLat, savedLng)
+                } else null
+
+                val targetLocation = userLocation ?: savedLocation ?: if (locationHelper.hasLocationPermission()) {
                     locationHelper.getCurrentLocation() ?: locationHelper.getDefaultLocation()
                 } else {
                     locationHelper.getDefaultLocation()

@@ -1,4 +1,4 @@
-package com.example.moveup.presentation.common
+package com.moveup.semicolonltd.presentation.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

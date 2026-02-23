@@ -7,6 +7,10 @@ data class LoginRequestDto(
     val email: String,
     @SerializedName("password")
     val password: String,
-    @SerializedName("fcm_token")
-    val fcmToken: String? = null
+    @SerializedName("device_token")
+    val deviceToken: String? = null,
+    @SerializedName("platform")
+    val platform: String = "android",
+    @SerializedName("uuid")
+    val uuid: String? = null
 )
