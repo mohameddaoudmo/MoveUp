@@ -32,7 +32,8 @@ import com.moveup.semicolonltd.domain.model.Notification
 @Composable
 fun NotificationsScreen(
     viewModel: NotificationViewModel = hiltViewModel(),
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onNotificationClick: (Notification) -> Unit
 ) {
     val state by viewModel.state.collectAsState()
     val listState = rememberLazyListState()
@@ -87,7 +88,10 @@ fun NotificationsScreen(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             items(currentState.notifications) { notification ->
-                                NotificationRow(notification)
+                                NotificationRow(
+                                    notification = notification,
+                                    onClick = { onNotificationClick(notification) }
+                                )
                                 Divider(
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                     thickness = 0.5.dp,
@@ -127,13 +131,17 @@ fun NotificationTopBar(onBackClick: () -> Unit) {
 }
 
 @Composable
-fun NotificationRow(notification: Notification) {
+fun NotificationRow(
+    notification: Notification,
+    onClick: () -> Unit
+) {
     val icon = getNotificationIcon(notification.type)
     val iconBgColor = getNotificationColor(notification.type)
 
     Row(
         modifier = Modifier
-            .fillMaxWidth() // Clickable removed to prevent accidental clicks without handler, add back if needed
+            .fillMaxWidth() 
+            .clickable { onClick() }
             .background(if (!notification.isRead) Color(0xFFF0F8FF) else Color.White) // Highlight unread
             .padding(16.dp),
         verticalAlignment = Alignment.Top

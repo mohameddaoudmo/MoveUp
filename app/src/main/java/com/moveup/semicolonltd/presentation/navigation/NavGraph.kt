@@ -296,6 +296,29 @@ fun NavGraph(
                 NotificationsScreen(
                     onBackClick = {
                         navController.popBackStack()
+                    },
+                    onNotificationClick = { notification ->
+                        when(notification.type) {
+                            "new_playground_nearby" -> {
+                                notification.playgroundId?.let { id ->
+                                    navController.navigate(Screen.PlaygroundDetails.createRoute(id.toString()))
+                                }
+                            }
+                            "new_match_nearby",
+                            "matches_missing_players",
+                            "player_joined_match" -> {
+                                notification.matchId?.let { id ->
+                                    navController.navigate(Screen.MatchDetails.createRoute(id.toString(), isGuest = false))
+                                }
+                            }
+                            "post_match_review" -> {
+                                notification.matchId?.let { id ->
+                                    navController.navigate(Screen.Reviews.createRoute("match", id.toString()))
+                                }
+                            }
+                            // new_comment or other types can stay on notifications for now
+                            else -> {}
+                        }
                     }
                 )
             }

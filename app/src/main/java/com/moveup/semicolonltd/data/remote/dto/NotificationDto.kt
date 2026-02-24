@@ -23,7 +23,11 @@ data class NotificationContentDto(
     @SerializedName("message")
     val message: String?,
     @SerializedName("type")
-    val type: String
+    val type: String,
+    @SerializedName("match_id")
+    val matchId: Long?,
+    @SerializedName("playground_id")
+    val playgroundId: Long?
 )
 
 data class PaginatedNotificationResponseDto(
@@ -48,6 +52,8 @@ fun NotificationDto.toDomain(): Notification {
         title = data.title,
         message = data.message,
         type = data.type,
+        matchId = data.matchId,
+        playgroundId = data.playgroundId,
         isRead = isRead,
         createdAt = createdAt
     )
