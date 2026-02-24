@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
@@ -38,8 +39,13 @@ class AddNewMatchViewModel @Inject constructor(
 
     fun loadNearbyPlaygrounds() {
         viewModelScope.launch {
-            // Get real location or fallback to default
-            val location = if (locationHelper.hasLocationPermission()) {
+            // Priority: saved profile coords (from login/profile API) → GPS → default
+            val savedLat = userPreferencesManager.userLatitude.firstOrNull()
+            val savedLng = userPreferencesManager.userLongitude.firstOrNull()
+
+            val location = if (savedLat != null && savedLng != null) {
+                com.moveup.semicolonltd.util.LocationCoordinates(savedLat, savedLng)
+            } else if (locationHelper.hasLocationPermission()) {
                 locationHelper.getCurrentLocation() ?: locationHelper.getDefaultLocation()
             } else {
                 locationHelper.getDefaultLocation()

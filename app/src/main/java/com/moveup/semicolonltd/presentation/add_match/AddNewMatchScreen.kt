@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -135,10 +136,13 @@ fun AddNewMatchScreen(
     viewModel: AddNewMatchViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
     onBackClick: () -> Unit = {},
     onMatchCreated: () -> Unit = {},
-    onAddPlaygroundClick: () -> Unit = {}
+    onAddPlaygroundClick: () -> Unit = {},
+    onViewMatch: (String) -> Unit = {}
 ) {
     var currentStep by remember { mutableIntStateOf(0) } // 0=Intro, 1-4=Steps, 5=Success
     var formData by remember { mutableStateOf(MatchFormData()) }
+    var createdMatchId by remember { mutableStateOf("") }
+    var errorDialogMessage by remember { mutableStateOf<String?>(null) }
     val nearbyPlaygroundsState by viewModel.nearbyPlaygroundsState.collectAsState()
     val searchPlaygroundsState by viewModel.searchPlaygroundsState.collectAsState()
     val selectedPlaygroundDetails by viewModel.selectedPlaygroundDetails.collectAsState()
@@ -146,20 +150,50 @@ fun AddNewMatchScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    
+
+    // Error dialog
+    errorDialogMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { errorDialogMessage = null },
+            title = {
+                Text(
+                    text = "Failed to Create Match",
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
+                )
+            },
+            text = {
+                Text(
+                    text = message,
+                    color = Color.Gray,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { errorDialogMessage = null },
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
+                ) {
+                    Text("OK", color = Color.White)
+                }
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(16.dp)
+        )
+    }
+
     // Observe create match state
     LaunchedEffect(createMatchState) {
         when (val state = createMatchState) {
             is com.moveup.semicolonltd.presentation.home.UiState.Success -> {
-                // Match created successfully, go to success screen
+                // Match created successfully, capture ID and go to success screen
+                createdMatchId = state.data?.id?.toString() ?: ""
                 currentStep = 5
                 viewModel.resetCreateMatchState()
             }
             is com.moveup.semicolonltd.presentation.home.UiState.Error -> {
-                // Show error message
-                scope.launch {
-                    snackbarHostState.showSnackbar(state.message)
-                }
+                // Show error dialog
+                errorDialogMessage = state.message
                 viewModel.resetCreateMatchState()
             }
             else -> { /* Loading or null - do nothing */ }
@@ -414,8 +448,10 @@ fun AddNewMatchScreen(
                     )
                     4 -> Step4Payment(formData) { formData = it }
                     5 -> SuccessStep(
-                        onBackToHome = {
-                            onMatchCreated()
+                        matchId = createdMatchId,
+                        onViewMatch = { matchId ->
+                            if (matchId.isNotBlank()) onViewMatch(matchId)
+                            else onMatchCreated()
                         },
                         onAddAnother = {
                             currentStep = 0
@@ -1283,6 +1319,7 @@ fun InputGroup(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             minLines = lines,
+            maxLines = lines,
             isError = isError,
             placeholder = { 
                 if (hint.isNotEmpty()) {
@@ -1377,7 +1414,11 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
 
 // --- Step 5: Success ---
 @Composable
-fun SuccessStep(onBackToHome: () -> Unit, onAddAnother: () -> Unit) {
+fun SuccessStep(
+    matchId: String,
+    onViewMatch: (String) -> Unit,
+    onAddAnother: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1388,24 +1429,24 @@ fun SuccessStep(onBackToHome: () -> Unit, onAddAnother: () -> Unit) {
         Text("Success!", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            "Congratulations! You have been successfully authenticated",
+            "Your match has been created successfully!",
             textAlign = TextAlign.Center,
             color = Color.Gray,
             fontWeight = FontWeight.Normal
         )
         Spacer(modifier = Modifier.height(48.dp))
-        
+
         Button(
-            onClick = onBackToHome,
+            onClick = { onViewMatch(matchId) },
             modifier = Modifier.fillMaxWidth().height(50.dp),
             colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
             shape = RoundedCornerShape(8.dp)
         ) {
-            Text(color = Color.White, text = "Back to Homepage", fontWeight = FontWeight.Normal)
+            Text(color = Color.White, text = "View Match", fontWeight = FontWeight.Normal)
         }
-        
+
         Spacer(modifier = Modifier.height(16.dp))
-        
+
         OutlinedButton(
             onClick = onAddAnother,
             modifier = Modifier.fillMaxWidth().height(50.dp),

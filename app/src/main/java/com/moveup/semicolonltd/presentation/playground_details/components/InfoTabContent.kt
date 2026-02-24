@@ -109,6 +109,30 @@ fun InfoTabContent(playground: Playground) {
                 Text("Map Placeholder", modifier = Modifier.align(Alignment.Center))
             }
         }
+
+        // Notes Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            border = BorderStroke(1.dp, Color(0xFFF1F1F1))
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Notes",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = Color.Black
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Full refund available up to 24 hours before the match. 50% refund between 24-12 hours before kickoff.",
+                    color = Color.Gray,
+                    fontSize = 14.sp,
+                    lineHeight = 21.sp
+                )
+            }
+        }
     }
 }
 

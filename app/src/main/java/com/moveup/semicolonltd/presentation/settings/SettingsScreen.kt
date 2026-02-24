@@ -54,6 +54,9 @@ fun SettingsScreen(
     onNavigateToOtp: (String) -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
+    LaunchedEffect(Unit){
+        viewModel.loadUserProfile()
+    }
     // Dialog states
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }

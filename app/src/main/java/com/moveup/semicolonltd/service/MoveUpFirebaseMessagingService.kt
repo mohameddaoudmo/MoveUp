@@ -27,34 +27,45 @@ class MoveUpFirebaseMessagingService : FirebaseMessagingService() {
 
         Log.d(TAG, "From: ${remoteMessage.from}")
 
-        // Check if message contains a data payload.
-        if (remoteMessage.data.isNotEmpty()) {
-            Log.d(TAG, "Message data payload: ${remoteMessage.data}")
-            // Handle data payload (e.g. navigate to a specific screen)
+        val data = remoteMessage.data
+        if (data.isNotEmpty()) {
+            Log.d(TAG, "Message data payload: $data")
         }
 
-        // Check if message contains a notification payload.
-        remoteMessage.notification?.let {
-            Log.d(TAG, "Message Notification Body: ${it.body}")
-            sendNotification(it.title, it.body)
-        }
+        val type        = data["type"] ?: ""
+        val matchId     = data["match_id"] ?: ""
+        val playgroundId = data["playground_id"] ?: ""
+        val title       = data["title"] ?: remoteMessage.notification?.title ?: "MoveUp"
+        val body        = data["message"] ?: remoteMessage.notification?.body ?: ""
+
+        sendNotification(title, body, type, matchId, playgroundId)
     }
 
-    private fun sendNotification(title: String?, messageBody: String?) {
-        val intent = Intent(this, MainActivity::class.java)
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    private fun sendNotification(
+        title: String,
+        messageBody: String,
+        type: String,
+        matchId: String,
+        playgroundId: String
+    ) {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(EXTRA_NOTIFICATION_TYPE, type)
+            putExtra(EXTRA_MATCH_ID, matchId)
+            putExtra(EXTRA_PLAYGROUND_ID, playgroundId)
+        }
+
         val pendingIntent = PendingIntent.getActivity(
-            this, 0, intent,
+            this, System.currentTimeMillis().toInt(), intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
         val channelId = "move_up_default_channel"
         val defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        
+
         val notificationBuilder = NotificationCompat.Builder(this, channelId)
-            // .setSmallIcon(R.drawable.ic_notification) // Ensure you have a suitable icon or use app icon
             .setSmallIcon(R.mipmap.ic_launcher_round)
-            .setContentTitle(title ?: "MoveUp Notification")
+            .setContentTitle(title)
             .setContentText(messageBody)
             .setAutoCancel(true)
             .setSound(defaultSoundUri)
@@ -62,7 +73,6 @@ class MoveUpFirebaseMessagingService : FirebaseMessagingService() {
 
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        // Since android Oreo notification channel is needed.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
@@ -72,10 +82,13 @@ class MoveUpFirebaseMessagingService : FirebaseMessagingService() {
             notificationManager.createNotificationChannel(channel)
         }
 
-        notificationManager.notify(0, notificationBuilder.build())
+        notificationManager.notify(System.currentTimeMillis().toInt(), notificationBuilder.build())
     }
 
     companion object {
         private const val TAG = "MoveUpFCMService"
+        const val EXTRA_NOTIFICATION_TYPE = "notification_type"
+        const val EXTRA_MATCH_ID          = "match_id"
+        const val EXTRA_PLAYGROUND_ID     = "playground_id"
     }
 }

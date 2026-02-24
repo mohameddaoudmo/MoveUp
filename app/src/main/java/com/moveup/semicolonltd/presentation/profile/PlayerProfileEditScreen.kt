@@ -29,6 +29,11 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import coil.compose.rememberAsyncImagePainter
+import com.maxkeppeker.sheets.core.models.base.rememberUseCaseState
+import com.maxkeppeler.sheets.calendar.CalendarDialog
+import com.maxkeppeler.sheets.calendar.models.CalendarConfig
+import com.maxkeppeler.sheets.calendar.models.CalendarSelection
+import java.time.format.DateTimeFormatter
 import com.moveup.semicolonltd.R
 
 @Composable
@@ -82,6 +87,8 @@ fun ProfileInputField(
 @Composable
 fun PlayerProfileEditScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToMap: () -> Unit,
+    navController: androidx.navigation.NavController? = null,
     viewModel: ProfileEditViewModel = hiltViewModel()
 ) {
     val state = viewModel.state
@@ -97,6 +104,17 @@ fun PlayerProfileEditScreen(
         state.successMessage?.let {
             snackbarHostState.showSnackbar(it)
             viewModel.clearMessages()
+        }
+    }
+
+    // Observe Location Result from Map Screen
+    val savedStateHandle = navController?.currentBackStackEntry?.savedStateHandle
+    LaunchedEffect(savedStateHandle) {
+        savedStateHandle?.getLiveData<String>("location_result")?.observeForever { result ->
+            if (result.isNotEmpty()) {
+                viewModel.onLocationChange(result)
+                savedStateHandle.remove<String>("location_result")
+            }
         }
     }
     
@@ -212,7 +230,32 @@ fun PlayerProfileEditScreen(
                 )
                 ProfileInputField(label = stringResource(R.string.label_phone), value = state.phone, error = state.fieldErrors["Phone"])
                 ProfileInputField(label = stringResource(R.string.label_email), value = state.email, error = state.fieldErrors["Email"])
-                ProfileInputField(label = stringResource(R.string.label_dob), value = state.dateOfBirth, error = state.fieldErrors["Date_Of_Birth"])
+                
+                // Date Picker Field
+                val calendarState = rememberUseCaseState()
+
+                CalendarDialog(
+                    state = calendarState,
+                    config = CalendarConfig(
+                        yearSelection = true,
+                        monthSelection = true,
+                        style = com.maxkeppeler.sheets.calendar.models.CalendarStyle.MONTH,
+                        boundary = java.time.LocalDate.of(1960, 1, 1)..java.time.LocalDate.of(2020, 12, 31)
+                    ),
+                    selection = CalendarSelection.Date { date ->
+                        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+                        viewModel.onDateOfBirthChange(date.format(formatter))
+                    }
+                )
+                
+                LabeledReadOnlyField(
+                     label = stringResource(R.string.label_dob), 
+                     value = state.dateOfBirth.ifEmpty { "YYYY-MM-DD" }, 
+                     leadingContent = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color.Gray) }, 
+                     error = state.fieldErrors["Date_Of_Birth"]
+                ) {
+                    calendarState.show()
+                }
 
                 // Nationality with flag and picker
                 var showNationalityPicker by remember { mutableStateOf(false) }
@@ -280,7 +323,7 @@ fun PlayerProfileEditScreen(
                             modifier = Modifier.size(24.dp)
                         )
                     },
-                    onClick = { /* TODO: Navigate to map */ }
+                    onClick = onNavigateToMap
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))

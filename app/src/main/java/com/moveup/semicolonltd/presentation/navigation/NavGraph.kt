@@ -379,12 +379,16 @@ fun NavGraph(
                     onBackClick = {
                         navController.popBackStack()
                     },
-
                     onMatchCreated = {
                         navController.popBackStack()
                     },
                     onAddPlaygroundClick = {
                         navController.navigate(Screen.AddPlayground.route)
+                    },
+                    onViewMatch = { matchId ->
+                        navController.navigate(Screen.MatchDetails.createRoute(matchId)) {
+                            popUpTo(Screen.AddMatch.route) { inclusive = true }
+                        }
                     }
                 )
             }
@@ -663,11 +667,14 @@ fun NavGraph(
                 )
             }
             composable(route = Screen.PlayerProfileEdit.route) { backStackEntry ->
-
                 com.moveup.semicolonltd.presentation.profile.PlayerProfileEditScreen(
                     onNavigateBack = {
                         navController.popBackStack()
-                    }
+                    },
+                    onNavigateToMap = {
+                        navController.navigate(Screen.Map.route)
+                    },
+                    navController = navController
                 )
             }
 

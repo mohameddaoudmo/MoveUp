@@ -90,7 +90,7 @@ fun PlaygroundDetailsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color.White)
+                            .background(Color(0xFFF6F6F6))
                             .verticalScroll(rememberScrollState())
                     ) {
                         // 1. Media Section
@@ -124,7 +124,7 @@ fun PlaygroundDetailsScreen(
                         // 3. Tabs
                         TabRow(
                             selectedTabIndex = selectedTab,
-                            containerColor = Color.White,
+                            containerColor =Color(0xff),
                             contentColor = PrimaryBlue,
                             divider = { Divider(color = Color(0xFFF1F1F1)) }
                         ) {

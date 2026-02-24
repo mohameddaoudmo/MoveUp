@@ -51,7 +51,7 @@ class SettingsViewModel @Inject constructor(
         loadUserProfile()
     }
 
-    private fun loadUserProfile() {
+     fun loadUserProfile() {
         viewModelScope.launch {
             _isProfileLoading.value = true
             val token = userPreferencesManager.authToken.first()

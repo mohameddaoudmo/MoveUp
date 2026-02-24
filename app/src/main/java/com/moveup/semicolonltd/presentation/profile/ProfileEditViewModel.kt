@@ -141,6 +141,10 @@ class ProfileEditViewModel @Inject constructor(
         state = state.copy(location = location)
     }
 
+    fun onDateOfBirthChange(dob: String) {
+        state = state.copy(dateOfBirth = dob)
+    }
+
     fun onSelfRankingChange(ranking: Float) {
         state = state.copy(selfRanking = ranking.toInt().toString())
     }

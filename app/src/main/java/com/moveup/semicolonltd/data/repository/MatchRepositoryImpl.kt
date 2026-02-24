@@ -227,7 +227,12 @@ class MatchRepositoryImpl @Inject constructor(
                 emit(Result.Error(Exception("Failed to create match: ${response.message}")))
             }
         } catch (e: Exception) {
-            emit(Result.Error(e))
+            val errorMessage = if (e is retrofit2.HttpException) {
+                parseErrorBody(e)
+            } else {
+                e.message ?: "Failed to create match. Please try again."
+            }
+            emit(Result.Error(Exception(errorMessage)))
         }
     }.onStart {
         emit(Result.Loading)
@@ -317,19 +322,22 @@ class MatchRepositoryImpl @Inject constructor(
                 val jsonObject = org.json.JSONObject(errorBody)
                 // Try to get "error" array or string
                 val error = jsonObject.opt("error")
-                val message = when (error) {
-                    is org.json.JSONArray -> error.optString(0) // Get first error message
+                val rawMessage = when (error) {
+                    is org.json.JSONArray -> error.optString(0)
                     is String -> error
-                    else -> jsonObject.optString("message") // Fallback to message
+                    else -> jsonObject.optString("message")
                 }
-                
+
+                // Strip known prefixes (e.g. "messages.Playground is booked...")
+                val message = rawMessage.removePrefix("messages.").trim()
+
                 // Translate known error keys if needed
                 if (message.contains("match_is_closed_or_already_started")) {
                     "This match is closed or already started."
                 } else if (message.contains("match is full")) {
                     "This match is already full."
                 } else {
-                     message.ifEmpty { "An unexpected error occurred." }
+                    message.ifEmpty { "An unexpected error occurred." }
                 }
             } else {
                 e.message() ?: "An unexpected error occurred."

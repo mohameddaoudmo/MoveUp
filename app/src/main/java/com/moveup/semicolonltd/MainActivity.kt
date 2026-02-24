@@ -1,6 +1,7 @@
 ﻿package com.moveup.semicolonltd
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -35,6 +36,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.navigation.compose.rememberNavController
 import com.moveup.semicolonltd.presentation.navigation.NavGraph
+import com.moveup.semicolonltd.presentation.navigation.Screen
+import com.moveup.semicolonltd.service.MoveUpFirebaseMessagingService
 import com.moveup.semicolonltd.ui.theme.MoveUpTheme
 import com.moveup.semicolonltd.util.ConnectivityObserver
 import com.moveup.semicolonltd.util.NetworkConnectivityObserver
@@ -49,16 +52,61 @@ import android.util.Log
 import com.google.android.gms.tasks.OnCompleteListener
 import com.google.firebase.messaging.FirebaseMessaging
 
+/** Data class to carry a pending navigation destination from a notification tap. */
+data class NotificationDestination(val route: String)
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var globalErrorManager: GlobalErrorManager
 
+    /** Holds a pending notification navigation that Compose will consume once the NavController is ready. */
+    private val pendingNotificationDestination = mutableStateOf<NotificationDestination?>(null)
+
+    // -----------------------------------------------------------------------
+    // Parse intent (from cold-start or tap-while-running)
+    // -----------------------------------------------------------------------
+    private fun handleNotificationIntent(intent: Intent?) {
+        intent ?: return
+        val type         = intent.getStringExtra(MoveUpFirebaseMessagingService.EXTRA_NOTIFICATION_TYPE) ?: return
+        val matchId      = intent.getStringExtra(MoveUpFirebaseMessagingService.EXTRA_MATCH_ID) ?: ""
+        val playgroundId = intent.getStringExtra(MoveUpFirebaseMessagingService.EXTRA_PLAYGROUND_ID) ?: ""
+
+        Log.d("FCM_NAV", "Notification type=$type matchId=$matchId playgroundId=$playgroundId")
+
+        val route = when (type) {
+            "new_playground_nearby" -> {
+                if (playgroundId.isNotBlank()) Screen.PlaygroundDetails.createRoute(playgroundId) else null
+            }
+            "new_match_nearby",
+            "matches_missing_players",
+            "player_joined_match" -> {
+                if (matchId.isNotBlank()) Screen.MatchDetails.createRoute(matchId) else null
+            }
+            "post_match_review" -> {
+                // Navigate to the reviews tab for that match
+                if (matchId.isNotBlank()) Screen.Reviews.createRoute("match", matchId) else null
+            }
+            "new_comment" -> Screen.Notifications.route
+            else -> null
+        }
+
+        if (route != null) {
+            pendingNotificationDestination.value = NotificationDestination(route)
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Lifecycle
+    // -----------------------------------------------------------------------
     @OptIn(ExperimentalPermissionsApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Handle cold-start notification tap
+        handleNotificationIntent(intent)
 
         // Log FCM Token for debugging
         FirebaseMessaging.getInstance().token.addOnCompleteListener(OnCompleteListener { task ->
@@ -110,9 +158,19 @@ class MainActivity : ComponentActivity() {
 
                 val view = LocalView.current
                 val window = (view.context as Activity).window
-                
+
                 // Hoist navController here so error screen can use it
                 val navController = rememberNavController()
+
+                // Observe pending notification destination and navigate once NavController is ready
+                val destination by pendingNotificationDestination
+                LaunchedEffect(destination) {
+                    destination?.let { dest ->
+                        // Small delay to ensure NavGraph has set its start destination
+                        navController.navigate(dest.route)
+                        pendingNotificationDestination.value = null
+                    }
+                }
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     Scaffold(
@@ -167,8 +225,8 @@ class MainActivity : ComponentActivity() {
                             onGoHome = {
                                 // Clear error and navigate to Splash to re-evaluate auth
                                 globalErrorManager.clearError()
-                                navController.navigate(com.moveup.semicolonltd.presentation.navigation.Screen.Splash.route) {
-                                    popUpTo(com.moveup.semicolonltd.presentation.navigation.Screen.Splash.route) { inclusive = true }
+                                navController.navigate(Screen.Splash.route) {
+                                    popUpTo(Screen.Splash.route) { inclusive = true }
                                 }
                             }
                         )
@@ -177,5 +235,11 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-}
 
+    /** Called when a notification is tapped while the app is already running (foreground/background). */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNotificationIntent(intent)
+    }
+}
