@@ -69,7 +69,9 @@ class MainActivity : ComponentActivity() {
     // -----------------------------------------------------------------------
     private fun handleNotificationIntent(intent: Intent?) {
         intent ?: return
-        val type         = intent.getStringExtra(MoveUpFirebaseMessagingService.EXTRA_NOTIFICATION_TYPE) ?: return
+        val type         = intent.getStringExtra(MoveUpFirebaseMessagingService.EXTRA_NOTIFICATION_TYPE) 
+            ?: intent.getStringExtra("type") 
+            ?: return
         val matchId      = intent.getStringExtra(MoveUpFirebaseMessagingService.EXTRA_MATCH_ID) ?: ""
         val playgroundId = intent.getStringExtra(MoveUpFirebaseMessagingService.EXTRA_PLAYGROUND_ID) ?: ""
 
@@ -162,12 +164,16 @@ class MainActivity : ComponentActivity() {
                 // Hoist navController here so error screen can use it
                 val navController = rememberNavController()
 
-                // Observe pending notification destination and navigate once NavController is ready
                 val destination by pendingNotificationDestination
                 LaunchedEffect(destination) {
                     destination?.let { dest ->
                         // Small delay to ensure NavGraph has set its start destination
-                        navController.navigate(dest.route)
+                        kotlinx.coroutines.delay(100L)
+                        try {
+                            navController.navigate(dest.route)
+                        } catch (e: Exception) {
+                            Log.e("FCM_NAV", "Failed to navigate to ${dest.route}", e)
+                        }
                         pendingNotificationDestination.value = null
                     }
                 }

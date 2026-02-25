@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -67,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -116,10 +119,29 @@ fun MatchDetailsScreen(
     val matchDetailsState by viewModel.matchDetailsState.collectAsState()
     var showLoginDialog by remember { mutableStateOf(false) }
     var showInsufficientFundsDialog by remember { mutableStateOf(false) }
+    var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
 
     // Load match details when screen opens
     LaunchedEffect(gameId) {
         viewModel.loadMatchDetails(gameId)
+    }
+
+    androidx.compose.runtime.DisposableEffect(gameId) {
+        val topic = "match_$gameId"
+        com.google.firebase.messaging.FirebaseMessaging.getInstance().subscribeToTopic(topic)
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    android.util.Log.d("MatchDetails", "Subscribed to topic: $topic")
+                }
+            }
+        onDispose {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().unsubscribeFromTopic(topic)
+                .addOnCompleteListener { task ->
+                    if (task.isSuccessful) {
+                        android.util.Log.d("MatchDetails", "Unsubscribed from topic: $topic")
+                    }
+                }
+        }
     }
 
     Scaffold(
@@ -136,10 +158,14 @@ fun MatchDetailsScreen(
                 val match = (matchDetailsState as MatchDetailsUiState.Success).match
                 val isMatchEnded = match.status.lowercase() in listOf("finished", "completed", "played", "done")
                 
-                if (!isMatchEnded) {
-                    // Logic: Show "Join Match" only on Info tab or always? Design says "Join Match" is sticky.
-                    // Assuming logic: If already joined, maybe show "Joined" or nothing?
-                    // For now, adhering to design "BottomJoinButton"
+                if (selectedTabIndex == 1) { // Chat
+                    ChatBottomBar(
+                        uiState = matchDetailsState as MatchDetailsUiState.Success,
+                        onCommentChange = viewModel::updateCommentText,
+                        onSubmitComment = viewModel::submitComment
+                    )
+                } else if (!isMatchEnded) {
+                    // Logic: Show "Join Match" only on Info/Reviews tab
                      BottomJoinButton(
                          price = "${match.currency} ${match.price}",
                          onJoinClick = {
@@ -205,10 +231,15 @@ fun MatchDetailsScreen(
             is MatchDetailsUiState.Success -> {
                 MatchDetailsContentNew(
                     match = state.match,
+                    uiState = state,
+                    viewModel = viewModel,
                     paddingValues = paddingValues,
+                    selectedTabIndex = selectedTabIndex,
+                    onTabSelected = { selectedTabIndex = it },
                     onNavigateToPlayground = onNavigateToPlayground,
                     onNavigateToReviews = onNavigateToReviews,
-                    onNavigateToLineup = onNavigateToLineup
+                    onNavigateToLineup = onNavigateToLineup,
+                    onLoadMoreComments = { viewModel.loadMoreComments(gameId) }
                 )
             }
             is MatchDetailsUiState.Error -> {
@@ -232,12 +263,16 @@ fun MatchDetailsScreen(
 @Composable
 fun MatchDetailsContentNew(
     match: Match,
+    uiState: MatchDetailsUiState.Success,
+    viewModel: MatchDetailsViewModel,
     paddingValues: PaddingValues,
+    selectedTabIndex: Int,
+    onTabSelected: (Int) -> Unit,
     onNavigateToPlayground: (String) -> Unit,
     onNavigateToReviews: (String, String) -> Unit,
-    onNavigateToLineup: (String) -> Unit
+    onNavigateToLineup: (String) -> Unit,
+    onLoadMoreComments: () -> Unit
 ) {
-    var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf("Info", "Chat", "Reviews")
     
     // Determine match state for Reviews tab
@@ -268,11 +303,13 @@ fun MatchDetailsContentNew(
         )
     }
 
+    val scrollState = rememberScrollState()
+
     Column(
         modifier = Modifier
             .padding(paddingValues)
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
     ) {
         // 1. Header Images
         val mainImage = match.playground.image.ifEmpty { match.playground.images.firstOrNull() ?: "" }
@@ -301,7 +338,7 @@ fun MatchDetailsContentNew(
             tabs.forEachIndexed { index, title ->
                 Tab(
                     selected = selectedTabIndex == index,
-                    onClick = { selectedTabIndex = index },
+                    onClick = { onTabSelected(index) },
                     text = {
                         Text(
                             text = title,
@@ -314,10 +351,15 @@ fun MatchDetailsContentNew(
             }
         }
 
-        // 3. Content Body
         when (selectedTabIndex) {
             0 -> InfoTabContent(match = match, onNavigateToPlayground = onNavigateToPlayground, onNavigateToLineup = onNavigateToLineup)
-            1 -> ChatTabContent()
+            1 -> ChatTabContent(
+                uiState = uiState, 
+                onCommentChange = viewModel::updateCommentText, 
+                onSubmitComment = viewModel::submitComment,
+                onLoadMore = onLoadMoreComments,
+                scrollState = scrollState
+            )
             2 -> ReviewsTabContent(match = match, isMatchEnded = isMatchEnded, onNavigateToReviews = onNavigateToReviews)
         }
     }
@@ -380,14 +422,41 @@ fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit, onNav
         // About
         Text("About Match", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            match.about ?: "No description available.",
-            color = TextGray,
-            fontSize = 14.sp,
-            lineHeight = 20.sp
-        )
-         // Assuming 'Show More' functionality could be added later if text is long
-        // Text("Show More", color = BluePrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        
+        val aboutText = match.about ?: "No description available."
+        var isExpanded by androidx.compose.runtime.remember(aboutText) { androidx.compose.runtime.mutableStateOf(false) }
+        var showSeeMore by androidx.compose.runtime.remember(aboutText) { androidx.compose.runtime.mutableStateOf(false) }
+
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = aboutText,
+                color = TextGray,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                maxLines = if (isExpanded) Int.MAX_VALUE else 3,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                onTextLayout = { textLayoutResult ->
+                    if (textLayoutResult.hasVisualOverflow) {
+                        showSeeMore = true
+                    }
+                }
+            )
+            
+            if (showSeeMore) {
+                Text(
+                    text = if (isExpanded) "See Less" else "See More",
+                    color = BluePrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .clickable(
+                            interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null
+                        ) { isExpanded = !isExpanded }
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -432,47 +501,112 @@ fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit, onNav
 // TAB 2: CHAT CONTENT
 // -----------------------------------------------------------
 @Composable
-fun ChatTabContent() {
+fun ChatTabContent(
+    uiState: MatchDetailsUiState.Success,
+    onCommentChange: (String) -> Unit,
+    onSubmitComment: () -> Unit,
+    onLoadMore: () -> Unit,
+    scrollState: androidx.compose.foundation.ScrollState
+) {
+    // Trigger loadMore when scrolling reaches near the bottom
+    LaunchedEffect(scrollState.value) {
+        if (scrollState.maxValue > 0 && scrollState.value >= scrollState.maxValue - 800) {
+            if (uiState.comments.isNotEmpty()) {
+                onLoadMore()
+            }
+        }
+    }
+
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Comments", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(16.dp))
 
-        CommentItem("Duha Osama", "Midfielder", "Great player! Always focused and plays with high energy.")
-        CommentItem("Mohamed Alaa", "Midfielder", "Good effort, but needs to improve communication.")
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text("Send Message", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        OutlinedTextField(
-            value = "",
-            onValueChange = {},
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(120.dp),
-            placeholder = { Text("Make sure you have all match details ready...", fontSize = 13.sp, color = TextGray) },
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = Color.LightGray,
-                focusedBorderColor = BluePrimary
+        if (uiState.isCommentsLoading && uiState.comments.isEmpty()) {
+            Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = BluePrimary)
+            }
+        } else if (uiState.commentsError != null && uiState.comments.isEmpty()) {
+            Text(
+                text = uiState.commentsError,
+                color = DangerRed,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(vertical = 16.dp)
             )
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Button(
-            onClick = {},
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = BluePrimary),
-            shape = RoundedCornerShape(8.dp)
-        ) {
-            Text("Submit Message", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+        } else if (uiState.comments.isEmpty()) {
+            Text("No comments yet. Be the first to start the chat!", fontSize = 14.sp, color = TextGray)
+            Spacer(modifier = Modifier.height(16.dp))
+        } else {
+            // Loading indicator for previous pages
+            if (uiState.isChatLoadingMore) {
+                Box(modifier = Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = BluePrimary, modifier = Modifier.size(24.dp))
+                }
+            }
+
+            // Display comments
+            uiState.comments.forEach { comment ->
+                CommentItem(
+                    name = comment.user.name,
+                    role = comment.user.location ?: "Player", // Fallback if no specific role
+                    comment = comment.comment ?: "",
+                    imageUrl = comment.user.image
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+            Spacer(modifier = Modifier.height(100.dp)) // Extra padding so chat isn't hidden by bottom bar
         }
-        
-        Spacer(modifier = Modifier.height(40.dp))
+    }
+}
+
+@Composable
+fun ChatBottomBar(
+    uiState: MatchDetailsUiState.Success,
+    onCommentChange: (String) -> Unit,
+    onSubmitComment: () -> Unit
+) {
+    androidx.compose.material3.Surface(
+        color = Color.White,
+        modifier = Modifier.fillMaxWidth(),
+        shadowElevation = 8.dp
+    ) {
+        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
+            OutlinedTextField(
+                value = uiState.commentText,
+                onValueChange = onCommentChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 50.dp, max = 100.dp),
+                placeholder = { Text("Send a message...", fontSize = 13.sp, color = TextGray) },
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = Color.LightGray,
+                    focusedBorderColor = BluePrimary
+                )
+            )
+            
+            if (uiState.commentSubmissionError != null) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(uiState.commentSubmissionError, color = DangerRed, fontSize = 12.sp)
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Button(
+                onClick = onSubmitComment,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = BluePrimary),
+                shape = RoundedCornerShape(8.dp),
+                enabled = !uiState.isSubmittingComment && uiState.commentText.isNotBlank()
+            ) {
+                if (uiState.isSubmittingComment) {
+                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                } else {
+                    Text("Submit Message", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
     }
 }
 
@@ -816,10 +950,30 @@ fun DetailItem(icon: ImageVector, title: String, subtitle: String, hasArrow: Boo
 }
 
 @Composable
-fun CommentItem(name: String, role: String, comment: String) {
+fun CommentItem(name: String, role: String, comment: String, imageUrl: String? = null) {
     Column(modifier = Modifier.padding(bottom = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CircleAvatar(Color.LightGray, Icons.Default.Person, Color.White, size = 40.dp)
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.LightGray),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!imageUrl.isNullOrEmpty()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(imageUrl)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(Icons.Default.Person, contentDescription = null, tint = Color.White)
+                }
+            }
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {

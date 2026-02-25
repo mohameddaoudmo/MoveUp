@@ -38,6 +38,15 @@ class MoveUpFirebaseMessagingService : FirebaseMessagingService() {
         val title       = data["title"] ?: remoteMessage.notification?.title ?: "MoveUp"
         val body        = data["message"] ?: remoteMessage.notification?.body ?: ""
 
+        // If this is a notification for the active match chat, suppress the system notification
+        // and broadcast the message via the MatchChatBus.
+        // Assuming your backend sends type="chat" or similar, or just block if matchId matches.
+        if (matchId.isNotEmpty() && matchId == com.moveup.semicolonltd.util.MatchChatBus.currentActiveMatchId) {
+            Log.d(TAG, "Suppressing Push Notification: User is currently viewing match chat $matchId")
+            com.moveup.semicolonltd.util.MatchChatBus.emitMessage(remoteMessage)
+            return
+        }
+
         sendNotification(title, body, type, matchId, playgroundId)
     }
 
