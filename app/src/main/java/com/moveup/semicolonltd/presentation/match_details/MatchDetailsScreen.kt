@@ -60,6 +60,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -73,9 +74,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -303,64 +307,109 @@ fun MatchDetailsContentNew(
         )
     }
 
-    val scrollState = rememberScrollState()
+    // Single scroll state for the whole screen
+    val contentScrollState = rememberScrollState()
+    val mainImage = match.playground.image.ifEmpty { match.playground.images.firstOrNull() ?: "" }
 
-    Column(
+    // Track image section height to compute where the TabRow should be pinned
+    val density = LocalDensity.current
+    var imageHeightPx by remember { mutableIntStateOf(with(density) { 236.dp.roundToPx() }) }
+    val tabBarHeightDp = 48.dp
+
+    // TabRow slides from imageHeight down to 0 as you scroll, then stays pinned
+    val tabBarOffsetPx by remember {
+        derivedStateOf {
+            (imageHeightPx - contentScrollState.value).coerceAtLeast(0)
+        }
+    }
+
+    Box(
         modifier = Modifier
             .padding(paddingValues)
             .fillMaxSize()
-            .verticalScroll(scrollState)
     ) {
-        // 1. Header Images
-        val mainImage = match.playground.image.ifEmpty { match.playground.images.firstOrNull() ?: "" }
-        ImageGallerySection(
-            image = mainImage,
-            gameId = match.id.toString(),
-            images = match.playground.images,
-            onImageClick = { currentImg ->
-                selectedMediaIndex = playgroundMedia.indexOfFirst { it.url == currentImg }.coerceAtLeast(0)
-                showFullScreenGallery = true
-            }
-        )
-
-        // 2. Tabs
-        TabRow(
-            selectedTabIndex = selectedTabIndex,
-            containerColor = Color.White,
-            contentColor = BluePrimary,
-            indicator = { tabPositions ->
-                TabRowDefaults.SecondaryIndicator(
-                    Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                    color = BluePrimary
+        // --- Single scrollable column: image + [tabBar spacer] + tab content ---
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(contentScrollState)
+        ) {
+            // Image section — measured so the TabRow knows where to start
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { size -> imageHeightPx = size.height }
+            ) {
+                ImageGallerySection(
+                    image = mainImage,
+                    gameId = match.id.toString(),
+                    images = match.playground.images,
+                    onImageClick = { currentImg ->
+                        selectedMediaIndex = playgroundMedia.indexOfFirst { it.url == currentImg }.coerceAtLeast(0)
+                        showFullScreenGallery = true
+                    }
                 )
             }
-        ) {
-            tabs.forEachIndexed { index, title ->
-                Tab(
-                    selected = selectedTabIndex == index,
-                    onClick = { onTabSelected(index) },
-                    text = {
-                        Text(
-                            text = title,
-                            fontSize = 16.sp,
-                            fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selectedTabIndex == index) BluePrimary else TextGray
-                        )
-                    }
+
+            // Placeholder height for the overlaid TabRow so content doesn't hide behind it
+            Spacer(modifier = Modifier.height(tabBarHeightDp))
+
+            // Tab-specific content (no own scroll — parent column handles it)
+            when (selectedTabIndex) {
+                0 -> InfoTabContent(
+                    match = match,
+                    onNavigateToPlayground = onNavigateToPlayground,
+                    onNavigateToLineup = onNavigateToLineup
+                )
+                1 -> ChatTabContent(
+                    uiState = uiState,
+                    onCommentChange = viewModel::updateCommentText,
+                    onSubmitComment = viewModel::submitComment,
+                    onLoadMore = onLoadMoreComments,
+                    scrollState = contentScrollState
+                )
+                2 -> ReviewsTabContent(
+                    match = match,
+                    isMatchEnded = isMatchEnded,
+                    onNavigateToReviews = onNavigateToReviews
                 )
             }
         }
 
-        when (selectedTabIndex) {
-            0 -> InfoTabContent(match = match, onNavigateToPlayground = onNavigateToPlayground, onNavigateToLineup = onNavigateToLineup)
-            1 -> ChatTabContent(
-                uiState = uiState, 
-                onCommentChange = viewModel::updateCommentText, 
-                onSubmitComment = viewModel::submitComment,
-                onLoadMore = onLoadMoreComments,
-                scrollState = scrollState
-            )
-            2 -> ReviewsTabContent(match = match, isMatchEnded = isMatchEnded, onNavigateToReviews = onNavigateToReviews)
+        // --- Overlaid TabRow: floats down from image bottom then sticks to screen top ---
+        androidx.compose.material3.Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(0, tabBarOffsetPx) },
+            color = Color.White,
+            shadowElevation = if (tabBarOffsetPx == 0) 4.dp else 0.dp
+        ) {
+            TabRow(
+                selectedTabIndex = selectedTabIndex,
+                containerColor = Color.White,
+                contentColor = BluePrimary,
+                indicator = { tabPositions ->
+                    TabRowDefaults.SecondaryIndicator(
+                        Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
+                        color = BluePrimary
+                    )
+                }
+            ) {
+                tabs.forEachIndexed { index, title ->
+                    Tab(
+                        selected = selectedTabIndex == index,
+                        onClick = { onTabSelected(index) },
+                        text = {
+                            Text(
+                                text = title,
+                                fontSize = 16.sp,
+                                fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selectedTabIndex == index) BluePrimary else TextGray
+                            )
+                        }
+                    )
+                }
+            }
         }
     }
 }
@@ -506,7 +555,8 @@ fun ChatTabContent(
     onCommentChange: (String) -> Unit,
     onSubmitComment: () -> Unit,
     onLoadMore: () -> Unit,
-    scrollState: androidx.compose.foundation.ScrollState
+    scrollState: androidx.compose.foundation.ScrollState,
+    modifier: Modifier = Modifier
 ) {
     // Trigger loadMore when scrolling reaches near the bottom
     LaunchedEffect(scrollState.value) {
@@ -517,7 +567,7 @@ fun ChatTabContent(
         }
     }
 
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = modifier.padding(16.dp)) {
         Text("Comments", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -536,13 +586,6 @@ fun ChatTabContent(
             Text("No comments yet. Be the first to start the chat!", fontSize = 14.sp, color = TextGray)
             Spacer(modifier = Modifier.height(16.dp))
         } else {
-            // Loading indicator for previous pages
-            if (uiState.isChatLoadingMore) {
-                Box(modifier = Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = BluePrimary, modifier = Modifier.size(24.dp))
-                }
-            }
-
             // Display comments
             uiState.comments.forEach { comment ->
                 CommentItem(
@@ -553,6 +596,14 @@ fun ChatTabContent(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
+
+            // Shimmer appears at the BOTTOM when loading next page
+            if (uiState.isChatLoadingMore) {
+                repeat(3) {
+                    com.moveup.semicolonltd.presentation.common.CommentItemShimmer()
+                }
+            }
+
             Spacer(modifier = Modifier.height(100.dp)) // Extra padding so chat isn't hidden by bottom bar
         }
     }

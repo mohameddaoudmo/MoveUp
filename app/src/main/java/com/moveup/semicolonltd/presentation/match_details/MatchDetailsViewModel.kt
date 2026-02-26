@@ -173,7 +173,7 @@ class MatchDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             playgroundRepository.getReviews(
                 page = 1,
-                limit = 50, // Load a good amount of recent messages
+                limit = 5,
                 reviewableType = "match",
                 reviewableId = matchId
             ).collectLatest { result ->
@@ -219,7 +219,7 @@ class MatchDetailsViewModel @Inject constructor(
             val nextPage = currentState.chatPage + 1
             playgroundRepository.getReviews(
                 page = nextPage,
-                limit = 50,
+                limit = 5,
                 reviewableType = "match",
                 reviewableId = matchId
             ).collectLatest { result ->

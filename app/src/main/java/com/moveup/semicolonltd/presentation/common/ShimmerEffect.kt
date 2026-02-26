@@ -397,3 +397,51 @@ fun TransactionItemShimmer() {
     }
 }
 
+// Comment Item Shimmer — mirrors CommentItem layout
+@Composable
+fun CommentItemShimmer() {
+    Column(modifier = Modifier.padding(bottom = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // Avatar circle
+            ShimmerBox(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                // Name line
+                ShimmerBox(
+                    modifier = Modifier
+                        .width(120.dp)
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                // Role line
+                ShimmerBox(
+                    modifier = Modifier
+                        .width(70.dp)
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        // Comment body line
+        ShimmerBox(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(13.dp)
+                .clip(RoundedCornerShape(4.dp))
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        // Second body line (shorter)
+        ShimmerBox(
+            modifier = Modifier
+                .fillMaxWidth(0.7f)
+                .height(13.dp)
+                .clip(RoundedCornerShape(4.dp))
+        )
+    }
+}
