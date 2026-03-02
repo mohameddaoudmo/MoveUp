@@ -1,6 +1,7 @@
 ﻿package com.moveup.semicolonltd.presentation.add_match
 
 import CompactTimeInputScreen
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -86,6 +87,14 @@ import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.material.icons.filled.AccountBalance
 import com.moveup.semicolonltd.R
 import com.maxkeppeker.sheets.core.models.base.rememberUseCaseState
 import com.maxkeppeler.sheets.calendar.CalendarDialog
@@ -139,7 +148,7 @@ fun AddNewMatchScreen(
     onAddPlaygroundClick: () -> Unit = {},
     onViewMatch: (String) -> Unit = {}
 ) {
-    var currentStep by remember { mutableIntStateOf(0) } // 0=Intro, 1-4=Steps, 5=Success
+    var currentStep by remember { mutableIntStateOf(-1) } // -1=StripeGate, 0=Intro, 1-4=Steps, 5=Success
     var formData by remember { mutableStateOf(MatchFormData()) }
     var createdMatchId by remember { mutableStateOf("") }
     var errorDialogMessage by remember { mutableStateOf<String?>(null) }
@@ -147,9 +156,34 @@ fun AddNewMatchScreen(
     val searchPlaygroundsState by viewModel.searchPlaygroundsState.collectAsState()
     val selectedPlaygroundDetails by viewModel.selectedPlaygroundDetails.collectAsState()
     val createMatchState by viewModel.createMatchState.collectAsState()
+    val stripeConnectStatus by viewModel.stripeConnectStatus.collectAsState()
+    val onboardingUrl by viewModel.onboardingUrl.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    // Open Stripe onboarding URL in Chrome Custom Tabs when ready
+    LaunchedEffect(onboardingUrl) {
+        val url = onboardingUrl
+        if (url == null || url.isEmpty()) return@LaunchedEffect
+        if (url.startsWith("ERROR:")) {
+            snackbarHostState.showSnackbar(url.removePrefix("ERROR:"))
+            viewModel.clearOnboardingUrl()
+        } else {
+            val intent = androidx.browser.customtabs.CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .build()
+            intent.launchUrl(context, android.net.Uri.parse(url))
+            viewModel.clearOnboardingUrl()
+        }
+    }
+
+    // If stripe is already active, skip the gate and go straight to intro
+    LaunchedEffect(stripeConnectStatus) {
+        if (stripeConnectStatus == true && currentStep == 0) {
+            currentStep = -1
+        }
+    }
 
     // Error dialog
     errorDialogMessage?.let { message ->
@@ -241,7 +275,7 @@ fun AddNewMatchScreen(
         containerColor = Color.White,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            if (currentStep in 1..4) {
+            if (currentStep in 0..4) {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.White// custom dark
@@ -263,7 +297,7 @@ fun AddNewMatchScreen(
             }
         },
         bottomBar = {
-            if (currentStep in 0..4) {
+            if (currentStep in -1..4) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -416,15 +450,23 @@ fun AddNewMatchScreen(
                 Stepper(currentStep) { step ->
                     currentStep = step
                 }
-//                HorizontalDivider(color = Color.LightGray.copy(alpha = 0.5f))
             }
 
             Spacer(modifier = Modifier.height(15.dp))
+
             // Content Switcher
             Box(modifier = Modifier.weight(1f)) {
                 when (currentStep) {
-                    0 -> IntroStep()
+                    -1 -> IntroStep()
+                    0 -> StripeConnectGate(
+                        isLoading = stripeConnectStatus == null,
+                        isConnectLoading = onboardingUrl == "",
+                        onConnectClick = { viewModel.fetchOnboardingUrl() },
+                        onNextClick = { currentStep = 0 },
+                        onBackClick = onBackClick
+                    )
                     1 -> Step1Where(
+
                         data = formData, 
                         nearbyUiState = nearbyPlaygroundsState,
                         searchUiState = searchPlaygroundsState,
@@ -1533,8 +1575,235 @@ fun SlotItem(
     }
 }
 
+// ─────────────────────────────────────────────
+// Stripe Connect Gate (step = -1)
+// Shown when stripe status is NOT active
+// ─────────────────────────────────────────────
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StripeConnectGate(
+    isLoading: Boolean,
+    isConnectLoading: Boolean = false,
+    onConnectClick: () -> Unit,
+    onNextClick: () -> Unit,
+    onBackClick: () -> Unit
+) {
+    val bgColor = Color(0xFFF9F9F9)
+    val blue = Color(0xFF007AFF)
+
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp)
+        )
+        {
+            Spacer(modifier = Modifier.height(40.dp))
+
+            if (isLoading) {
+                // Shimmer placeholder that mirrors the real card shape
+                val shimmerColors = listOf(
+                    Color(0xFFE0E0E0),
+                    Color(0xFFF5F5F5),
+                    Color(0xFFE0E0E0)
+                )
+                val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "shimmer")
+                val translateAnim by transition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1000f,
+                    animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                        animation = androidx.compose.animation.core.tween(
+                            durationMillis = 1200,
+                            easing = androidx.compose.animation.core.FastOutSlowInEasing
+                        )
+                    ),
+                    label = "shimmer_translate"
+                )
+                val shimmerBrush = Brush.linearGradient(
+                    colors = shimmerColors,
+                    start = Offset(translateAnim - 300f, 0f),
+                    end = Offset(translateAnim, 0f)
+                )
+
+                // Card-shaped shimmer
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(shimmerBrush)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .padding(20.dp)
+                            .fillMaxSize(),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Icon placeholder
+                            Box(
+                                modifier = Modifier
+                                    .size(45.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFFCCCCCC))
+                            )
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column {
+                                // Title line
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.6f)
+                                        .height(16.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(Color(0xFFCCCCCC))
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                // Subtitle line 1
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.9f)
+                                        .height(12.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(Color(0xFFCCCCCC))
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                // Subtitle line 2
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.7f)
+                                        .height(12.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(Color(0xFFCCCCCC))
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(28.dp))
+                        // Button placeholder
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(45.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFCCCCCC))
+                        )
+                    }
+                }
+            } else {
+
+                // ── Blue gradient card ───────────────────────────────────
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(Color(0xFF007AFF), Color(0xFF4A90E2))
+                            )
+                        )
+                ) {
+                    // Decorative wave curves
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val path = Path()
+                        for (i in 0..3) {
+                            path.reset()
+                            path.moveTo(0f, size.height - i * 20f)
+                            path.cubicTo(
+                                size.width * 0.2f, size.height - 100f - i * 30f,
+                                size.width * 0.4f, size.height + 50f,
+                                size.width * 0.6f, size.height
+                            )
+                            drawPath(
+                                path = path,
+                                color = Color.White.copy(alpha = 0.1f),
+                                style = Stroke(width = 3f)
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .padding(20.dp)
+                            .fillMaxSize(),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            // Bank icon box
+                            Box(
+                                modifier = Modifier
+                                    .size(45.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color.White),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AccountBalance,
+                                    contentDescription = "Bank",
+                                    tint = Color.Gray,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(16.dp))
+
+                            Column {
+                                Text(
+                                    text = "Connect your payout account",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Connect your Stripe account to receive your earnings securely",
+                                    color = Color.White.copy(alpha = 0.9f),
+                                    fontSize = 12.sp,
+                                    lineHeight = 18.sp
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        // Connect button
+                        OutlinedButton(
+                            onClick = onConnectClick,
+                            enabled = !isConnectLoading,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(45.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, Color.White),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = Color.White,
+                                containerColor = Color.Transparent
+                            )
+                        ) {
+                            if (isConnectLoading) {
+                                CircularProgressIndicator(
+                                    color = Color.White,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            } else {
+                                Text(
+                                    text = "Connect Stripe",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                )
+                            }
+                        }
+
+                    }
+                }
+            }
+        }
+    
+}
+
 @Preview
 @Composable
 fun PreviewAddNewMatch() {
+
     AddNewMatchScreen()
 }

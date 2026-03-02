@@ -30,6 +30,8 @@ import com.moveup.semicolonltd.presentation.sport_selection.PickSportScreen
 import com.moveup.semicolonltd.presentation.users.UsersScreen
 import com.moveup.semicolonltd.presentation.notifications.NotificationsScreen
 import com.moveup.semicolonltd.presentation.wallet.WalletScreen
+import com.moveup.semicolonltd.presentation.wallet.TopUpScreen
+import com.moveup.semicolonltd.presentation.wallet.WithdrawScreen
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -325,6 +327,56 @@ fun NavGraph(
 
             composable(route = Screen.Wallet.route) {
                 WalletScreen(
+                    onHomeClick = {
+                        navController.navigate(Screen.PlayerHome.route) {
+                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                        }
+                    },
+                    onSearchClick = {
+                        navController.navigate(Screen.Search.route)
+                    },
+                    onMatchesClick = {
+                        navController.navigate(Screen.Matches.route)
+                    },
+                    onProfileClick = {
+                        navController.navigate(Screen.Settings.route)
+                    },
+                    onTopUpClick = {
+                        navController.navigate(Screen.TopUp.route)
+                    },
+                    onWithdrawClick = {
+                        navController.navigate(Screen.Withdraw.route)
+                    }
+                )
+            }
+
+            composable(route = Screen.TopUp.route) {
+                TopUpScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onHomeClick = {
+                        navController.navigate(Screen.PlayerHome.route) {
+                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                        }
+                    },
+                    onSearchClick = {
+                        navController.navigate(Screen.Search.route)
+                    },
+                    onMatchesClick = {
+                        navController.navigate(Screen.Matches.route)
+                    },
+                    onProfileClick = {
+                        navController.navigate(Screen.Settings.route)
+                    }
+                )
+            }
+
+            composable(route = Screen.Withdraw.route) {
+                WithdrawScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
                     onHomeClick = {
                         navController.navigate(Screen.PlayerHome.route) {
                             popUpTo(Screen.PlayerHome.route) { inclusive = true }

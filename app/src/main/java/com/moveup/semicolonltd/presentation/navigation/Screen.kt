@@ -60,6 +60,8 @@ sealed class Screen(val route: String) {
     }
     data object Notifications : Screen("notifications_screen")
     data object Wallet : Screen("wallet_screen")
+    data object TopUp : Screen("top_up_screen")
+    data object Withdraw : Screen("withdraw_screen")
     data object AddPlayground : Screen("add_playground_screen")
     data object ContactUs : Screen("contact_us_screen")
     data object Languages : Screen("languages_screen")

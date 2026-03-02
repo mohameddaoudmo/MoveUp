@@ -75,15 +75,22 @@ class WalletRepositoryImpl @Inject constructor(
     }
 
     private fun WalletTransactionDto.toDomain(): WalletTransaction {
+        // The API sends credit_palyer (server typo) for incoming money and debit_player for outgoing
+        val credit = creditPlayer?.toDoubleOrNull() ?: 0.0
+        val debit  = debitPlayer?.toDoubleOrNull()  ?: 0.0
+        // Show whichever side is non-zero as the amount
+        val amount = if (credit > 0) credit.toBigDecimal().stripTrailingZeros().toPlainString()
+                     else debit.toBigDecimal().stripTrailingZeros().toPlainString()
+
         return WalletTransaction(
-            id = id,
-            amount = amount,
-            currency = currency,
-            type = type,
-            description = description,
-            balanceAfter = balanceAfter,
-            date = date,
-            status = status
+            id          = id,
+            amount      = amount,
+            currency    = currency.orEmpty(),
+            type        = type.orEmpty(),
+            description = description.orEmpty(),
+            date        = createdAtHuman ?: date.orEmpty(),
+            status      = status.orEmpty(),
+            isCredit    = credit > 0
         )
     }
 }

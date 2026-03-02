@@ -34,9 +34,13 @@ class WalletViewModel @Inject constructor(
     private val _balanceState = MutableStateFlow<WalletBalanceState>(WalletBalanceState.Idle)
     val balanceState: StateFlow<WalletBalanceState> = _balanceState.asStateFlow()
 
+    private val _stripeConnectStatus = MutableStateFlow<StripeConnectStatusState>(StripeConnectStatusState.Loading)
+    val stripeConnectStatus: StateFlow<StripeConnectStatusState> = _stripeConnectStatus.asStateFlow()
+
     init {
         loadTransactions()
         loadBalance()
+        loadStripeConnectStatus()
     }
 
     fun createPaymentSheet(amount: String) {
@@ -119,13 +123,65 @@ class WalletViewModel @Inject constructor(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
+    fun loadStripeConnectStatus() {
+        viewModelScope.launch {
+            _stripeConnectStatus.value = StripeConnectStatusState.Loading
+            try {
+                val token = userPreferencesManager.authToken.first()
+                if (token.isNullOrEmpty()) {
+                    _stripeConnectStatus.value = StripeConnectStatusState.Success(StripeStatus.NotConnected)
+                    return@launch
+                }
+                val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
+                val response = apiService.getStripeConnectStatus(formattedToken)
+                val data = response.data
+                val stripeStatus = when {
+                    data.status == "active"
+                            && data.chargesEnabled == true
+                            && data.payoutsEnabled == true -> StripeStatus.Connected
+                    !data.requirements.isNullOrEmpty() -> StripeStatus.Incomplete
+                    data.status == "pending" -> StripeStatus.Pending
+                    else -> StripeStatus.NotConnected
+                }
+                _stripeConnectStatus.value = StripeConnectStatusState.Success(stripeStatus)
+            } catch (e: Exception) {
+                _stripeConnectStatus.value = StripeConnectStatusState.Success(StripeStatus.NotConnected)
+            }
+        }
+    }
+
+    private val _stripeLoginUrl = MutableStateFlow<String?>(null)
+    val stripeLoginUrl: StateFlow<String?> = _stripeLoginUrl.asStateFlow()
+
+    fun fetchStripeLoginUrl() {
+        if (_stripeLoginUrl.value == "") return // already loading
+        viewModelScope.launch {
+            _stripeLoginUrl.value = "" // loading sentinel
+            try {
+                val token = userPreferencesManager.authToken.first()
+                if (token.isNullOrEmpty()) {
+                    _stripeLoginUrl.value = "ERROR:Authentication required"
+                    return@launch
+                }
+                val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
+                val response = apiService.getStripeLoginLink(formattedToken)
+                _stripeLoginUrl.value = response.url ?: "ERROR:No URL returned"
+            } catch (e: Exception) {
+                _stripeLoginUrl.value = "ERROR:${e.message ?: "Failed to get login link"}"
+            }
+        }
+    }
+
+    fun clearStripeLoginUrl() {
+        _stripeLoginUrl.value = null
+    }
+
     fun refresh() {
         viewModelScope.launch {
             _isRefreshing.value = true
-            // Load both balance and transactions concurrently
             val balanceJob = loadBalance()
             val transactionsJob = loadTransactions()
-            // Wait for both to complete
+            loadStripeConnectStatus()
             balanceJob.join()
             transactionsJob.join()
             _isRefreshing.value = false
@@ -159,4 +215,9 @@ sealed class WithdrawState {
     object Loading : WithdrawState()
     data class Success(val data: com.moveup.semicolonltd.data.remote.dto.WithdrawResponseDto) : WithdrawState()
     data class Error(val message: String) : WithdrawState()
+}
+
+sealed class StripeConnectStatusState {
+    object Loading : StripeConnectStatusState()
+    data class Success(val status: StripeStatus) : StripeConnectStatusState()
 }

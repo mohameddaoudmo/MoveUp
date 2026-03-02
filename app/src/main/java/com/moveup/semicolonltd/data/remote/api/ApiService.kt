@@ -295,6 +295,21 @@ interface ApiService {
         @retrofit2.http.Body request: com.moveup.semicolonltd.data.remote.dto.WithdrawRequestDto
     ): com.moveup.semicolonltd.data.remote.dto.WithdrawResponseDto
 
+    @retrofit2.http.GET("payment/connect/status")
+    suspend fun getStripeConnectStatus(
+        @retrofit2.http.Header("Authorization") token: String
+    ): com.moveup.semicolonltd.data.remote.dto.StripeConnectStatusResponseDto
+
+    @retrofit2.http.POST("payment/connect/onboard")
+    suspend fun getStripeOnboardingLink(
+        @retrofit2.http.Header("Authorization") token: String
+    ): com.moveup.semicolonltd.data.remote.dto.StripeOnboardingResponseDto
+
+    @retrofit2.http.GET("payment/connect/login-link")
+    suspend fun getStripeLoginLink(
+        @retrofit2.http.Header("Authorization") token: String
+    ): com.moveup.semicolonltd.data.remote.dto.StripeOnboardingResponseDto
+
     @retrofit2.http.POST("auth/update-notification-settings")
     suspend fun updateNotificationSettings(
         @retrofit2.http.Header("Authorization") token: String,

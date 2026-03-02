@@ -56,6 +56,7 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.accompanist.systemuicontroller)
+    implementation("com.airbnb.android:lottie-compose:6.4.0")
     
     // Hilt
     implementation(libs.hilt.android)
@@ -78,6 +79,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     
     // Navigation
+    implementation("androidx.browser:browser:1.8.0")
+
     implementation(libs.navigation.compose)
     
     // Lifecycle

@@ -19,6 +19,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.moveup.semicolonltd.data.remote.api.ApiService
 import javax.inject.Inject
 
 @HiltViewModel
@@ -27,14 +28,63 @@ class AddNewMatchViewModel @Inject constructor(
     private val matchRepository: com.moveup.semicolonltd.domain.repository.MatchRepository,
     private val userPreferencesManager: com.moveup.semicolonltd.data.local.UserPreferencesManager,
     private val locationHelper: LocationHelper,
-    private val globalErrorManager: GlobalErrorManager
+    private val globalErrorManager: GlobalErrorManager,
+    private val apiService: ApiService
 ) : ViewModel() {
 
     private val _nearbyPlaygroundsState = MutableStateFlow<UiState<List<Playground>>>(UiState.Loading)
     val nearbyPlaygroundsState: StateFlow<UiState<List<Playground>>> = _nearbyPlaygroundsState.asStateFlow()
 
+    // null = loading, true = connected (active), false = not connected
+    private val _stripeConnectStatus = MutableStateFlow<Boolean?>(null)
+    val stripeConnectStatus: StateFlow<Boolean?> = _stripeConnectStatus.asStateFlow()
+
     init {
         loadNearbyPlaygrounds()
+        loadStripeConnectStatus()
+    }
+
+    fun loadStripeConnectStatus() {
+        viewModelScope.launch {
+            try {
+                val token = userPreferencesManager.authToken.first()
+                if (token.isNullOrEmpty()) { _stripeConnectStatus.value = false; return@launch }
+                val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
+                val response = apiService.getStripeConnectStatus(formattedToken)
+                val data = response.data
+                _stripeConnectStatus.value = data.status == "active" &&
+                        data.chargesEnabled == true && data.payoutsEnabled == true
+            } catch (e: Exception) {
+                _stripeConnectStatus.value = false
+            }
+        }
+    }
+
+    // null = idle, "" = loading, "https://..." = ready to open, "ERROR:..." = failure
+    private val _onboardingUrl = MutableStateFlow<String?>(null)
+    val onboardingUrl: StateFlow<String?> = _onboardingUrl.asStateFlow()
+
+    fun fetchOnboardingUrl() {
+        if (_onboardingUrl.value == "") return // already loading
+        viewModelScope.launch {
+            _onboardingUrl.value = "" // loading sentinel
+            try {
+                val token = userPreferencesManager.authToken.first()
+                if (token.isNullOrEmpty()) {
+                    _onboardingUrl.value = "ERROR:Authentication required"
+                    return@launch
+                }
+                val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
+                val response = apiService.getStripeOnboardingLink(formattedToken)
+                _onboardingUrl.value = response.url ?: "ERROR:No URL returned"
+            } catch (e: Exception) {
+                _onboardingUrl.value = "ERROR:${e.message ?: "Failed to get onboarding link"}"
+            }
+        }
+    }
+
+    fun clearOnboardingUrl() {
+        _onboardingUrl.value = null
     }
 
     fun loadNearbyPlaygrounds() {
