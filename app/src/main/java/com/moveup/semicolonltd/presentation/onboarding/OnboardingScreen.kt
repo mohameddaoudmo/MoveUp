@@ -18,7 +18,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -69,8 +70,8 @@ fun OnboardingScreen(
 
     val pages = listOf(
         OnboardingPage(
-            title = "Welcome To\nMove Up",
-            description = "Get Closer To Football, Community, And Fun.",
+            title = stringResource(R.string.title_onboarding_1),
+            description = stringResource(R.string.desc_onboarding_1),
             imageRes = R.drawable.fourxfristonborading,
 
             backgroundColor = whiteColor,
@@ -79,8 +80,8 @@ fun OnboardingScreen(
             descColor = Color.Gray
         ),
         OnboardingPage(
-            title = "Improve Your\nSkills",
-            description = "Track Your Progress And Grow Your Performance.",
+            title = stringResource(R.string.title_onboarding_2),
+            description = stringResource(R.string.desc_onboarding_2),
             imageRes = R.drawable.onboradingtwofourx,
             backgroundColor = blueColor,
             waveColor = yellowColor,
@@ -89,8 +90,8 @@ fun OnboardingScreen(
         ),
 
         OnboardingPage(
-            title = "Level Up Your\nFootball Skills",
-            description = "Meet New Players And Rise To The Next Level.",
+            title = stringResource(R.string.title_onboarding_3),
+            description = stringResource(R.string.desc_onboarding_3),
             imageRes = R.drawable.onborading311,
             backgroundColor = yellowColor,
             waveColor = whiteColor,
@@ -278,8 +279,8 @@ fun OnboardingScreen(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.KeyboardArrowRight,
-                contentDescription = "Next",
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = stringResource(R.string.action_next),
                 tint = buttonBgColor,
                 modifier = Modifier.size(32.dp)
             )
@@ -294,7 +295,7 @@ fun OnboardingScreen(
                 .padding(16.dp)
         ) {
             Text(
-                text = "Skip",
+                text = stringResource(R.string.action_skip),
                 color = if (pagerState.currentPage == 0 || pagerState.currentPage == 2) Color.Black else Color.White,
                 style = MaterialTheme.typography.titleSmall
             )

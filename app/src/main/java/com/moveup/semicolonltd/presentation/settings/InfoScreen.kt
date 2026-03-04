@@ -5,8 +5,10 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,10 +45,10 @@ fun InfoScreen(
                     val titleText = when(state) {
                         is InfoContentState.Success -> (state as InfoContentState.Success).title
                         else -> when(pageType.lowercase()) {
-                            "policy" -> "Privacy Policy"
-                            "terms" -> "Terms & Conditions"
-                            "about" -> "About"
-                            else -> "Info"
+                            "policy" -> stringResource(R.string.title_privacy_policy)
+                            "terms" -> stringResource(R.string.title_terms)
+                            "about" -> stringResource(R.string.title_about)
+                            else -> stringResource(R.string.title_info)
                         }
                     }
                     Text(titleText, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -54,8 +56,8 @@ fun InfoScreen(
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBackIosNew,
-                            contentDescription = "Back"
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.settings_back_desc)
                         )
                     }
                 },

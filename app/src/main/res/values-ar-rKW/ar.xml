@@ -1,10 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">موف أب</string>
 
     <!-- Player Home Screen -->
-    <string name="hello_guest">مرحبًا، زائر!</string>
-    <string name="hello_user">مرحبًا، %1$s!</string>
+    <string name="hello_guest">مرحباً، ضيف!</string>
+    <string name="hello_user">مرحباً، %1$s!</string>
     <string name="player_default_name">لاعب</string>
     <string name="ready_to_join_message">جاهز تنضم لمباراة اليوم؟</string>
     <string name="action_add">إضافة</string>
@@ -14,11 +13,12 @@
     <string name="view_details">عرض التفاصيل ↗</string>
     <string name="games_nearby_title">مباريات قريبة منك</string>
     <string name="see_more">عرض المزيد</string>
-    <string name="error_load_nearby_games">فشل في تحميل المباريات القريبة</string>
+    <string name="error_load_nearby_games">فشل تحميل المباريات القريبة</string>
     <string name="action_retry">إعادة المحاولة</string>
     <string name="featured_playgrounds_title">الملاعب المميزة</string>
+    <string name="title_all_playgrounds">كل الملاعب</string>
     <string name="no_playgrounds_found">لا توجد ملاعب</string>
-    <string name="error_load_playgrounds">فشل في تحميل الملاعب</string>
+    <string name="error_load_playgrounds">فشل تحميل الملاعب</string>
     <string name="content_desc_profile">الملف الشخصي</string>
 
     <!-- Settings Screen -->
@@ -33,18 +33,18 @@
     <string name="settings_language">اللغة</string>
     <string name="settings_support">الدعم</string>
     <string name="settings_contact_social">تواصل معنا ووسائل التواصل</string>
-    <string name="settings_terms">شروط الاستخدام</string>
+    <string name="settings_terms">الشروط والأحكام</string>
     <string name="settings_privacy">سياسة الخصوصية</string>
     <string name="settings_about">حول التطبيق</string>
     <string name="settings_delete_account">حذف الحساب</string>
-    <string name="settings_view_full_stats">عرض الإحصائيات كاملة</string>
+    <string name="settings_view_full_stats">عرض كل الإحصائيات</string>
     <string name="settings_logout">تسجيل الخروج</string>
-    <string name="dialog_logout_title">قبل أن تذهب</string>
+    <string name="dialog_logout_title">قبل أن تغادر</string>
     <string name="dialog_logout_desc">لا تزال هناك مباريات رائعة بانتظارك. هل أنت متأكد أنك تريد تسجيل الخروج؟</string>
     <string name="dialog_logout_primary">تسجيل الخروج</string>
     <string name="dialog_logout_secondary">البقاء</string>
     <string name="dialog_delete_title">حذف الحساب</string>
-    <string name="dialog_delete_desc">سيتم حذف حسابك نهائيًا وقد تفوتك مباريات مستقبلية. هل أنت متأكد؟</string>
+    <string name="dialog_delete_desc">سيتم حذف حسابك نهائياً وقد تفوتك مباريات قادمة. هل أنت متأكد؟</string>
     <string name="dialog_delete_primary">حذف الحساب</string>
     <string name="dialog_delete_secondary">إلغاء</string>
 
@@ -54,13 +54,13 @@
     <string name="profile_tab_profile">الملف الشخصي</string>
     <string name="profile_tab_activity">النشاط</string>
     <string name="profile_tab_reviews">التقييمات</string>
-    <string name="profile_games_played">المباريات التي لعبها</string>
+    <string name="profile_games_played">المباريات التي تم لعبها</string>
     <string name="profile_this_season">هذا الموسم</string>
-    <string name="profile_reliability">الالتزام</string>
-    <string name="profile_perfect_score">نتيجة مثالية</string>
+    <string name="profile_reliability">الموثوقية</string>
+    <string name="profile_perfect_score">تقييم مثالي</string>
     <string name="profile_excellent">ممتاز</string>
     <string name="profile_about_title">نبذة</string>
-    <string name="profile_self_ranking">التقييم الذاتي</string>
+    <string name="profile_self_ranking">تقييمك لنفسك</string>
     <string name="profile_position">المركز</string>
     <string name="profile_avg_rating">متوسط التقييم</string>
     <string name="profile_matches_upcoming">المباريات القادمة</string>
@@ -68,7 +68,7 @@
     <string name="profile_no_matches">لا توجد مباريات.</string>
 
     <!-- Player Profile Edit Screen -->
-    <string name="edit_profile_title">الملف الشخصي للاعب</string>
+    <string name="edit_profile_title">تعديل الملف الشخصي</string>
     <string name="action_edit_bio">تعديل النبذة</string>
     <string name="action_cancel">إلغاء</string>
     <string name="hint_bio">اكتب نبذة عنك...</string>
@@ -86,9 +86,9 @@
     <string name="label_position">المركز</string>
     <string name="hint_select_position">اختر المركز</string>
     <string name="title_select_position">اختر المركز المفضل</string>
-    <string name="loading_positions">جارٍ تحميل المراكز...</string>
+    <string name="loading_positions">جاري تحميل المراكز...</string>
     <string name="no_positions">لا توجد مراكز متاحة</string>
-    <string name="label_self_ranking">التقييم الذاتي</string>
+    <string name="label_self_ranking">تقييم المستوى</string>
     <string name="hint_select_skill">اختر مستوى المهارة</string>
     <string name="title_select_skill">اختر مستوى المهارة</string>
     <string name="skill_level_format">مستوى المهارة %d</string>
@@ -98,14 +98,14 @@
     <string name="action_save_updates">حفظ التعديلات</string>
     <string name="content_desc_profile_pic">الصورة الشخصية</string>
     <string name="content_desc_edit_photo">تعديل الصورة</string>
-    <string name="content_desc_flag">علم</string>
+    <string name="content_desc_flag">العلم</string>
     <string name="content_desc_no_flag">بدون علم</string>
 
     <!-- Wallet Screen -->
     <string name="wallet_title">محفظتي</string>
     <string name="wallet_back_desc">رجوع</string>
     <string name="wallet_balance_title">رصيدي</string>
-    <string name="action_top_up">شحن الرصيد</string>
+    <string name="action_top_up">شحن</string>
     <string name="action_withdraw">سحب</string>
     <string name="wallet_transactions_title">المعاملات</string>
     <string name="wallet_no_transactions">لا توجد معاملات</string>
@@ -115,27 +115,24 @@
     <string name="payment_failed">فشل الدفع: %s</string>
 
     <!-- Pick Sport Screen -->
-    <string name="pick_sport_title">اختر رياضتك\nللاستمرار</string>
+    <string name="pick_sport_title">اختر رياضتك\nللمتابعة</string>
     <string name="pick_sport_subtitle">أخبرنا ما هي الرياضة التي تمارسها لنخصص تجربتك.</string>
     <string name="action_get_started">ابدأ الآن</string>
-    <string name="sport_loader_header_1">جارٍ تحليل\nتفضيلاتك الرياضية...</string>
-    <string name="sport_loader_header_2">جارٍ إعداد\nملفك الرياضي...</string>
-    <string name="sport_loader_header_3">نحن نجهز الأمور\nمن أجلك</string>
-    <string name="sport_loader_item_1">جارٍ تحميل الرياضات المتاحة...\nاقتربنا</string>
-    <string name="sport_loader_item_2">جارٍ تجهيز اختيارك\nالشخصي للرياضة...</string>
-    <string name="sport_select_format">اختر %s</string>
 
     <!-- Search Screen -->
     <string name="search_title">بحث</string>
     <string name="hint_search">ابحث عن مباريات أو ملاعب</string>
+    <string name="tab_home">الرئيسية</string>
     <string name="tab_matches">المباريات</string>
     <string name="tab_playgrounds">الملاعب</string>
-    <string name="content_desc_clear">مسح</string>
+    <string name="tab_wallet">المحفظة</string>
+    <string name="tab_profile">الملف الشخصي</string>
 
     <!-- Filters -->
     <string name="filter_all">الكل</string>
     <string name="filter_public">عامة</string>
     <string name="filter_private">خاصة</string>
-    <string name="filter_football">كرة القدم</string>
-    <string name="filter_tennis">التنس</string>
+    <string name="filter_football">كرة قدم</string>
+    <string name="filter_tennis">تنس</string>
+
 </resources>

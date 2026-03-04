@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
 import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import com.moveup.semicolonltd.R
 import com.moveup.semicolonltd.domain.model.Playground
 import com.moveup.semicolonltd.presentation.home.UiState
@@ -67,7 +68,7 @@ fun AllPlaygroundsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "All Playgrounds",
+                        text = stringResource(R.string.title_all_playgrounds),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = TextBlack
@@ -76,8 +77,8 @@ fun AllPlaygroundsScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
                             tint = TextBlack
                         )
                     }
@@ -109,7 +110,7 @@ fun AllPlaygroundsScreen(
                     val playgrounds = state.data.playgrounds
                     if (playgrounds.isEmpty()) {
                         Text(
-                            text = "No playgrounds found",
+                            text = stringResource(R.string.no_playgrounds_found),
                             modifier = Modifier.align(Alignment.Center),
                             style = MaterialTheme.typography.bodyLarge,
                             color = TextGray
@@ -144,7 +145,7 @@ fun AllPlaygroundsScreen(
                             onClick = { viewModel.loadPlaygrounds() },
                             colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
                         ) {
-                            Text("Retry")
+                            Text(stringResource(R.string.action_retry))
                         }
                     }
                 }

@@ -16,9 +16,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.moveup.semicolonltd.domain.model.Match
 import com.moveup.semicolonltd.domain.model.Organizer
 import com.moveup.semicolonltd.domain.model.Playground
+import com.moveup.semicolonltd.R
 
 @Composable
 fun MatchItemCard(
@@ -78,7 +80,7 @@ fun MatchItemCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Outlined.Schedule,
-                    contentDescription = "Time",
+                    contentDescription = stringResource(R.string.content_desc_time),
                     tint = textColor,
                     modifier = Modifier.size(18.dp)
                 )
@@ -96,7 +98,7 @@ fun MatchItemCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Outlined.Person,
-                    contentDescription = "User",
+                    contentDescription = stringResource(R.string.content_desc_user),
                     tint = textColor,
                     modifier = Modifier.size(18.dp)
                 )
@@ -124,7 +126,7 @@ fun MatchItemCard(
                 )
             ) {
                 Text(
-                    text = "View Details",
+                    text = stringResource(R.string.match_card_view_details),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )

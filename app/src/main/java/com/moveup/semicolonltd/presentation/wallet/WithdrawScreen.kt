@@ -1,7 +1,7 @@
 package com.moveup.semicolonltd.presentation.wallet
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,7 +9,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.UnfoldMore
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.airbnb.lottie.compose.*
 import com.moveup.semicolonltd.R
@@ -58,7 +60,6 @@ fun WithdrawScreen(
             is WithdrawState.Success -> {
                 successMessage = state.data.message ?: context.getString(R.string.payment_success)
                 viewModel.resetWithdrawState()
-                // Refresh balance after success
                 viewModel.loadBalance()
                 viewModel.loadTransactions()
                 kotlinx.coroutines.delay(1500)
@@ -72,29 +73,40 @@ fun WithdrawScreen(
         }
     }
 
+    val isEnabled = amountText.isNotEmpty() &&
+            amountText.toDoubleOrNull() != null &&
+            (amountText.toDoubleOrNull() ?: 0.0) > 0
+    val isLoading = withdrawState is WithdrawState.Loading
+
+    val buttonLabel = when {
+        isLoading -> stringResource(R.string.withdraw_button_loading)
+        isEnabled -> stringResource(R.string.withdraw_button_format, amountText, displayCurrency.ifEmpty { "" })
+        else -> stringResource(R.string.withdraw_button_default)
+    }
+
     Scaffold(
-        containerColor = Color(0xFFF9F9F9),
+        containerColor = Color(0xFFF2F2F7),
         topBar = {
-            CenterAlignedTopAppBar(
+            TopAppBar(
                 title = {
                     Text(
-                        text = "Withdraw",
-                        fontSize = 18.sp,
+                        text = stringResource(R.string.withdraw_title),
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextBlack
+                        color = Color(0xFF1C1C1E)
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TextBlack
+                            contentDescription = stringResource(R.string.wallet_back_desc),
+                            tint = Color(0xFF1C1C1E)
                         )
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color(0xFFF9F9F9)
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color(0xFFF2F2F7)
                 )
             )
         },
@@ -118,124 +130,139 @@ fun WithdrawScreen(
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Spacer(modifier = Modifier.height(8.dp))
+
                 // 1. Lottie Animation
                 WithdrawLottieHeader()
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                // 2. Balance
+                // 2. "Your Available Balance" label in gray
                 Text(
-                    text = "Your Available Balance",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextBlack
+                    text = stringResource(R.string.top_up_available_balance),
+                    fontSize = 13.sp,
+                    color = Color(0xFF8E8E93),
+                    fontWeight = FontWeight.Normal
                 )
+
                 Spacer(modifier = Modifier.height(4.dp))
+
+                // Balance value in blue bold
                 Text(
-                    text = if (displayCurrency.isNotEmpty()) "$displayBalance $displayCurrency" else displayBalance,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = TextGray
+                    text = if (displayCurrency.isNotEmpty()) "$displayBalance $displayCurrency"
+                           else displayBalance,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF007AFF)
                 )
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
-                // 3. Amount Input
+                // 3. "Amount" label
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "Amount",
+                        text = stringResource(R.string.top_up_amount),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextBlack
+                        color = Color(0xFF1C1C1E)
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
 
+                // 4. Amount Input Field with up/down spinner
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { if (it.all { char -> char.isDigit() || char == '.' }) amountText = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color.White, RoundedCornerShape(8.dp)),
-                    placeholder = { Text("Enter amount", color = Color.LightGray) },
-                    shape = RoundedCornerShape(8.dp),
-                    trailingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.UnfoldMore,
-                            contentDescription = "Select",
-                            tint = TextBlack
+                        .background(Color.White, RoundedCornerShape(10.dp)),
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.top_up_enter_amount),
+                            color = Color(0xFFC7C7CC),
+                            fontSize = 15.sp
                         )
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    trailingIcon = {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.padding(end = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowUp,
+                                contentDescription = stringResource(R.string.content_desc_increase_amount),
+                                tint = Color(0xFF8E8E93),
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clickable {
+                                        val currentVal = amountText.toDoubleOrNull() ?: 0.0
+                                        val newVal = (currentVal + 1).coerceAtLeast(0.0)
+                                        amountText = if (newVal % 1.0 == 0.0) newVal.toInt().toString() else newVal.toString()
+                                    }
+                            )
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = stringResource(R.string.content_desc_decrease_amount),
+                                tint = Color(0xFF8E8E93),
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clickable {
+                                        val currentVal = amountText.toDoubleOrNull() ?: 0.0
+                                        val newVal = (currentVal - 1).coerceAtLeast(0.0)
+                                        amountText = if (newVal % 1.0 == 0.0) newVal.toInt().toString() else newVal.toString()
+                                    }
+                            )
+                        }
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = AppBlue,
-                        unfocusedBorderColor = Color(0xFFE0E0E0),
+                        focusedBorderColor = Color(0xFF007AFF),
+                        unfocusedBorderColor = Color(0xFFE5E5EA),
                         focusedContainerColor = Color.White,
                         unfocusedContainerColor = Color.White
                     )
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-                // 4. Quick Select Buttons
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    WithdrawQuickAmountButton("50", Modifier.weight(1f)) { amountText = "50" }
-                    WithdrawQuickAmountButton("100", Modifier.weight(1f)) { amountText = "100" }
-                    WithdrawQuickAmountButton("150", Modifier.weight(1f)) { amountText = "150" }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // 5. Warning card
+                // 5. Orange Attention Card
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = WarningOrange)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Outlined.Info,
-                                contentDescription = "Info",
+                                contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Attention",
-                                color = Color.White,
+                                text = stringResource(R.string.withdraw_attention),
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
+                                color = Color.White
                             )
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Please note that the charge paid by the payment gateway is not refundable.",
+                            text = stringResource(R.string.withdraw_note),
+                            fontSize = 12.sp,
                             color = Color.White,
-                            fontSize = 13.sp,
                             lineHeight = 18.sp
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.weight(1f))
 
-                // 6. CTA Button
-                val isEnabled = amountText.isNotEmpty() &&
-                        amountText.toDoubleOrNull() != null &&
-                        (amountText.toDoubleOrNull() ?: 0.0) > 0
-                val isLoading = withdrawState is WithdrawState.Loading
-
-                val btnText = when {
-                    isLoading -> "Processing…"
-                    isEnabled -> "Request Withdraw of $amountText ${displayCurrency.ifEmpty { "" }}"
-                    else -> "Request Withdraw"
-                }
-
+                // 6. CTA Button — bright blue as in the mockup
                 Button(
                     onClick = {
                         if (isEnabled && !isLoading) {
@@ -245,9 +272,10 @@ fun WithdrawScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isEnabled) AppBlue else Color(0xFFA0AEC0)
+                        containerColor = if (isEnabled) Color(0xFF007AFF) else Color(0xFFA0AEC0),
+                        disabledContainerColor = Color(0xFFA0AEC0)
                     ),
                     enabled = isEnabled && !isLoading
                 ) {
@@ -259,26 +287,26 @@ fun WithdrawScreen(
                         )
                     } else {
                         Text(
-                            text = btnText,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = buttonLabel,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = Color.White
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
+                // 7. "Secure and Instant Transfer"
                 Text(
-                    text = "Secure and Instant Transfer",
-                    color = TextGray,
-                    fontSize = 12.sp
+                    text = stringResource(R.string.top_up_secure_transfer),
+                    fontSize = 12.sp,
+                    color = Color(0xFF8E8E93),
+                    modifier = Modifier.padding(bottom = 20.dp)
                 )
-
-                Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // Success snackbar
+            // ── Success snackbar ──────────────────────────────────────────
             successMessage?.let { msg ->
                 LaunchedEffect(msg) {
                     kotlinx.coroutines.delay(3000)
@@ -294,7 +322,7 @@ fun WithdrawScreen(
                 }
             }
 
-            // Error snackbar
+            // ── Error snackbar ────────────────────────────────────────────
             errorMessage?.let { msg ->
                 LaunchedEffect(msg) {
                     kotlinx.coroutines.delay(3000)
@@ -340,7 +368,7 @@ fun WithdrawLottieHeader() {
 }
 
 // ─────────────────────────────────────────────
-// Quick Amount Button
+// Quick Amount Button (kept for backwards compat)
 // ─────────────────────────────────────────────
 @Composable
 fun WithdrawQuickAmountButton(
@@ -350,14 +378,13 @@ fun WithdrawQuickAmountButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, AppBlue.copy(alpha = 0.5f)),
+        modifier = modifier.height(44.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = Color.White,
-            contentColor = AppBlue
+            contentColor = Color(0xFF007AFF)
         )
     ) {
-        Text(text = text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(text = text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

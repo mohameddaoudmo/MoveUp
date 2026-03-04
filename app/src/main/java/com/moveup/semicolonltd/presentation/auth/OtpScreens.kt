@@ -12,6 +12,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,10 +63,10 @@ fun EmailInputScreen(onNavigateNext: (String) -> Unit, onBack: () -> Unit) {
                 .padding(24.dp)
                 .fillMaxSize()
         ) {
-            Text("OTP Verification", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.title_otp_verification), fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                "Enter email address to send one time\nPassword",
+                stringResource(R.string.desc_otp_verification),
                 color = Color.Gray,
                 fontSize = 16.sp
             )
@@ -72,12 +74,12 @@ fun EmailInputScreen(onNavigateNext: (String) -> Unit, onBack: () -> Unit) {
             Spacer(modifier = Modifier.height(32.dp))
             
             // Label outside
-            Text("E-mail Address", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+            Text(stringResource(R.string.label_email), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
             
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                placeholder = { Text("Enter your email", color = Color.Gray.copy(0.5f)) },
+                placeholder = { Text(stringResource(R.string.hint_email), color = Color.Gray.copy(0.5f)) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -92,7 +94,7 @@ fun EmailInputScreen(onNavigateNext: (String) -> Unit, onBack: () -> Unit) {
             Spacer(modifier = Modifier.weight(1f))
             
             // Continue Button
-            BlueButton(text = "Continue", enabled = isValid) {
+            BlueButton(text = stringResource(R.string.action_continue), enabled = isValid) {
                 onNavigateNext(email)
             }
         }
@@ -171,18 +173,20 @@ fun OtpVerificationScreen(
     }
     
     // Handle Resend OTP State
+    val msgOtpSentSuccessfully = stringResource(R.string.msg_otp_sent_successfully)
+    val msgFailedToResendOtp = stringResource(R.string.msg_failed_to_resend_otp)
     LaunchedEffect(resendOtpState) {
         when (val state = resendOtpState) {
             is com.moveup.semicolonltd.core.util.Resource.Success -> {
                 snackbarHostState.showSnackbar(
-                    message = state.data ?: "OTP sent successfully",
+                    message = state.data ?: msgOtpSentSuccessfully,
                     duration = SnackbarDuration.Short
                 )
                 viewModel.resetResendState()
             }
             is com.moveup.semicolonltd.core.util.Resource.Error -> {
                 snackbarHostState.showSnackbar(
-                    message = state.message ?: "Failed to resend OTP",
+                    message = state.message ?: msgFailedToResendOtp,
                     duration = SnackbarDuration.Short
                 )
                 viewModel.resetResendState()
@@ -192,13 +196,16 @@ fun OtpVerificationScreen(
     }
     
     if (errorMessage != null) {
+        val titleError = stringResource(R.string.title_error)
+        val actionOk = stringResource(R.string.action_ok)
+        val msgUnknownError = stringResource(R.string.msg_unknown_error)
         AlertDialog(
             onDismissRequest = { errorMessage = null },
-            title = { Text("Error") },
-            text = { Text(errorMessage ?: "Unknown error") },
+            title = { Text(titleError) },
+            text = { Text(errorMessage ?: msgUnknownError) },
             confirmButton = {
                 TextButton(onClick = { errorMessage = null }) {
-                    Text("OK")
+                    Text(actionOk)
                 }
             }
         )
@@ -216,10 +223,10 @@ fun OtpVerificationScreen(
                 .padding(24.dp)
                 .fillMaxSize()
         ) {
-            Text("Verification Code", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.title_verification_code), fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                "We have sent the verification code to your\nemail address\n$email",
+                stringResource(R.string.format_verification_code_sent, email),
                 color = Color.Gray,
                 fontSize = 16.sp,
                 textAlign = TextAlign.Center
@@ -276,7 +283,7 @@ fun OtpVerificationScreen(
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
                 Text(
-                    text = "Didn't receive the code? Resend OTP",
+                    text = stringResource(R.string.msg_resend_otp),
                     color = Color(0xFF007AFF),
                     fontSize = 14.sp
                 )
@@ -284,7 +291,7 @@ fun OtpVerificationScreen(
             
             Spacer(modifier = Modifier.height(16.dp))
 
-            BlueButton(text = "Confirm", enabled = isFull && !isLoading) {
+            BlueButton(text = stringResource(R.string.action_confirm), enabled = isFull && !isLoading) {
                 val otp = otpValues.joinToString("")
                 if (fromForgetPassword) {
                     viewModel.verifyOtpPassword(email, otp)
@@ -331,7 +338,6 @@ fun SuccessScreen(
         ) {
             Spacer(modifier = Modifier.weight(1f))
 
-            // Green Circle Icon
             Box(
                 modifier = Modifier
                     .size(100.dp)
@@ -341,7 +347,7 @@ fun SuccessScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Success",
+                    contentDescription = stringResource(R.string.desc_success),
                     tint = Color(0xFF4CD964),
                     modifier = Modifier.size(48.dp)
                 )
@@ -349,12 +355,12 @@ fun SuccessScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Text("Success!", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.title_success), fontSize = 28.sp, fontWeight = FontWeight.Bold)
             
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                "Congratulations! You have been\nsuccessfully authenticated",
+                stringResource(R.string.msg_successfully_authenticated),
                 color = Color.Gray,
                 fontSize = 16.sp,
                 textAlign = TextAlign.Center
@@ -362,7 +368,7 @@ fun SuccessScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            BlueButton(text = "Continue", enabled = true) {
+            BlueButton(text = stringResource(R.string.action_continue), enabled = true) {
                 onNavigateNext(selectedRole) // Pass the role
             }
         }
@@ -458,7 +464,7 @@ fun SimpleTopBar(onBack: () -> Unit) {
         IconButton(onClick = onBack) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.action_back),
                 tint = Color.Black
             )
         }

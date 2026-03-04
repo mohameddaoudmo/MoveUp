@@ -33,6 +33,8 @@ import com.moveup.semicolonltd.domain.validation.passwordValidator
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 
 @Composable
 fun LoginScreen(
@@ -62,7 +64,7 @@ fun LoginScreen(
         when(val state = loginState) {
             is Resource.Success -> {
                 // Determine message to show
-                val message = state.data?.message ?: "Login Successful"
+                val message = state.data?.message ?: context.getString(R.string.msg_login_successful)
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                 
                 // Extract user and role from API response
@@ -82,7 +84,7 @@ fun LoginScreen(
             }
             is Resource.Error -> {
                 val errorData = state.data
-                val message = state.message ?: "Login Failed"
+                val message = state.message ?: context.getString(R.string.msg_login_failed)
                 
                 // Check if status is 406 (account not active), navigate to OTP verification
                 if (errorData?.status == 406) {
@@ -132,7 +134,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(40.dp))
             
             Text(
-                text = "Explore the App\nFreely",
+                text = stringResource(R.string.title_explore_app),
                 style = MaterialTheme.typography.displaySmall,
                 fontStyle = FontStyle.Italic,
                 textAlign = TextAlign.Center,
@@ -143,7 +145,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Start discovering features before\ncreating your account",
+                text = stringResource(R.string.desc_explore_app),
                 style = MaterialTheme.typography.bodyLarge,
                 fontStyle = FontStyle.Italic,
                 textAlign = TextAlign.Center,
@@ -157,8 +159,8 @@ fun LoginScreen(
             
             // Email Input
             CustomInputField(
-                label = "E-mail Address",
-                placeholder = "Enter email address",
+                label = stringResource(R.string.label_email),
+                placeholder = stringResource(R.string.hint_email),
                 value = email,
                 onValueChange = { 
                     email = it
@@ -176,7 +178,7 @@ fun LoginScreen(
 
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Password",
+                    text = stringResource(R.string.label_password),
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.Black,
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -190,7 +192,7 @@ fun LoginScreen(
                     },
                     placeholder = { 
                         Text(
-                            text = "Enter Password", 
+                            text = stringResource(R.string.hint_password), 
                             color = Color.Gray.copy(alpha = 0.6f)
                         ) 
                     },
@@ -238,7 +240,7 @@ fun LoginScreen(
 
             // --- Forgot Password Link ---
             Text(
-                text = "Forgot Password?",
+                text = stringResource(R.string.action_forgot_password),
                 style = MaterialTheme.typography.bodyMedium,
                 color = primaryBlue,
                 fontWeight = FontWeight.Medium,
@@ -256,8 +258,10 @@ fun LoginScreen(
                     val isEmailValid = emailValidator(email)
                     val isPasswordValid = passwordValidator(password)
 
-                    if (!isEmailValid) emailError = "Invalid email address"
-                    if (!isPasswordValid) passwordError = "Password must be at least 8 characters"
+                    val invalidEmailMsg = context.getString(R.string.msg_invalid_email)
+                    val invalidPasswordMsg = context.getString(R.string.msg_invalid_password)
+                    if (!isEmailValid) emailError = invalidEmailMsg
+                    if (!isPasswordValid) passwordError = invalidPasswordMsg
 
                     if (isEmailValid && isPasswordValid) {
                         viewModel.login(email, password)
@@ -283,7 +287,7 @@ fun LoginScreen(
                     )
                 } else {
                     Text(
-                        text = "Sign In",
+                        text = stringResource(R.string.action_sign_in),
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
@@ -292,12 +296,14 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // --- Sign Up Link ---
+            val msgNoAccount = stringResource(R.string.msg_no_account)
+            val actionSignUp = stringResource(R.string.action_sign_up)
             val signUpText = buildAnnotatedString {
                 withStyle(style = SpanStyle(color = Color.Gray)) {
-                    append("Don't have an account? ")
+                    append(msgNoAccount)
                 }
                 withStyle(style = SpanStyle(color = primaryBlue, fontWeight = FontWeight.Bold)) {
-                    append("Sign up")
+                    append(actionSignUp)
                 }
             }
 
@@ -313,12 +319,14 @@ fun LoginScreen(
             // --- Bottom Footer (Push to bottom) ---
             Spacer(modifier = Modifier.weight(1f))
 
+            val msgExploreAs = stringResource(R.string.msg_explore_as)
+            val roleGuest = stringResource(R.string.role_guest)
             val guestText = buildAnnotatedString {
                 withStyle(style = SpanStyle(color = primaryBlue)) {
-                    append("Explore as ")
+                    append(msgExploreAs)
                 }
                 withStyle(style = SpanStyle(color = primaryBlue, fontWeight = FontWeight.Bold)) {
-                    append("Guest")
+                    append(roleGuest)
                 }
             }
             

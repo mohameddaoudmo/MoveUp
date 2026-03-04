@@ -1,0 +1,486 @@
+<resources>
+    <string name="app_name">موف أب</string>
+
+    <!-- Player Home Screen -->
+    <string name="hello_guest">مرحبا ضيف!</string>
+    <string name="hello_user">مرحبا %1!</string>
+    <string name="player_default_name">لاعب</string>
+    <string name="ready_to_join_message">جاهز تنضم لمباراة اليوم؟</string>
+    <string name="action_add">إضافة</string>
+    <string name="action_notifications">الإشعارات</string>
+    <string name="upcoming_match_title">المباراة القادمة</string>
+    <string name="ready_to_play">جاهز للعب</string>
+    <string name="view_details">عرض التفاصيل </string>
+    <string name="games_nearby_title">مباريات قريبة منك</string>
+    <string name="see_more">عرض المزيد</string>
+    <string name="error_load_nearby_games">فشل تحميل المباريات القريبة</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="featured_playgrounds_title">الملاعب المميزة</string>
+    <string name="title_all_playgrounds">كل الملاعب</string>
+    <string name="no_playgrounds_found">لا توجد ملاعب</string>
+    <string name="error_load_playgrounds">فشل تحميل الملاعب</string>
+    <string name="content_desc_profile">الملف الشخصي</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_back_desc">رجوع</string>
+    <string name="settings_user_default">اسم المستخدم</string>
+    <string name="settings_bio_default">متاح</string>
+    <string name="settings_account_section">الحساب</string>
+    <string name="settings_password_security">كلمة المرور والأمان</string>
+    <string name="settings_notifications">الإشعارات</string>
+    <string name="settings_app_prefs">تفضيلات التطبيق</string>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_support">الدعم</string>
+    <string name="settings_contact_social">تواصل معنا ووسائل التواصل</string>
+    <string name="settings_terms">الشروط والأحكام</string>
+    <string name="settings_privacy">سياسة الخصوصية</string>
+    <string name="settings_about">حول التطبيق</string>
+    <string name="settings_delete_account">حذف الحساب</string>
+    <string name="settings_view_full_stats">عرض كل الإحصائيات</string>
+    <string name="settings_logout">تسجيل الخروج</string>
+    <string name="dialog_logout_title">قبل أن تغادر</string>
+    <string name="dialog_logout_desc">لا تزال هناك مباريات رائعة بانتظارك. هل أنت متأكد أنك تريد تسجيل الخروج</string>
+    <string name="dialog_logout_primary">تسجيل الخروج</string>
+    <string name="dialog_logout_secondary">البقاء</string>
+    <string name="dialog_delete_title">حذف الحساب</string>
+    <string name="dialog_delete_desc">سيتم حذف حسابك نهائيا وقد تفوتك مباريات قادمة. هل أنت متأكد</string>
+    <string name="dialog_delete_primary">حذف الحساب</string>
+    <string name="dialog_delete_secondary">إلغاء</string>
+
+    <!-- Player Profile Screen -->
+    <string name="profile_title">الملف الشخصي للاعب</string>
+    <string name="profile_back_desc">رجوع</string>
+    <string name="profile_tab_profile">الملف الشخصي</string>
+    <string name="profile_tab_activity">النشاط</string>
+    <string name="profile_tab_reviews">التقييمات</string>
+    <string name="profile_games_played">المباريات التي تم لعبها</string>
+    <string name="profile_this_season">هذا الموسم</string>
+    <string name="profile_reliability">الموثوقية</string>
+    <string name="profile_perfect_score">تقييم مثالي</string>
+    <string name="profile_excellent">ممتاز</string>
+    <string name="profile_about_title">نبذة</string>
+    <string name="profile_self_ranking">تقييمك لنفسك</string>
+    <string name="profile_position">المركز</string>
+    <string name="profile_avg_rating">متوسط التقييم</string>
+    <string name="profile_matches_upcoming">المباريات القادمة</string>
+    <string name="profile_matches_played">المباريات التي تم لعبها</string>
+    <string name="profile_no_matches">لا توجد مباريات.</string>
+
+    <!-- Player Profile Edit Screen -->
+    <string name="edit_profile_title">تعديل الملف الشخصي</string>
+    <string name="action_edit_bio">تعديل النبذة</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="hint_bio">اكتب نبذة عنك...</string>
+    <string name="no_bio_available">لا توجد نبذة</string>
+    <string name="label_first_name">الاسم الأول</string>
+    <string name="label_last_name">اسم العائلة</string>
+    <string name="label_nick_name">الاسم المستعار</string>
+    <string name="label_phone">رقم الهاتف</string>
+    <string name="label_email">البريد الإلكتروني</string>
+    <string name="label_dob">تاريخ الميلاد</string>
+    <string name="label_nationality">الجنسية</string>
+    <string name="hint_select_nationality">اختر الجنسية</string>
+    <string name="label_location">الموقع</string>
+    <string name="hint_select_location">اختر الموقع</string>
+    <string name="label_position">المركز</string>
+    <string name="hint_select_position">اختر المركز</string>
+    <string name="title_select_position">اختر المركز المفضل</string>
+    <string name="loading_positions">جاري تحميل المراكز...</string>
+    <string name="no_positions">لا توجد مراكز متاحة</string>
+    <string name="label_self_ranking">تقييم المستوى</string>
+    <string name="hint_select_skill">اختر مستوى المهارة</string>
+    <string name="title_select_skill">اختر مستوى المهارة</string>
+    <string name="skill_level_format">مستوى المهارة %d</string>
+    <string name="label_gender">النوع</string>
+    <string name="gender_male">ذكر</string>
+    <string name="gender_female">أنثى</string>
+    <string name="action_save_updates">حفظ التعديلات</string>
+    <string name="content_desc_profile_pic">الصورة الشخصية</string>
+    <string name="content_desc_edit_photo">تعديل الصورة</string>
+    <string name="content_desc_flag">العلم</string>
+    <string name="content_desc_no_flag">بدون علم</string>
+
+    <!-- Wallet Screen -->
+    <string name="wallet_title">محفظتي</string>
+    <string name="wallet_back_desc">رجوع</string>
+    <string name="wallet_balance_title">رصيدي</string>
+    <string name="action_top_up">شحن</string>
+    <string name="action_withdraw">سحب</string>
+    <string name="wallet_transactions_title">المعاملات</string>
+    <string name="wallet_no_transactions">لا توجد معاملات</string>
+    <string name="wallet_transaction_completed">مكتملة</string>
+    <string name="payment_success">تمت عملية الدفع بنجاح!</string>
+    <string name="payment_canceled">تم إلغاء الدفع</string>
+    <string name="payment_failed">فشل الدفع: %s</string>
+
+    <!-- Pick Sport Screen -->
+    <string name="pick_sport_title">اختر رياضتك\nللمتابعة</string>
+    <string name="pick_sport_subtitle">أخبرنا ما هي الرياضة التي تمارسها لنخصص تجربتك.</string>
+    <string name="action_get_started">ابدأ الآن</string>
+    <string name="sport_loader_header_1">Analyzing Your\nSport Preferences...</string>
+    <string name="sport_loader_header_2">Setting up your\nsport profile...</string>
+    <string name="sport_loader_header_3">We\'re getting things\nready for you</string>
+    <string name="sport_loader_item_1">Loading available sports...\nalmost there</string>
+    <string name="sport_loader_item_2">Preparing your personalized\nsport selection...</string>
+    <string name="sport_select_format">Select %s</string>
+
+    <!-- Search Screen -->
+    <string name="search_title">بحث</string>
+    <string name="hint_search">ابحث عن مباريات أو ملاعب</string>
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_matches">المباريات</string>
+    <string name="tab_playgrounds">الملاعب</string>
+    <string name="tab_wallet">المحفظة</string>
+    <string name="tab_profile">الملف الشخصي</string>
+    <string name="content_desc_clear">Clear</string>
+
+    <!-- Filters -->
+    <string name="filter_all">الكل</string>
+    <string name="filter_public">عامة</string>
+    <string name="filter_private">خاصة</string>
+    <string name="filter_football">كرة قدم</string>
+    <string name="filter_tennis">تنس</string>
+    <!-- Top Up Screen -->
+    <string name="top_up_title">شحن رصيد</string>
+    <string name="top_up_amount">المبلغ</string>
+    <string name="top_up_enter_amount">أدخل المبلغ</string>
+    <string name="top_up_available_balance">رصيدك المتاح</string>
+    <string name="top_up_disclaimer">يمكنك سحب المبلغ إلى وسيلة الدفع الأصلية (تطبق رسوم). يمكنك دائما رؤية تاريخ معاملاتك بالكامل في ملفك الشخصي / المحفظة.</string>
+    <string name="top_up_secure_transfer">تحويل آمن وفوري</string>
+    <string name="top_up_button_format">شحن %1 %2</string>
+    <string name="top_up_button_loading">جاري التحميل...</string>
+    <string name="top_up_button_default">أدخل المبلغ</string>
+    <string name="content_desc_increase_amount">Increase amount</string>
+    <string name="content_desc_decrease_amount">Decrease amount</string>
+    <!-- Withdraw Screen -->
+    <string name="withdraw_title">سحب رصيد</string>
+    <string name="withdraw_button_loading">جاري طلب السحب...</string>
+    <string name="withdraw_button_format">سحب %1 %2</string>
+    <string name="withdraw_button_default">أدخل المبلغ</string>
+    <string name="withdraw_attention">انتباه!</string>
+    <string name="withdraw_note">يرجى العلم أن رسوم السحب ثابتة وهي 2 دولار بالإضافة إلى 2.9%</string>
+    <!-- Wallet Screen Additions -->
+    <string name="wallet_txn_top_up">شحن المحفظة</string>
+    <string name="wallet_txn_joined_match">الانضمام لمباراة</string>
+    <string name="wallet_txn_withdraw">سحب رصيد</string>
+    <string name="wallet_txn_match_refund">استرداد مبلغ مباراة</string>
+    <string name="stripe_status_connected">متصل</string>
+    <string name="stripe_manage_account">إدارة الحساب</string>
+    <string name="stripe_status_pending">قيد الانتظار</string>
+    <string name="stripe_status_incomplete">غير مكتمل</string>
+    <string name="stripe_status_not_connected">غير متصل</string>
+    <string name="stripe_connect_button">ربط سترايب</string>
+    <string name="stripe_prefix">سترايب</string>
+    <!-- Match Item Card -->
+    <string name="content_desc_time">Time</string>
+    <string name="content_desc_user">User</string>
+    <string name="match_card_view_details">عرض التفاصيل</string>
+    <!-- Player Home Screen -->
+    <string name="home_claim_spot">احجز مكانا</string>
+    <string name="home_match_public">عامة</string>
+    <!-- Matches Screen -->
+    <string name="matches_title">المباريات</string>
+    <string name="matches_upcoming">القادمة</string>
+    <string name="matches_played">السابقة</string>
+    <string name="matches_empty">لا توجد مباريات</string>
+    <!-- Group 1: Profile & Settings -->
+    <string name="skill_level_casual">هاو</string>
+    <string name="skill_level_amateur">متوسط</string>
+    <string name="skill_level_pro">محترف</string>
+    <string name="date_format_placeholder">YYYY-MM-DD</string>
+    <string name="content_desc_selected">Selected</string>
+
+    <string name="title_change_language">تغيير اللغة</string>
+    <string name="language_english">الإنجليزية (US)</string>
+    <string name="language_arabic">العربية</string>
+
+    <string name="title_privacy_policy">سياسة الخصوصية</string>
+    <string name="privacy_sec1_title">1. Introduction</string>
+    <string name="privacy_sec1_bullet1">Commitment to user privacy and data protection.</string>
+    <string name="privacy_sec1_bullet2">All user data is handled securely and is never shared with third parties without consent, except where required by law.</string>
+    <string name="privacy_sec2_title">2. Football App Privacy Policy</string>
+    <string name="privacy_sec2_bullet1">The app is designed to deliver football-related content such as match updates, team news, statistics, and personalized experiences in a safe digital environment.</string>
+    <string name="privacy_sec3_title">3. Privacy &amp; Data Protection</string>
+    <string name="privacy_sec3_bullet1">This Privacy Policy explains how the football application collects, uses, and protects user information.</string>
+    <string name="privacy_sec4_title">4. User Privacy in Our Football App</string>
+    <string name="privacy_sec4_bullet1">We are committed to ensuring user privacy and handling all personal data securely and responsibly.</string>
+
+    <string name="title_terms">الشروط والأحكام</string>
+    <string name="title_about">حول</string>
+    <string name="title_info">معلومات</string>
+
+    <string name="tab_contact_us">اتصل بنا</string>
+    <string name="tab_social_media">وسائل التواصل</string>
+    <string name="title_contact_social">اتصل بنا ووسائل التواصل</string>
+    <string name="label_name">الاسم</string>
+    <string name="hint_your_name">اسمك</string>
+    <string name="label_email_address">البريد الإلكتروني</string>
+    <string name="hint_your_email">بريدك الإلكتروني</string>
+    <string name="label_message">الرسالة</string>
+    <string name="hint_your_message">رسالتك</string>
+    <string name="btn_sending">جاري الإرسال...</string>
+    <string name="btn_send_message">إرسال الرسالة</string>
+    <string name="section_follow_online">تابعنا على الإنترنت</string>
+    <string name="error_unable_open">Unable to open %s</string>
+    <string name="section_get_in_touch">ابق على تواصل</string>
+    <string name="label_mobile_number">Mobile Number</string>
+    <string name="error_unable_dialer">Unable to open dialer</string>
+    <string name="label_email_short">E-mail</string>
+    <string name="error_unable_email">Unable to open email client</string>
+    <string name="label_location_short">Location</string>
+    <string name="error_unable_maps">Unable to open maps</string>
+
+    <string name="profile_percent_sign"> %%</string>
+    <string name="profile_view_details">عرض التفاصيل</string>
+    <string name="profile_no_reviews">لا توجد تقييمات بعد.</string>
+    <string name="profile_no_comment">No comment provided.</string>
+    <string name="profile_card_saved">Card saved to Gallery!</string>
+    <string name="profile_card_failed">Failed to save card</string>
+    <string name="profile_card_error">Error: %s</string>
+    <!-- Group 2: Playgrounds -->
+    <string name="action_back">رجوع</string>
+
+    <string name="tab_info">معلومات</string>
+    <string name="tab_upcoming">القادمة</string>
+    <string name="tab_reviews">التقييمات</string>
+    <string name="title_playground_details">تفاصيل الملعب</string>
+
+    <string name="title_basic_info">معلومات أساسية</string>
+    <string name="title_contact_info_full">معلومات التواصل</string>
+    <string name="title_accessibility_features">ميزات الوصول</string>
+    <string name="title_about_playground">حول الملعب</string>
+    <string name="title_available_slots">المواعيد المتاحة</string>
+    <string name="title_location">الموقع</string>
+    <string name="title_notes">ملاحظات</string>
+    <string name="format_players">%s لاعبين</string>
+    <string name="label_map_placeholder">خريطة الموقع</string>
+
+    <string name="label_owner">المالك</string>
+    <string name="label_grass_type">نوع العشب</string>
+    <string name="label_accessibility">سهولة الوصول</string>
+    <string name="label_address">العنوان</string>
+    <string name="label_public">عام</string>
+    <string name="label_private">خاص</string>
+
+    <string name="accessibility_parking">مواقف لذوي الاحتياجات الخاصة</string>
+    <string name="accessibility_toilets">دورات مياه</string>
+    <string name="accessibility_changing">غرف تبديل الملابس</string>
+    <string name="accessibility_doorways">مداخل سهلة</string>
+    <string name="accessibility_spectator">أماكن للمتفرجين</string>
+    <string name="accessibility_reception">الاستقبال</string>
+    <string name="accessibility_emergency">مخارج الطوارئ</string>
+    <string name="accessibility_activity">نشاط</string>
+    <string name="msg_no_accessibility">لا توجد ميزات وصول محددة.</string>
+
+    <string name="msg_refund_notes">استرداد كامل متاح حتى 24 ساعة قبل المباراة. استرداد 50% بين 24-12 ساعة قبل الركلة.</string>
+    <string name="msg_no_upcoming_matches">لا توجد مباريات قادمة.</string>
+    <string name="action_prev">السابق</string>
+    <string name="action_next">التالي</string>
+    <string name="format_page_pagination">صفحة %1$d من %2$d</string>
+    <string name="action_view_match">عرض المباراة</string>
+    <string name="msg_no_reviews">لا توجد تقييمات بعد.</string>
+    <!-- Group 3: Matches -->
+    <string name="title_all_matches">كل المباريات</string>
+    <string name="action_filter">تصفية</string>
+    <string name="msg_no_matches_found">لا توجد مباريات</string>
+    <string name="action_refresh">تحديث</string>
+    <string name="msg_failed_load_matches">فشل تحميل المباريات</string>
+    <string name="title_filter_matches">تصفية المباريات</string>
+    <string name="label_sort_by">فرز حسب</string>
+    <string name="label_sort_order">ترتيب الفرز</string>
+    <string name="label_players_per_side">لاعبين لكل فريق</string>
+    <string name="format_players_vs">%1$s ضد %2$s</string>
+    <string name="label_max_price">أقصى سعر</string>
+    <string name="label_start_time">وقت البدء</string>
+    <string name="label_end_time">وقت الانتهاء</string>
+    <string name="action_reset">إعادة تعيين</string>
+    <string name="action_apply">تطبيق</string>
+
+    <string name="sort_date">التاريخ</string>
+    <string name="sort_price">السعر</string>
+    <string name="sort_distance">المسافة</string>
+    <string name="sort_players_count">عدد اللاعبين</string>
+    <string name="order_asc">تصاعدي</string>
+    <string name="order_desc">تنازلي</string>
+    <!-- Group 3: Match Details -->
+    <string name="title_match_details">تفاصيل المباراة</string>
+    <string name="title_insufficient_funds">رصيد غير كاف</string>
+    <string name="msg_insufficient_funds">ليس لديك رصيد كاف في محفظتك. يرجى الشحن للمتابعة.</string>
+    <string name="action_charge_wallet">شحن المحفظة</string>
+    <string name="tab_chat">المحادثة</string>
+    <string name="role_match_organizer">منظم المباراة</string>
+    <string name="title_about_match">حول المباراة</string>
+    <string name="msg_no_description">لا يوجد وصف متاح.</string>
+    <string name="action_see_more">عرض المزيد</string>
+    <string name="action_see_less">عرض أقل</string>
+    <string name="format_a_side">%s لاعبين للفريق</string>
+    <string name="type_friendly_match">مباراة ودية</string>
+    <string name="gender_co_ed">مختلط</string>
+    <string name="label_price">السعر</string>
+    <string name="format_per_player">%s لكل لاعب</string>
+    <string name="title_refund_policy">سياسة الاسترداد</string>
+    <string name="msg_refund_short">استرداد كامل حتى 24 ساعة قبل المباراة. استرداد 50% بين 24-12 ساعة.</string>
+    <string name="title_comments">التعليقات</string>
+    <string name="msg_no_comments_yet">لا توجد تعليقات بعد. كن أول من يبدأ المحادثة!</string>
+    <string name="hint_send_message">أرسل رسالة...</string>
+    <string name="action_submit_message">إرسال</string>
+    <string name="msg_no_reviews_available">لا توجد تقييمات متاحة بعد</string>
+    <string name="title_playground">الملعب</string>
+    <string name="title_players">اللاعبون</string>
+    <string name="msg_no_players_review">لا يوجد لاعبون للتقييم بعد.</string>
+    <string name="action_share">مشاركة</string>
+    <string name="desc_main_image">الصورة الرئيسية</string>
+    <string name="desc_thumbnail">صورة مصغرة</string>
+    <string name="format_attending">+%s حاضرون - </string>
+    <string name="format_left">متبقي %s</string>
+    <string name="label_total_price">السعر الإجمالي</string>
+    <string name="action_join_match">انضم للمباراة !</string>
+    <!-- Group 3: Add New Match Screens -->
+    <string name="title_failed_create_match">فشل إنشاء المباراة</string>
+    <string name="action_ok">موافق</string>
+    <string name="title_add_new_match">إضافة مباراة جديدة</string>
+    <string name="action_previous">السابق</string>
+    <string name="action_manage_account">إدارة الحساب</string>
+    <string name="msg_select_playground">يرجى اختيار ملعب</string>
+    <string name="msg_select_date">يرجى اختيار تاريخ</string>
+    <string name="msg_start_time_future">يجب أن يكون وقت البدء بعد 25 ساعة على الأقل من الآن</string>
+    <string name="msg_end_time_after_start">يجب أن يكون وقت الانتهاء بعد وقت البدء</string>
+    <string name="msg_title_required">العنوان مطلوب</string>
+    <string name="msg_description_required">الوصف مطلوب</string>
+    <string name="msg_enter_price">يرجى إدخال السعر</string>
+    <string name="action_create_match">إنشاء</string>
+    <string name="step_where">أين</string>
+    <string name="step_when">متى</string>
+    <string name="step_settings">الإعدادات</string>
+    <string name="step_payment">الدفع</string>
+    <string name="msg_no_results_add_playground">لم يتم العثور على نتائج. حاول إضافة ملاعب</string>
+    <string name="title_how_match_creation_works">كيف يعمل إنشاء المباراة</string>
+    <string name="msg_match_creation_desc">تقوم بتعيين تفضيلات المباراة وسيتمكن اللاعبون من الانضمام بناء على التوافر. بمجرد التأكيد تصبح مباراتك مرئية لجميع اللاعبين.</string>
+    <string name="action_start_adding_playground">ابدأ بإضافة ملعب</string>
+    <string name="label_select_date">اختر التاريخ</string>
+    <string name="format_duration_game">مدة المباراة هي %s</string>
+    <string name="msg_duration_zero">مدة المباراة هي 0 دقيقة</string>
+    <string name="msg_duration_unknown">مدة المباراة هي --</string>
+    <string name="label_title">العنوان</string>
+    <string name="hint_enter_match_title">أدخل عنوان مباراتك...</string>
+    <string name="label_description">الوصف</string>
+    <string name="hint_fill_match_details">املأ تفاصيل المباراة أدناه...</string>
+    <string name="label_gender_options">خيارات الجنس</string>
+    <string name="gender_men">رجال</string>
+    <string name="gender_women">نساء</string>
+    <string name="title_payment_options">خيارات الدفع</string>
+    <string name="option_paid_online">الدفع عبر الإنترنت</string>
+    <string name="label_price_per_player">السعر لكل لاعب</string>
+    <string name="label_currency">العملة</string>
+    <string name="msg_payout_info">ستتلقى 9.37 لكل لاعب في دفعتك</string>
+    <string name="option_refund">استرداد في حال إلغاء اللعبة</string>
+    <string name="title_success">نجاح!</string>
+    <string name="msg_match_created">تم إنشاء مباراتك بنجاح!</string>
+    <string name="action_add_another_match">إضافة مباراة أخرى</string>
+    <string name="title_select_game_type">اختر نوع اللعبة</string>
+    <string name="msg_no_game_types">لا توجد أنواع ألعاب محددة لهذا الملعب. يرجى استخدام الافتراضي.</string>
+    <string name="title_connect_stripe">ربط حساب سترايب الخاص بك</string>
+    <string name="msg_connect_stripe_desc">لإنشاء ونشر المباريات تحتاج إلى ربط حساب سترايب الخاص بك.</string>
+    <string name="action_connect_stripe">الربط بسترايب</string>
+    <string name="msg_stripe_required">لن تتمكن من إنشاء مباريات حتى يتم إعداد الدفع.</string>
+    <string name="title_stripe_account_status">حالة حساب سترايب</string>
+    <string name="status_pending">قيد الانتظار</string>
+    <string name="status_incomplete">غير مكتمل</string>
+    <string name="msg_complete_stripe_data">يرجى الذهاب إلى حساب سترايب الخاص بك لإكمال بياناتك.</string>
+    <!-- Group 4: Auth & Onboarding -->
+    <!-- Login Screen -->
+    <string name="msg_login_successful">تم تسجيل الدخول بنجاح</string>
+    <string name="msg_login_failed">فشل تسجيل الدخول</string>
+    <string name="title_explore_app">استكشف التطبيق بحرية</string>
+    <string name="desc_explore_app">ابدأ باكتشاف الميزات قبل إنشاء حسابك</string>
+    <string name="hint_email">أدخل البريد الإلكتروني</string>
+    <string name="label_password">كلمة المرور</string>
+    <string name="hint_password">أدخل كلمة المرور</string>
+    <string name="action_forgot_password">نسيت كلمة المرور</string>
+    <string name="msg_invalid_email">بريد إلكتروني غير صالح</string>
+    <string name="msg_invalid_password">يجب أن تكون كلمة المرور 8 أحرف على الأقل</string>
+    <string name="action_sign_in">تسجيل الدخول</string>
+    <string name="msg_no_account">ليس لديك حساب </string>
+    <string name="action_sign_up">إنشاء حساب</string>
+    <string name="msg_explore_as">استكشف كـ </string>
+    <string name="role_guest">ضيف</string>
+    <!-- Sign Up Screen -->
+    <string name="msg_sign_up_successful">تم إنشاء الحساب بنجاح</string>
+    <string name="msg_unexpected_error">حدث خطأ غير متوقع</string>
+    <string name="msg_unknown_error">خطأ غير معروف</string>
+    <string name="title_choose_sport">اختر رياضتك</string>
+    <string name="title_create_account">إنشاء حساب!</string>
+    <string name="format_select_sport">اختر %s</string>
+    <string name="hint_first_name">أدخل اسمك الأول</string>
+    <string name="hint_last_name">أدخل اسم العائلة</string>
+    <string name="hint_nick_name">أدخل اسم الشهرة</string>
+    <string name="label_phone_number">رقم الهاتف</string>
+    <string name="hint_phone_number">أدخل رقم الهاتف</string>
+    <string name="action_select_country">اختر الدولة</string>
+    <string name="desc_flag">علم</string>
+    <string name="desc_no_flag">بدون علم</string>
+    <string name="label_skill_level_1">مستوى المهارة 1</string>
+    <string name="label_skill_level_10">مستوى المهارة 10</string>
+    <string name="hint_dob">YYYY-MM-DD</string>
+    <string name="label_select_position">اختر المركز المفضل</string>
+    <string name="msg_loading_positions">جاري تحميل المراكز...</string>
+    <string name="label_preferred_position">المركز المفضل</string>
+    <string name="action_hide_password">إخفاء كلمة المرور</string>
+    <string name="action_show_password">إظهار كلمة المرور</string>
+    <string name="hint_select">اختر...</string>
+    <string name="desc_profile_picture">الصورة الشخصية</string>
+    <string name="action_edit_photo">تعديل الصورة</string>
+    <string name="title_validation_error">خطأ في التحقق</string>
+    <!-- OTP Screens -->
+    <string name="title_otp_verification">التحقق من OTP</string>
+    <string name="desc_otp_verification">أدخل البريد الإلكتروني لإرسال كلمة المرور لمرة واحدة</string>
+    <string name="action_continue">متابعة</string>
+    <string name="msg_otp_sent_successfully">تم إرسال الرمز بنجاح</string>
+    <string name="msg_failed_to_resend_otp">فشل في إعادة إرسال الرمز</string>
+    <string name="title_error">خطأ</string>
+    <string name="title_verification_code">رمز التحقق</string>
+    <string name="format_verification_code_sent">لقد أرسلنا رمز التحقق إلى بريدك الإلكتروني\n%s</string>
+    <string name="msg_resend_otp">لم تصلك الرسالة إعادة إرسال الرمز</string>
+    <string name="action_confirm">تأكيد</string>
+    <string name="desc_success">نجاح</string>
+    <string name="msg_successfully_authenticated">تهانينا! لقد تم التحقق منك بنجاح</string>
+    <!-- Forget Password Screens -->
+    <string name="title_forget_password">نسيت كلمة المرور</string>
+    <string name="desc_forget_password">يرجى إدخال بريدك الإلكتروني لإعادة تعيين كلمة المرور</string>
+    <string name="hint_enter_email_address">أدخل بريدك الإلكتروني</string>
+    <string name="action_reset_password">إعادة تعيين كلمة المرور</string>
+    <string name="title_check_mail">تحقق من البريد</string>
+    <string name="msg_sent_reset_link">لقد أرسلنا رابط إعادة التعيين إلى </string>
+    <string name="desc_enter_digit_code">\nأدخل الرمز المكون من 4 أرقام المذكور في البريد</string>
+    <string name="action_verify_code">التحقق من الرمز</string>
+    <string name="msg_havent_got_email">لم يصلك البريد بعد </string>
+    <string name="action_resend_email">إعادة إرسال البريد الإلكتروني</string>
+    <string name="title_set_new_password">تعيين كلمة مرور جديدة</string>
+    <string name="desc_create_new_password">قم بإنشاء كلمة مرور جديدة. تأكد من اختلافها عن السابقة للأمان</string>
+    <string name="hint_new_password">أدخل كلمة المرور الجديدة</string>
+    <string name="label_confirm_password">تأكيد كلمة المرور</string>
+    <string name="hint_reenter_password">أعد إدخل كلمة المرور</string>
+    <string name="action_update_password">تحديث كلمة المرور</string>
+    <string name="msg_password_changed_success">تهانينا! تم تغيير كلمة المرور. انقر فوق متابعة لتسجيل الدخول</string>
+    <string name="action_continue_to_login">متابعة لتسجيل الدخول</string>
+    <!-- Onboarding Screens -->
+    <string name="title_onboarding_1">مرحبا بك في\nMove Up</string>
+    <string name="desc_onboarding_1">كن أقرب لكرة القدم المجتمع والمرح.</string>
+    <string name="title_onboarding_2">حسن\nمهاراتك</string>
+    <string name="desc_onboarding_2">تتبع تقدمك وطور أداءك.</string>
+    <string name="title_onboarding_3">ارفع مستوى\nمهاراتك</string>
+    <string name="desc_onboarding_3">قابل لاعبين جدد وارتق للمستوى التالي.</string>
+    <string name="action_skip">تخطي</string>
+    <!-- General / Home / Notifications -->
+    <string name="title_welcome_home">مرحبا بك في MoveUp</string>
+    <string name="action_view_users">عرض المستخدمين</string>
+    <string name="no_notifications_yet">لا توجد إشعارات بعد</string>
+    <string name="title_notifications">الإشعارات</string>
+    <!-- Map Screen -->
+    <string name="toast_location_permission_needed">مطلوب إذن الموقع</string>
+    <string name="map_your_location_here">موقعك هنا</string>
+    <string name="hint_find_address">ابحث عن عنوانك</string>
+    <string name="map_locating">جاري التحديد...</string>
+    <string name="action_confirm_location">تأكيد الموقع</string>
+</resources>

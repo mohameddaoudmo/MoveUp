@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.res.stringResource
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.airbnb.lottie.compose.LottieAnimation
@@ -203,8 +204,8 @@ fun MatchDetailsScreen(
         if (showInsufficientFundsDialog) {
              androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showInsufficientFundsDialog = false },
-                title = { Text("Insufficient Funds", fontWeight = FontWeight.Bold) },
-                text = { Text("You don't have enough money in your wallet. Please charge to continue.") },
+                title = { Text(stringResource(R.string.title_insufficient_funds), fontWeight = FontWeight.Bold) },
+                text = { Text(stringResource(R.string.msg_insufficient_funds)) },
                 confirmButton = {
                     androidx.compose.material3.TextButton(
                         onClick = {
@@ -212,14 +213,14 @@ fun MatchDetailsScreen(
                             onNavigateToWallet()
                         }
                     ) {
-                        Text("Charge Wallet", color = BluePrimary, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.action_charge_wallet), color = BluePrimary, fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
                     androidx.compose.material3.TextButton(
                         onClick = { showInsufficientFundsDialog = false }
                     ) {
-                        Text("Cancel", color = TextGray)
+                        Text(stringResource(R.string.action_cancel), color = TextGray)
                     }
                 },
                 containerColor = Color.White
@@ -254,7 +255,7 @@ fun MatchDetailsScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(text = state.message, color = DangerRed)
                          Button(onClick = { viewModel.loadMatchDetails(gameId) }) {
-                            Text("Retry")
+                            Text(stringResource(R.string.action_retry))
                         }
                     }
                 }
@@ -277,7 +278,11 @@ fun MatchDetailsContentNew(
     onNavigateToLineup: (String) -> Unit,
     onLoadMoreComments: () -> Unit
 ) {
-    val tabs = listOf("Info", "Chat", "Reviews")
+    val tabs = listOf(
+        stringResource(id = R.string.tab_info),
+        stringResource(id = R.string.tab_chat),
+        stringResource(id = R.string.tab_reviews)
+    )
     
     // Determine match state for Reviews tab
     // Logic: If status is 'finished', 'completed', 'played' -> Match Ended
@@ -452,7 +457,7 @@ fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit, onNav
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text("${match.organizer.firstName} ${match.organizer.lastName}", fontWeight = FontWeight.Bold)
-                Text("Match Organizer", fontSize = 12.sp, color = TextGray)
+                Text(stringResource(R.string.role_match_organizer), fontSize = 12.sp, color = TextGray)
             }
         }
 
@@ -469,10 +474,10 @@ fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit, onNav
         Spacer(modifier = Modifier.height(24.dp))
 
         // About
-        Text("About Match", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.title_about_match), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
         
-        val aboutText = match.about ?: "No description available."
+        val aboutText = match.about ?: stringResource(R.string.msg_no_description)
         var isExpanded by androidx.compose.runtime.remember(aboutText) { androidx.compose.runtime.mutableStateOf(false) }
         var showSeeMore by androidx.compose.runtime.remember(aboutText) { androidx.compose.runtime.mutableStateOf(false) }
 
@@ -493,7 +498,7 @@ fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit, onNav
             
             if (showSeeMore) {
                 Text(
-                    text = if (isExpanded) "See Less" else "See More",
+                    text = if (isExpanded) stringResource(R.string.action_see_less) else stringResource(R.string.action_see_more),
                     color = BluePrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
@@ -517,9 +522,9 @@ fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit, onNav
             hasArrow = true,
             onClick = { onNavigateToPlayground(match.playground.id.toString())}
         )
-        DetailItem(Icons.Default.SportsSoccer, "${match.playersPerSide}-a-Side", "Friendly Match") // Type hardcoded? Status?
-        DetailItem(Icons.Default.Person, "Gender", match.gender ?: "Co-ed")
-        DetailItem(Icons.Default.AttachMoney, "Price", "${match.currency} ${match.price} Per Player")
+        DetailItem(Icons.Default.SportsSoccer, stringResource(R.string.format_a_side, match.playersPerSide), stringResource(R.string.type_friendly_match)) // Type hardcoded? Status?
+        DetailItem(Icons.Default.Person, stringResource(R.string.label_gender), match.gender ?: stringResource(R.string.gender_co_ed))
+        DetailItem(Icons.Default.AttachMoney, stringResource(R.string.label_price), stringResource(R.string.format_per_player, "${match.currency} ${match.price}"))
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -532,11 +537,11 @@ fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit, onNav
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Info, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Refund Policy", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.title_refund_policy), color = Color.White, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    "Full refund available up to 24 hours before the match. 50% refund between 24-12 hours.",
+                    stringResource(R.string.msg_refund_short),
                     color = Color.White,
                     fontSize = 13.sp
                 )
@@ -568,7 +573,7 @@ fun ChatTabContent(
     }
 
     Column(modifier = modifier.padding(16.dp)) {
-        Text("Comments", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.title_comments), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(16.dp))
 
         if (uiState.isCommentsLoading && uiState.comments.isEmpty()) {
@@ -583,7 +588,7 @@ fun ChatTabContent(
                 modifier = Modifier.padding(vertical = 16.dp)
             )
         } else if (uiState.comments.isEmpty()) {
-            Text("No comments yet. Be the first to start the chat!", fontSize = 14.sp, color = TextGray)
+            Text(stringResource(R.string.msg_no_comments_yet), fontSize = 14.sp, color = TextGray)
             Spacer(modifier = Modifier.height(16.dp))
         } else {
             // Display comments
@@ -627,7 +632,7 @@ fun ChatBottomBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 50.dp, max = 100.dp),
-                placeholder = { Text("Send a message...", fontSize = 13.sp, color = TextGray) },
+                placeholder = { Text(stringResource(R.string.hint_send_message), fontSize = 13.sp, color = TextGray) },
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedBorderColor = Color.LightGray,
@@ -652,7 +657,7 @@ fun ChatBottomBar(
                 if (uiState.isSubmittingComment) {
                      CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                 } else {
-                    Text("Submit Message", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_submit_message), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
@@ -693,7 +698,7 @@ fun ReviewsTabContent(match: Match, isMatchEnded: Boolean, onNavigateToReviews: 
 
                 Spacer(modifier = Modifier.height(0.dp))
                 Text(
-                    "No Reviews Available yet",
+                    stringResource(R.string.msg_no_reviews_available),
                     style = MaterialTheme.typography.titleLarge,
                     color = Color.Black,
                 )
@@ -724,7 +729,7 @@ fun ReviewsTabContent(match: Match, isMatchEnded: Boolean, onNavigateToReviews: 
         Column(modifier = Modifier.padding(16.dp)) {
             
             // Section 1: Playground Reviews
-            Text("Playground", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.title_playground), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(12.dp))
             
             ReviewRowItem(
@@ -738,7 +743,7 @@ fun ReviewsTabContent(match: Match, isMatchEnded: Boolean, onNavigateToReviews: 
             Spacer(modifier = Modifier.height(24.dp))
 
             // Section 2: Player Reviews
-            Text("Players", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.title_players), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(12.dp))
 
             if (match.players.isNotEmpty()) {
@@ -754,7 +759,7 @@ fun ReviewsTabContent(match: Match, isMatchEnded: Boolean, onNavigateToReviews: 
                     Spacer(modifier = Modifier.height(12.dp))
                 }
             } else {
-                 Text("No players to review yet.", fontSize = 14.sp, color = TextGray)
+                 Text(stringResource(R.string.msg_no_players_review), fontSize = 14.sp, color = TextGray)
             }
             
 
@@ -773,16 +778,16 @@ fun ReviewsTabContent(match: Match, isMatchEnded: Boolean, onNavigateToReviews: 
 fun MatchTopBar(onBack: () -> Unit, onShare: () -> Unit) {
     TopAppBar(
         title = {
-            Text("Match Details", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(stringResource(R.string.title_match_details), fontWeight = FontWeight.Bold, fontSize = 18.sp)
         },
         navigationIcon = {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
             }
         },
         actions = {
             IconButton(onClick = onShare) {
-                Icon(Icons.Default.Share, contentDescription = "Share") 
+                Icon(Icons.Default.Share, contentDescription = stringResource(R.string.action_share)) 
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
@@ -822,15 +827,15 @@ fun ImageGallerySection(
                     .clickable { onImageClick(currentImage) }
             ) {
                 if (currentImage.isNotEmpty()) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(currentImage)
-                            .placeholder(R.drawable.playgroundplaceholder)
-                            .error(R.drawable.noaviableplayground)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = "Main Image",
-                        contentScale = ContentScale.Crop,
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(currentImage)
+                                .placeholder(R.drawable.playgroundplaceholder)
+                                .error(R.drawable.noaviableplayground)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = stringResource(R.string.desc_main_image),
+                            contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
@@ -869,7 +874,7 @@ fun ImageGallerySection(
                                 .error(R.drawable.noaviableplayground)
                                 .crossfade(true)
                                 .build(),
-                            contentDescription = "Thumbnail",
+                            contentDescription = stringResource(R.string.desc_thumbnail),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -975,8 +980,8 @@ fun AttendeesSection(match: Match, onClick: () -> Unit) {
         
         Spacer(modifier = Modifier.width(if (displayPlayers.isNotEmpty()) 8.dp else 0.dp))
         
-        Text("+$remaining Attending - ", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Text("$needed Left", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = BluePrimary)
+        Text(stringResource(R.string.format_attending, remaining), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.format_left, needed), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = BluePrimary)
         Spacer(modifier = Modifier.weight(1f))
         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
     }
@@ -1111,7 +1116,7 @@ fun BottomJoinButton(price: String, onJoinClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("Total Price", fontSize = 12.sp, color = TextGray)
+                Text(stringResource(R.string.label_total_price), fontSize = 12.sp, color = TextGray)
                 Text(price, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(modifier = Modifier.width(24.dp))
@@ -1121,7 +1126,7 @@ fun BottomJoinButton(price: String, onJoinClick: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = BluePrimary),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Text("Join Match !", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(R.string.action_join_match), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }

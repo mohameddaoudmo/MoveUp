@@ -526,7 +526,7 @@ fun StatsCard(gamesPlayed: Int, reliability: Int) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text("$reliability", style = MaterialTheme.typography.headlineMedium, color = animatedColor)
-                        Text(" %", style = MaterialTheme.typography.titleMedium, color = animatedColor, modifier = Modifier.padding(bottom = 3.dp))
+                        Text(stringResource(R.string.profile_percent_sign), style = MaterialTheme.typography.titleMedium, color = animatedColor, modifier = Modifier.padding(bottom = 3.dp))
                     }
                     Text(stringResource(R.string.profile_perfect_score), style = MaterialTheme.typography.labelSmall, color = TextGray)
                 }
@@ -834,7 +834,7 @@ fun MatchCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Text("View Details", color = TextDark, style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.profile_view_details), color = TextDark, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -1382,12 +1382,13 @@ private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, fileName: Stri
             context.contentResolver.openOutputStream(it)?.use { outputStream ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, outputStream)
             }
-            android.widget.Toast.makeText(context, "Card saved to Gallery!", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(context, context.getString(R.string.profile_card_saved), android.widget.Toast.LENGTH_LONG).show()
         } ?: run {
-            android.widget.Toast.makeText(context, "Failed to save card", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, context.getString(R.string.profile_card_failed), android.widget.Toast.LENGTH_SHORT).show()
         }
     } catch (e: Exception) {
-        android.widget.Toast.makeText(context, "Error: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+        val errorMsg = context.getString(R.string.profile_card_error, e.message)
+        android.widget.Toast.makeText(context, errorMsg, android.widget.Toast.LENGTH_SHORT).show()
         e.printStackTrace()
     }
 }
@@ -1416,7 +1417,7 @@ fun LazyListScope.ReviewsSection(
     if (reviews.isEmpty()) {
         item {
             Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                Text("No reviews yet.", color = TextGray)
+                Text(stringResource(R.string.profile_no_reviews), color = TextGray)
             }
         }
     } else {
@@ -1488,7 +1489,7 @@ fun ReviewItem(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = review.comment ?: "No comment provided.",
+                text = review.comment ?: stringResource(R.string.profile_no_comment),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextGray,
                 lineHeight = 20.sp

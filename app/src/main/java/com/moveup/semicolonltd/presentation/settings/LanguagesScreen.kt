@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 import com.moveup.semicolonltd.presentation.common.HomeBottomNavigation
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,12 +35,12 @@ fun LanguagesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Languages", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                title = { Text(stringResource(R.string.settings_language), fontWeight = FontWeight.Bold, fontSize = 18.sp) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBackIosNew,
-                            contentDescription = "Back"
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.settings_back_desc)
                         )
                     }
                 },
@@ -67,7 +69,7 @@ fun LanguagesScreen(
 
             // Section Header
             Text(
-                text = "Change Language",
+                text = stringResource(R.string.title_change_language),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 24.dp)
@@ -75,13 +77,13 @@ fun LanguagesScreen(
 
             // Language Options
             LanguageItem(
-                name = "English (US)",
+                name = stringResource(R.string.language_english),
                 isSelected = viewModel.selectedLanguage == "English (US)",
                 onClick = { viewModel.selectLanguage("English (US)", context) }
             )
 
             LanguageItem(
-                name = "Arabic",
+                name = stringResource(R.string.language_arabic),
                 isSelected = viewModel.selectedLanguage == "Arabic",
                 onClick = { viewModel.selectLanguage("Arabic", context) }
             )

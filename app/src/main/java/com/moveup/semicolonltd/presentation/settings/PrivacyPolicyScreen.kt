@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,13 +55,13 @@ fun PrivacyPolicyScreen(
         topBar = {
             TopAppBar(
                 title = { 
-                    Text("Privacy Policy", fontWeight = FontWeight.Bold, fontSize = 18.sp) 
+                    Text(stringResource(R.string.title_privacy_policy), fontWeight = FontWeight.Bold, fontSize = 18.sp) 
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBackIosNew,
-                            contentDescription = "Back"
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.settings_back_desc)
                         )
                     }
                 },
@@ -77,21 +79,21 @@ fun PrivacyPolicyScreen(
         ) {
             
             // --- Section 1 ---
-            PolicySectionTitle("1. Introduction")
-            BulletPoint("Commitment to user privacy and data protection.")
-            BulletPoint("All user data is handled securely and is never shared with third parties without consent, except where required by law.")
+            PolicySectionTitle(stringResource(R.string.privacy_sec1_title))
+            BulletPoint(stringResource(R.string.privacy_sec1_bullet1))
+            BulletPoint(stringResource(R.string.privacy_sec1_bullet2))
 
             // --- Section 2 ---
-            PolicySectionTitle("2. Football App Privacy Policy")
-            BulletPoint("The app is designed to deliver football-related content such as match updates, team news, statistics, and personalized experiences in a safe digital environment.")
+            PolicySectionTitle(stringResource(R.string.privacy_sec2_title))
+            BulletPoint(stringResource(R.string.privacy_sec2_bullet1))
 
             // --- Section 3 ---
-            PolicySectionTitle("3. Privacy & Data Protection")
-            BulletPoint("This Privacy Policy explains how the football application collects, uses, and protects user information.")
+            PolicySectionTitle(stringResource(R.string.privacy_sec3_title))
+            BulletPoint(stringResource(R.string.privacy_sec3_bullet1))
 
             // --- Section 4 ---
-            PolicySectionTitle("4. User Privacy in Our Football App")
-            BulletPoint("We are committed to ensuring user privacy and handling all personal data securely and responsibly.")
+            PolicySectionTitle(stringResource(R.string.privacy_sec4_title))
+            BulletPoint(stringResource(R.string.privacy_sec4_bullet1))
             
             // Add extra space at the bottom for better scrolling feel
             Spacer(modifier = Modifier.height(40.dp))

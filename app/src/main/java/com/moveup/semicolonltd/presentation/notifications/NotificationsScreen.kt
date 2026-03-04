@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Comment
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.LocationOn
@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.moveup.semicolonltd.domain.model.Notification
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 
 @Composable
 fun NotificationsScreen(
@@ -80,7 +82,7 @@ fun NotificationsScreen(
                 is NotificationState.Success -> {
                     if (currentState.notifications.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(text = "No notifications yet", color = Color.Gray)
+                            Text(text = stringResource(R.string.no_notifications_yet), color = Color.Gray)
                         }
                     } else {
                         LazyColumn(
@@ -115,11 +117,11 @@ fun NotificationTopBar(onBackClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBackClick) {
-            Icon(Icons.Default.ArrowBackIosNew, contentDescription = "Back", modifier = Modifier.size(20.dp), tint = Color.Black)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), modifier = Modifier.size(20.dp), tint = Color.Black)
         }
         
         Text(
-            text = "Notifications",
+            text = stringResource(R.string.title_notifications),
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 8.dp),

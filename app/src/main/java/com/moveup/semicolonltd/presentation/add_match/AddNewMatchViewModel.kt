@@ -35,9 +35,14 @@ class AddNewMatchViewModel @Inject constructor(
     private val _nearbyPlaygroundsState = MutableStateFlow<UiState<List<Playground>>>(UiState.Loading)
     val nearbyPlaygroundsState: StateFlow<UiState<List<Playground>>> = _nearbyPlaygroundsState.asStateFlow()
 
-    // null = loading, true = connected (active), false = not connected
-    private val _stripeConnectStatus = MutableStateFlow<Boolean?>(null)
-    val stripeConnectStatus: StateFlow<Boolean?> = _stripeConnectStatus.asStateFlow()
+    // Loading = still fetching, Active = ready, Pending = submitted but not verified,
+    // Incomplete = missing fields, NotConnected = never started
+    private val _stripeGateState = MutableStateFlow<StripeGateState>(StripeGateState.Loading)
+    val stripeGateState: StateFlow<StripeGateState> = _stripeGateState.asStateFlow()
+
+    // null = idle, "" = loading, "https://..." = ready, "ERROR:..." = failure
+    private val _loginLinkUrl = MutableStateFlow<String?>(null)
+    val loginLinkUrl: StateFlow<String?> = _loginLinkUrl.asStateFlow()
 
     init {
         loadNearbyPlaygrounds()
@@ -46,19 +51,46 @@ class AddNewMatchViewModel @Inject constructor(
 
     fun loadStripeConnectStatus() {
         viewModelScope.launch {
+            _stripeGateState.value = StripeGateState.Loading
             try {
                 val token = userPreferencesManager.authToken.first()
-                if (token.isNullOrEmpty()) { _stripeConnectStatus.value = false; return@launch }
+                if (token.isNullOrEmpty()) { _stripeGateState.value = StripeGateState.NotConnected; return@launch }
                 val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
                 val response = apiService.getStripeConnectStatus(formattedToken)
                 val data = response.data
-                _stripeConnectStatus.value = data.status == "active" &&
-                        data.chargesEnabled == true && data.payoutsEnabled == true
+                _stripeGateState.value = when {
+                    data.status == "active" && data.chargesEnabled == true && data.payoutsEnabled == true ->
+                        StripeGateState.Active
+                    data.status == "pending" ->
+                        StripeGateState.Pending
+                    data.status == "incomplete" ->
+                        StripeGateState.Incomplete(data.requirements ?: emptyList())
+                    else -> StripeGateState.NotConnected
+                }
             } catch (e: Exception) {
-                _stripeConnectStatus.value = false
+                _stripeGateState.value = StripeGateState.NotConnected
             }
         }
     }
+
+    fun fetchManageAccountUrl() {
+        if (_loginLinkUrl.value == "") return
+        viewModelScope.launch {
+            _loginLinkUrl.value = ""
+            try {
+                val token = userPreferencesManager.authToken.first()
+                if (token.isNullOrEmpty()) { _loginLinkUrl.value = "ERROR:Auth required"; return@launch }
+                val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
+                // Reuse onboarding link to redirect user to complete Stripe setup
+                val response = apiService.getStripeOnboardingLink(formattedToken)
+                _loginLinkUrl.value = response.url ?: "ERROR:No URL returned"
+            } catch (e: Exception) {
+                _loginLinkUrl.value = "ERROR:${e.message ?: "Failed"}"
+            }
+        }
+    }
+
+    fun clearManageAccountUrl() { _loginLinkUrl.value = null }
 
     // null = idle, "" = loading, "https://..." = ready to open, "ERROR:..." = failure
     private val _onboardingUrl = MutableStateFlow<String?>(null)
@@ -249,3 +281,13 @@ class AddNewMatchViewModel @Inject constructor(
         }
     }
 }
+
+// ── Stripe gate state used for step 0 of AddNewMatch ──────────────────────────
+sealed class StripeGateState {
+    object Loading      : StripeGateState()
+    object Active       : StripeGateState()   // All checks pass → proceed to step 1
+    object Pending      : StripeGateState()   // Stripe submitted, awaiting verification
+    data class Incomplete(val requirements: List<String>) : StripeGateState() // Missing fields
+    object NotConnected : StripeGateState()   // Never started Stripe onboarding
+}
+

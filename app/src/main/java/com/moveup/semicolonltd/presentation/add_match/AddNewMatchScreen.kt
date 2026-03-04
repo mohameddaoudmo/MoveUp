@@ -76,6 +76,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -106,6 +109,7 @@ import java.time.format.DateTimeFormatter
 import com.moveup.semicolonltd.domain.validation.requiredValidator
 import java.time.LocalTime
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
 
 // --- Colors & Data ---
 val BrandBlue = Color(0xFF007AFF)
@@ -156,8 +160,9 @@ fun AddNewMatchScreen(
     val searchPlaygroundsState by viewModel.searchPlaygroundsState.collectAsState()
     val selectedPlaygroundDetails by viewModel.selectedPlaygroundDetails.collectAsState()
     val createMatchState by viewModel.createMatchState.collectAsState()
-    val stripeConnectStatus by viewModel.stripeConnectStatus.collectAsState()
+    val stripeGateState by viewModel.stripeGateState.collectAsState()
     val onboardingUrl by viewModel.onboardingUrl.collectAsState()
+    val loginLinkUrl by viewModel.loginLinkUrl.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -178,9 +183,25 @@ fun AddNewMatchScreen(
         }
     }
 
+    // Open manage account URL (pending / incomplete flow)
+    LaunchedEffect(loginLinkUrl) {
+        val url = loginLinkUrl
+        if (url == null || url.isEmpty()) return@LaunchedEffect
+        if (url.startsWith("ERROR:")) {
+            snackbarHostState.showSnackbar(url.removePrefix("ERROR:"))
+            viewModel.clearManageAccountUrl()
+        } else {
+            val intent = androidx.browser.customtabs.CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .build()
+            intent.launchUrl(context, android.net.Uri.parse(url))
+            viewModel.clearManageAccountUrl()
+        }
+    }
+
     // If stripe is already active, skip the gate and go straight to intro
-    LaunchedEffect(stripeConnectStatus) {
-        if (stripeConnectStatus == true && currentStep == 0) {
+    LaunchedEffect(stripeGateState) {
+        if (stripeGateState is StripeGateState.Active && currentStep == 0) {
             currentStep = -1
         }
     }
@@ -191,7 +212,7 @@ fun AddNewMatchScreen(
             onDismissRequest = { errorDialogMessage = null },
             title = {
                 Text(
-                    text = "Failed to Create Match",
+                    text = stringResource(R.string.title_failed_create_match),
                     fontWeight = FontWeight.Bold,
                     color = Color.Black
                 )
@@ -208,7 +229,7 @@ fun AddNewMatchScreen(
                     onClick = { errorDialogMessage = null },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
                 ) {
-                    Text("OK", color = Color.White)
+                    Text(stringResource(R.string.action_ok), color = Color.White)
                 }
             },
             containerColor = Color.White,
@@ -275,12 +296,13 @@ fun AddNewMatchScreen(
         containerColor = Color.White,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            if (currentStep in 0..4) {
+            if (currentStep in -1..4) {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.White// custom dark
-                    ),
-                    title = { Text("Add New Match",       color = Color.Black ,         style = MaterialTheme.typography.titleMedium,
+                        containerColor =          Color(0xFFF9F9F9)
+
+                ),
+                    title = { Text(stringResource(R.string.title_add_new_match),       color = Color.Black ,         style = MaterialTheme.typography.titleMedium,
                     )                    },
                     navigationIcon = {
                         IconButton(onClick = { 
@@ -290,7 +312,7 @@ fun AddNewMatchScreen(
                                 onBackClick()
                             }
                         }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     }
                 )
@@ -314,10 +336,43 @@ fun AddNewMatchScreen(
                             enabled = createMatchState !is com.moveup.semicolonltd.presentation.home.UiState.Loading,
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandBlue)
                         ) {
-                            Text("Previous", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.action_previous), style = MaterialTheme.typography.titleMedium)
                         }
                     }
 
+                    // When stripe is pending/incomplete at step 0, show Manage Account instead of Next
+                    val showManageAccount = currentStep == -1 &&
+                        (stripeGateState is StripeGateState.Pending || stripeGateState is StripeGateState.Incomplete)
+
+                    if (showManageAccount) {
+                        Button(
+                            onClick = { viewModel.fetchManageAccountUrl() },
+                            enabled = loginLinkUrl != "",
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF007AFF),
+                                disabledContainerColor = Color(0xFF9E9E9E),
+                                disabledContentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            if (loginLinkUrl == "") {
+                                CircularProgressIndicator(
+                                    color = Color.White,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            } else {
+                                Text(
+                                    stringResource(R.string.action_manage_account),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
+                            }
+                        }
+                    } else {
                     Button(
                         onClick = { 
                             var isValidStep = true
@@ -326,16 +381,18 @@ fun AddNewMatchScreen(
                                 1 -> { // Step 1: Where
                                     if (formData.location.isBlank()) {
                                         isValidStep = false
+                                        val msgStore = context.getString(R.string.msg_select_playground)
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Please select a playground")
+                                            snackbarHostState.showSnackbar(msgStore)
                                         }
                                     }
                                 }
                                 2 -> { // Step 2: When
                                     if (formData.date.isBlank()) {
                                         isValidStep = false
+                                        val msgStoreDate = context.getString(R.string.msg_select_date)
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Please select a date")
+                                            snackbarHostState.showSnackbar(msgStoreDate)
                                         }
                                     } else {
                                         // Time Validation
@@ -351,15 +408,17 @@ fun AddNewMatchScreen(
 
                                             if (java.time.Duration.between(now, selectedDateTime).toHours() < 25) {
                                                 isValidStep = false
+                                                val msgStoreStart = context.getString(R.string.msg_start_time_future)
                                                 scope.launch {
-                                                    snackbarHostState.showSnackbar("Start time must be at least 25 hours from now")
+                                                    snackbarHostState.showSnackbar(msgStoreStart)
                                                 }
                                             }
 
                                             if (isValidStep && !endTime.isAfter(startTime)) {
                                                 isValidStep = false
+                                                val msgStoreEnd = context.getString(R.string.msg_end_time_after_start)
                                                 scope.launch {
-                                                    snackbarHostState.showSnackbar("End time must be after start time")
+                                                    snackbarHostState.showSnackbar(msgStoreEnd)
                                                 }
                                             }
                                         } catch (e: Exception) {
@@ -373,17 +432,20 @@ fun AddNewMatchScreen(
                                     
                                     if (!isTitleValid || !isDescValid) {
                                         isValidStep = false
+                                        val reqTitle = context.getString(R.string.msg_title_required)
+                                        val reqDesc = context.getString(R.string.msg_description_required)
                                         formData = formData.copy(
-                                            titleError = if (!isTitleValid) "Title is required" else null,
-                                            descriptionError = if (!isDescValid) "Description is required" else null
+                                            titleError = if (!isTitleValid) reqTitle else null,
+                                            descriptionError = if (!isDescValid) reqDesc else null
                                         )
                                     }
                                 }
                                 4 -> { // Step 4: Payment (Submission)
                                     if (formData.price.isBlank()) {
                                         isValidStep = false
+                                        val msgStorePrice = context.getString(R.string.msg_enter_price)
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Please enter a price")
+                                            snackbarHostState.showSnackbar(msgStorePrice)
                                         }
                                     } else {
                                          // Submit match creation
@@ -411,7 +473,7 @@ fun AddNewMatchScreen(
                                 currentStep++
                             }
                         },
-                        enabled = isNextEnabled && createMatchState !is com.moveup.semicolonltd.presentation.home.UiState.Loading,
+                        enabled = isNextEnabled && createMatchState !is com.moveup.semicolonltd.presentation.home.UiState.Loading && stripeGateState !is StripeGateState.Loading,
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp),
@@ -429,19 +491,21 @@ fun AddNewMatchScreen(
                             )
                         } else {
                             Text(
-                                if (currentStep == 4) "Create" else "Next",
+                                if (currentStep == 4) stringResource(R.string.action_create_match) else stringResource(R.string.action_next),
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
                         }
                     }
+                    } // end else (normal Next button)
                 }
             }
         },
     ) { padding ->
         Column(
-            modifier = Modifier
+            modifier = Modifier            .background(Color(0xFFF9F9F9))
+
                 .padding(padding)
                 .fillMaxSize()
         ) {
@@ -457,14 +521,38 @@ fun AddNewMatchScreen(
             // Content Switcher
             Box(modifier = Modifier.weight(1f)) {
                 when (currentStep) {
-                    -1 -> IntroStep()
-                    0 -> StripeConnectGate(
-                        isLoading = stripeConnectStatus == null,
-                        isConnectLoading = onboardingUrl == "",
-                        onConnectClick = { viewModel.fetchOnboardingUrl() },
-                        onNextClick = { currentStep = 0 },
-                        onBackClick = onBackClick
-                    )
+                    0 -> IntroStep()
+                    -1 -> when (val state = stripeGateState) {
+                        is StripeGateState.Loading -> StripeConnectGate(
+                            isLoading = true,
+                            isConnectLoading = false,
+                            onConnectClick = {},
+                            onNextClick = {},
+                            onBackClick = onBackClick
+                        )
+                        is StripeGateState.NotConnected -> StripeConnectGate(
+                            isLoading = false,
+                            isConnectLoading = onboardingUrl == "",
+                            onConnectClick = { viewModel.fetchOnboardingUrl() },
+                            onNextClick = { currentStep = 0 },
+                            onBackClick = onBackClick
+                        )
+                        is StripeGateState.Pending -> StripeStatusScreen(
+                            isPending = true,
+                            requirements = emptyList(),
+                            isActionLoading = loginLinkUrl == "",
+                            onActionClick = { viewModel.fetchManageAccountUrl() },
+                            onRefreshClick = { viewModel.loadStripeConnectStatus() }
+                        )
+                        is StripeGateState.Incomplete -> StripeStatusScreen(
+                            isPending = false,
+                            requirements = state.requirements,
+                            isActionLoading = loginLinkUrl == "",
+                            onActionClick = { viewModel.fetchManageAccountUrl() },
+                            onRefreshClick = { viewModel.loadStripeConnectStatus() }
+                        )
+                        is StripeGateState.Active -> { /* LaunchedEffect navigates away */ }
+                    }
                     1 -> Step1Where(
 
                         data = formData, 
@@ -506,10 +594,14 @@ fun AddNewMatchScreen(
     }
 }
 
-// --- Components ---
 @Composable
 fun Stepper(currentStep: Int, onStepClick: (Int) -> Unit) {
-    val steps = listOf("Where", "When", "Settings", "Payment")
+    val steps = listOf(
+        stringResource(R.string.step_where),
+        stringResource(R.string.step_when),
+        stringResource(R.string.step_settings),
+        stringResource(R.string.step_payment)
+    )
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -592,7 +684,12 @@ fun Stepper(currentStep: Int, onStepClick: (Int) -> Unit) {
 }
 @Composable
 fun WizardStepper(currentStep: Int) {
-    val steps = listOf("Where", "When", "Settings", "Payment")
+    val steps = listOf(
+        stringResource(R.string.step_where),
+        stringResource(R.string.step_when),
+        stringResource(R.string.step_settings),
+        stringResource(R.string.step_payment)
+    )
     val activeColor = Color(0xFF007AFF) // Brand Blue
     val inactiveColor = Color.LightGray.copy(alpha = 0.5f)
 
@@ -681,7 +778,7 @@ fun NoResultsText() {
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "No results found. Try Adding\na Playgrounds",
+            text = stringResource(R.string.msg_no_results_add_playground),
             color = Color.Black,
             fontSize = 24.sp,           // Adjust size to match your screen needs
             fontWeight = FontWeight.Bold, // Matches the heavy weight in your image
@@ -714,13 +811,13 @@ fun IntroStep() {
         
         Spacer(modifier = Modifier.height(32.dp))
         Text(
-            "How Match Creation Works?",
+            stringResource(R.string.title_how_match_creation_works),
             style = MaterialTheme.typography.titleLarge,
             color = Color.Black
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "You set the match preferences, and players will be able to join based on availability. Once confirmed, your match becomes visible to all players.",
+            text = stringResource(R.string.msg_match_creation_desc),
             textAlign = TextAlign.Center,
             color = Color.Gray,
             style = MaterialTheme.typography.bodyMedium
@@ -791,7 +888,7 @@ fun Step1Where(
             modifier = Modifier.fillMaxWidth(),
             placeholder = { 
                 Text(
-                    text = "Search...",
+                    text = stringResource(R.string.hint_search),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.Gray
                 ) 
@@ -861,7 +958,7 @@ fun Step1Where(
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Text(
-                                text = "Start Adding Playground",
+                                text = stringResource(R.string.action_start_adding_playground),
                                 color = Color.White,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold
@@ -1014,10 +1111,11 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
     val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy")
     
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Select Date", fontWeight = FontWeight.Normal, color = Color.Black)
+        Text(stringResource(R.string.label_select_date), fontWeight = FontWeight.Normal, color = Color.Black)
         Spacer(modifier = Modifier.height(8.dp))
+        val selectDateText = stringResource(R.string.label_select_date)
         OutlinedTextField(
-            value = selectedDate?.format(dateFormatter) ?: data.date.ifEmpty { "Select Date" },
+            value = selectedDate?.format(dateFormatter) ?: data.date.ifEmpty { selectDateText },
             onValueChange = {},
             readOnly = true,
             leadingIcon = {
@@ -1045,7 +1143,7 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Start Time", fontWeight = FontWeight.Normal, color = Color.Black)
+            Text(stringResource(R.string.label_start_time), fontWeight = FontWeight.Normal, color = Color.Black)
             Spacer(Modifier.height(12.dp))
             
             // Parse current start time to extract hour and minute
@@ -1082,7 +1180,7 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
             
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text("End Time", fontWeight = FontWeight.Normal, color = Color.Black)
+            Text(stringResource(R.string.label_end_time), fontWeight = FontWeight.Normal, color = Color.Black)
             Spacer(Modifier.height(12.dp))
             
             // Parse current end time to extract hour and minute
@@ -1120,6 +1218,10 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
 
             // Calculate Duration
+            val formatDurationGame = stringResource(R.string.format_duration_game)
+            val msgDurationZero = stringResource(R.string.msg_duration_zero)
+            val msgDurationUnknown = stringResource(R.string.msg_duration_unknown)
+
             val durationText = remember(data.startTime, data.endTime) {
                 try {
                     val formatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
@@ -1141,9 +1243,9 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                     val minuteString = if (minutes > 0) "$minutes Minute${if (minutes > 1) "s" else ""}" else ""
                     
                     val result = listOf(hourString, minuteString).filter { it.isNotEmpty() }.joinToString(" ")
-                    if (result.isNotEmpty()) "The duration of the game is $result" else "The duration of the game is 0 Minutes"
+                    if (result.isNotEmpty()) String.format(formatDurationGame, result) else msgDurationZero
                 } catch (e: Exception) {
-                    "The duration of the game is --"
+                    msgDurationUnknown
                 }
             }
 
@@ -1247,28 +1349,31 @@ fun Step3Settings(
     playgroundDetails: com.moveup.semicolonltd.presentation.home.UiState<com.moveup.semicolonltd.domain.model.Playground>?,
     onUpdate: (MatchFormData) -> Unit
 ) {
+    val reqTitle = stringResource(R.string.msg_title_required)
+    val reqDesc = stringResource(R.string.msg_description_required)
+
     Column(modifier = Modifier
         .padding(16.dp)
         .verticalScroll(rememberScrollState())) {
         
         InputGroup(
-            label = "Title", 
+            label = stringResource(R.string.label_title), 
             value = data.title,
-            hint = "Enter the title of your match...",
+            hint = stringResource(R.string.hint_enter_match_title),
             isError = data.titleError != null,
             errorMessage = data.titleError,
             onValueChange = { 
                 val isValid = requiredValidator(it)
                 onUpdate(data.copy(
                     title = it, 
-                    titleError = if (isValid) null else "Title is required"
+                    titleError = if (isValid) null else reqTitle
                 )) 
             }
         )
         InputGroup(
-            label = "Description", 
+            label = stringResource(R.string.label_description), 
             value = data.description,
-            hint = "Fill in the match details below...",
+            hint = stringResource(R.string.hint_fill_match_details),
             lines = 3,
             isError = data.descriptionError != null,
             errorMessage = data.descriptionError,
@@ -1276,7 +1381,7 @@ fun Step3Settings(
                 val isValid = requiredValidator(it)
                 onUpdate(data.copy(
                     description = it,
-                    descriptionError = if (isValid) null else "Description is required"
+                    descriptionError = if (isValid) null else reqDesc
                 )) 
             }
         )
@@ -1331,14 +1436,14 @@ fun Step3Settings(
         Spacer(modifier = Modifier.height(16.dp))
 
 
-        Text(color = Color.Black,text="Gender Options", fontWeight = FontWeight.Normal)
+        Text(color = Color.Black,text=stringResource(R.string.label_gender_options), fontWeight = FontWeight.Normal)
         
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            RadioButtonOption(selected = data.gender == "co_ed", label = "Co-ed", onClick = { onUpdate(data.copy(gender = "co_ed")) })
+            RadioButtonOption(selected = data.gender == "co_ed", label = stringResource(R.string.gender_co_ed), onClick = { onUpdate(data.copy(gender = "co_ed")) })
             Spacer(modifier = Modifier.weight(1f))
-            RadioButtonOption(selected = data.gender == "male", label = "Men", onClick = { onUpdate(data.copy(gender = "male")) })
+            RadioButtonOption(selected = data.gender == "male", label = stringResource(R.string.gender_men), onClick = { onUpdate(data.copy(gender = "male")) })
         }
-        RadioButtonOption(selected = data.gender == "female", label = "Women", onClick = { onUpdate(data.copy(gender = "female")) })
+        RadioButtonOption(selected = data.gender == "female", label = stringResource(R.string.gender_women), onClick = { onUpdate(data.copy(gender = "female")) })
     }
 }
 
@@ -1397,12 +1502,12 @@ fun RadioButtonOption(selected: Boolean, label: String, onClick: () -> Unit) {
 @Composable
 fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Payment Options", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black)
+        Text(stringResource(R.string.title_payment_options), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black)
         Spacer(modifier = Modifier.height(12.dp))
         
         RadioButtonOption(
             selected = true, 
-            label = "Paid Online", 
+            label = stringResource(R.string.option_paid_online), 
             onClick = { /* No-op, forced selection */ }
         )
         // Pay at Venue option removed as per requirement
@@ -1411,7 +1516,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
         
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(modifier = Modifier.weight(0.6f)) {
-                Text("Price Per Player", fontWeight = FontWeight.Normal, color =Color.Black )
+                Text(stringResource(R.string.label_price_per_player), fontWeight = FontWeight.Normal, color =Color.Black )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = data.price,
@@ -1421,7 +1526,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                 )
             }
             Column(modifier = Modifier.weight(0.4f)) {
-                Text("Currency", fontWeight = FontWeight.Normal, color =Color.Black)
+                Text(stringResource(R.string.label_currency), fontWeight = FontWeight.Normal, color =Color.Black)
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = "EGP", // Hardcoded constant
@@ -1439,7 +1544,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
         }
         
         Spacer(modifier = Modifier.height(8.dp))
-        Text("You will receive 9.37 per player in your payout", fontSize = 12.sp, color = Color.Gray, fontWeight = FontWeight.Normal)
+        Text(stringResource(R.string.msg_payout_info), fontSize = 12.sp, color = Color.Gray, fontWeight = FontWeight.Normal)
         
         Spacer(modifier = Modifier.height(24.dp))
         
@@ -1449,7 +1554,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                 onCheckedChange = { onUpdate(data.copy(refundEnabled = it)) },
                 colors = CheckboxDefaults.colors(checkedColor = BrandBlue)
             )
-            Text("Refund if the game is Cancelled", fontWeight = FontWeight.Normal, color =Color.Black)
+            Text(stringResource(R.string.option_refund), fontWeight = FontWeight.Normal, color =Color.Black)
         }
     }
 }
@@ -1468,10 +1573,10 @@ fun SuccessStep(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Success!", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
+        Text(stringResource(R.string.title_success), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            "Your match has been created successfully!",
+            stringResource(R.string.msg_match_created),
             textAlign = TextAlign.Center,
             color = Color.Gray,
             fontWeight = FontWeight.Normal
@@ -1484,7 +1589,7 @@ fun SuccessStep(
             colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
             shape = RoundedCornerShape(8.dp)
         ) {
-            Text(color = Color.White, text = "View Match", fontWeight = FontWeight.Normal)
+            Text(color = Color.White, text = stringResource(R.string.action_view_match), fontWeight = FontWeight.Normal)
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -1494,7 +1599,7 @@ fun SuccessStep(
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = RoundedCornerShape(8.dp)
         ) {
-            Text("Add Another Match", color = BrandBlue, fontWeight = FontWeight.Normal)
+            Text(stringResource(R.string.action_add_another_match), color = BrandBlue, fontWeight = FontWeight.Normal)
         }
     }
 }
@@ -1512,7 +1617,7 @@ fun SlotsBottomSheet(
             .padding(bottom = 32.dp)
     ) {
         Text(
-            text = "Select Game Type",
+            text = stringResource(R.string.title_select_game_type),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = Color.Black,
@@ -1521,7 +1626,7 @@ fun SlotsBottomSheet(
         
         if (slots.isEmpty()) {
             Text(
-                text = "No specific game types available for this playground. Please use default.",
+                text = stringResource(R.string.msg_no_game_types),
                 color = Color.Gray,
                 modifier = Modifier.padding(vertical = 16.dp)
             )
@@ -1537,7 +1642,7 @@ fun SlotsBottomSheet(
             androidx.compose.foundation.lazy.LazyColumn {
                 items(slots.size) { index ->
                     val slot = slots[index]
-                    val label = if (slot.contains("side", ignoreCase = true)) slot else "$slot a side"
+                    val label = if (slot.contains("side", ignoreCase = true)) slot else stringResource(R.string.format_a_side, slot)
                     SlotItem(
                         label = label,
                         isSelected = selectedSlot == label,
@@ -1588,220 +1693,262 @@ fun StripeConnectGate(
     onNextClick: () -> Unit,
     onBackClick: () -> Unit
 ) {
-    val bgColor = Color(0xFFF9F9F9)
-    val blue = Color(0xFF007AFF)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF9F9F9))
+    ) {
+        if (isLoading) {
+            // Simple centered loading indicator while status is being fetched
+            CircularProgressIndicator(
+                modifier = Modifier.align(Alignment.Center),
+                color = Color(0xFF007AFF),
+                strokeWidth = 3.dp
+            )
+        } else {
+            // ── Main content ────────────────────────────────────────────
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(modifier = Modifier.weight(1f))
+
+                // Lottie animation (wallet / payment)
+                val composition by rememberLottieComposition(
+                    LottieCompositionSpec.RawRes(R.raw.payment)
+                )
+                val progress by animateLottieCompositionAsState(
+                    composition = composition,
+                    iterations = LottieConstants.IterateForever
+                )
+                LottieAnimation(
+                    composition = composition,
+                    progress = { progress },
+                    modifier = Modifier.size(220.dp)
+                )
+
+                Spacer(modifier = Modifier.height(32.dp))
+
+                // Title
+                Text(
+                    text = stringResource(R.string.title_connect_stripe),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1C1C1E),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Subtitle
+                Text(
+                    text = stringResource(R.string.msg_connect_stripe_desc),
+                    fontSize = 14.sp,
+                    color = Color(0xFF8E8E93),
+                    lineHeight = 22.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.weight(1f))
+            }
+
+            // ── Bottom button pinned ─────────────────────────────────────
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Button(
+                    onClick = onConnectClick,
+                    enabled = !isConnectLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF007AFF),
+                        disabledContainerColor = Color(0xFFA0AEC0)
+                    )
+                ) {
+                    if (isConnectLoading) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_connect_stripe),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "→",
+                                fontSize = 18.sp,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = stringResource(R.string.msg_stripe_required),
+                    fontSize = 11.sp,
+                    color = Color(0xFF8E8E93),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    lineHeight = 16.sp
+                )
+            }
+        }
+    }
+}
 
 
+// ─────────────────────────────────────────────
+// Shown when stripe status is pending or incomplete
+// ─────────────────────────────────────────────
+@Composable
+fun StripeStatusScreen(
+    isPending: Boolean,                  // true = pending, false = incomplete
+    requirements: List<String>,          // populated when incomplete
+    isActionLoading: Boolean = false,
+    onActionClick: () -> Unit,           // Refresh (pending) or Manage Account (incomplete)
+    onRefreshClick: () -> Unit
+) {
+    val statusRed    = Color(0xFFFF3B30)
+    val statusYellow = Color(0xFFFFC107)
+    val primaryBlue  = Color(0xFF007AFF)
+    val textGray     = Color(0xFF8E8E93)
+    val textBlack    = Color(0xFF1C1C1E)
+    val cardBg       = Color(0xFFF2F2F7)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF9F9F9))
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp)
-        )
-        {
-            Spacer(modifier = Modifier.height(40.dp))
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // 1. Lottie animation
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                val composition by rememberLottieComposition(
+                    LottieCompositionSpec.RawRes(R.raw.payment)
+                )
+                val progress by animateLottieCompositionAsState(
+                    composition,
+                    iterations = LottieConstants.IterateForever
+                )
+                LottieAnimation(
+                    composition = composition,
+                    progress = { progress },
+                    modifier = Modifier.size(250.dp)
+                )
+            }
 
-            if (isLoading) {
-                // Shimmer placeholder that mirrors the real card shape
-                val shimmerColors = listOf(
-                    Color(0xFFE0E0E0),
-                    Color(0xFFF5F5F5),
-                    Color(0xFFE0E0E0)
-                )
-                val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "shimmer")
-                val translateAnim by transition.animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1000f,
-                    animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                        animation = androidx.compose.animation.core.tween(
-                            durationMillis = 1200,
-                            easing = androidx.compose.animation.core.FastOutSlowInEasing
-                        )
-                    ),
-                    label = "shimmer_translate"
-                )
-                val shimmerBrush = Brush.linearGradient(
-                    colors = shimmerColors,
-                    start = Offset(translateAnim - 300f, 0f),
-                    end = Offset(translateAnim, 0f)
-                )
+            // 2. Title with colored status word
+            val stripeAccountLabel = stringResource(R.string.title_stripe_account_status)
+            val pendingLabel = stringResource(R.string.status_pending)
+            val incompleteLabel = stringResource(R.string.status_incomplete)
 
-                // Card-shaped shimmer
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(shimmerBrush)
+            val titleAnnotated = buildAnnotatedString {
+                append(stripeAccountLabel)
+                withStyle(
+                    style = SpanStyle(
+                        color = if (isPending) statusRed else statusYellow
+                    )
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .padding(20.dp)
-                            .fillMaxSize(),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            // Icon placeholder
-                            Box(
-                                modifier = Modifier
-                                    .size(45.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color(0xFFCCCCCC))
-                            )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Column {
-                                // Title line
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.6f)
-                                        .height(16.dp)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(Color(0xFFCCCCCC))
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                // Subtitle line 1
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.9f)
-                                        .height(12.dp)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(Color(0xFFCCCCCC))
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                // Subtitle line 2
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.7f)
-                                        .height(12.dp)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(Color(0xFFCCCCCC))
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(28.dp))
-                        // Button placeholder
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(45.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFCCCCCC))
-                        )
-                    }
-                }
-            } else {
-
-                // ── Blue gradient card ───────────────────────────────────
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(Color(0xFF007AFF), Color(0xFF4A90E2))
-                            )
-                        )
-                ) {
-                    // Decorative wave curves
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val path = Path()
-                        for (i in 0..3) {
-                            path.reset()
-                            path.moveTo(0f, size.height - i * 20f)
-                            path.cubicTo(
-                                size.width * 0.2f, size.height - 100f - i * 30f,
-                                size.width * 0.4f, size.height + 50f,
-                                size.width * 0.6f, size.height
-                            )
-                            drawPath(
-                                path = path,
-                                color = Color.White.copy(alpha = 0.1f),
-                                style = Stroke(width = 3f)
-                            )
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .padding(20.dp)
-                            .fillMaxSize(),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.Top) {
-                            // Bank icon box
-                            Box(
-                                modifier = Modifier
-                                    .size(45.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color.White),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AccountBalance,
-                                    contentDescription = "Bank",
-                                    tint = Color.Gray,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.width(16.dp))
-
-                            Column {
-                                Text(
-                                    text = "Connect your payout account",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Connect your Stripe account to receive your earnings securely",
-                                    color = Color.White.copy(alpha = 0.9f),
-                                    fontSize = 12.sp,
-                                    lineHeight = 18.sp
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        // Connect button
-                        OutlinedButton(
-                            onClick = onConnectClick,
-                            enabled = !isConnectLoading,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(45.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, Color.White),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Color.White,
-                                containerColor = Color.Transparent
-                            )
-                        ) {
-                            if (isConnectLoading) {
-                                CircularProgressIndicator(
-                                    color = Color.White,
-                                    strokeWidth = 2.dp,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            } else {
-                                Text(
-                                    text = "Connect Stripe",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
-                                )
-                            }
-                        }
-
-                    }
+                    append(if (isPending) pendingLabel else incompleteLabel)
                 }
             }
+            Text(
+                text = titleAnnotated,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                color = textBlack
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 3. Subtitle
+            Text(
+                text = stringResource(R.string.msg_complete_stripe_data),
+                fontSize = 14.sp,
+                color = textGray,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                lineHeight = 22.sp,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // 4. Notes card — only for incomplete
+            if (!isPending && requirements.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(cardBg, RoundedCornerShape(12.dp))
+                        .padding(16.dp)
+                ) {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.title_notes),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = textBlack
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        requirements.forEach { field ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = "•",
+                                    fontSize = 16.sp,
+                                    color = textGray,
+                                    modifier = Modifier.padding(end = 8.dp)
+                                )
+                                // Format snake_case field names to readable text
+                                Text(
+                                    text = field.replace("_", " ").replace(".", " ").split(" ")
+                                        .joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } },
+                                    fontSize = 13.sp,
+                                    color = textBlack
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            Spacer(modifier = Modifier.weight(0.5f))
         }
-    
+    }
 }
 
-@Preview
+
 @Composable
 fun PreviewAddNewMatch() {
 

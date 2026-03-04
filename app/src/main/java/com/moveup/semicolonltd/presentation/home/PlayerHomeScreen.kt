@@ -939,7 +939,7 @@ fun GameCardItem(
                     modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
                 ) {
                     Text(
-                        "Public",
+                        stringResource(R.string.home_match_public),
                         color = PrimaryBlue,
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
@@ -1007,7 +1007,7 @@ fun GameCardItem(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         color = Color.White,
-                        text = "Claim Spot",
+                        text = stringResource(R.string.home_claim_spot),
                         style = MaterialTheme.typography.labelLarge
                     )
                 }

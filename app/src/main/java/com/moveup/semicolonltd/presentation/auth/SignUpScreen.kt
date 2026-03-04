@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -83,8 +85,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -171,22 +173,25 @@ val context = LocalContext.current
     LaunchedEffect(signUpState) {
         when(val state = signUpState) {
             is Resource.Success -> {
-                Toast.makeText(context, state.data?.message ?: "Sign up successful", Toast.LENGTH_SHORT).show()
+                val successfulMsg = state.data?.message ?: context.getString(R.string.msg_sign_up_successful)
+                Toast.makeText(context, successfulMsg, Toast.LENGTH_SHORT).show()
                 viewModel.resetSignUpState()
                 onNavigateToNext(email) 
             }
             is Resource.Error -> {
                 // Parse errors and show dialog
                 val errors = state.data?.error
-                val topLevelMessage = state.data?.message ?: state.message ?: "An unexpected error occurred"
+                val msgUnexpectedError = context.getString(R.string.msg_unexpected_error)
+                val topLevelMessage = state.data?.message ?: state.message ?: msgUnexpectedError
                 
                 if (!errors.isNullOrEmpty()) {
                     // Get first error for the main Dialog and Step Navigation
                     val firstError = errors.entries.first()
                     val fieldName = firstError.key
                     val rawValue = firstError.value
+                    val msgUnknownError = context.getString(R.string.msg_unknown_error)
                     val errorMsg = when (rawValue) {
-                        is List<*> -> rawValue.firstOrNull()?.toString() ?: "Unknown error"
+                        is List<*> -> rawValue.firstOrNull()?.toString() ?: msgUnknownError
                         else -> rawValue.toString()
                     }
                     
@@ -301,7 +306,7 @@ val context = LocalContext.current
         else -> false
     }
 
-    val buttonText = if (currentStep == 4) "Sign Up" else "Next"
+    val buttonText = if (currentStep == 4) stringResource(R.string.action_sign_up) else stringResource(R.string.action_next)
 
     if (signUpState is Resource.Loading) {
         // Show the branded loader
@@ -345,7 +350,7 @@ val context = LocalContext.current
                             enabled = validationState !is Resource.Loading,
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = primaryBlue)
                         ) {
-                            Text("Previous", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.action_previous), style = MaterialTheme.typography.titleMedium)
                         }
                     }
 
@@ -407,7 +412,7 @@ val context = LocalContext.current
                 ) {
                     
                     // Dynamic Title
-                    val titleText = if (currentStep == 4) "Choose Your sport" else "Create an Account !"
+                    val titleText = if (currentStep == 4) stringResource(R.string.title_choose_sport) else stringResource(R.string.title_create_account)
                     
                     Text(
                         text = titleText,
@@ -453,7 +458,7 @@ val context = LocalContext.current
                                         com.moveup.semicolonltd.presentation.sport_selection.SportOption(
                                             id = category.id.toString(),
                                             title = category.name,
-                                            subtitle = "Select ${category.name}",
+                                            subtitle = context.getString(R.string.format_select_sport, category.name),
                                             emoji = "🏅",
                                             imageUrl = category.image,
                                             status = category.status
@@ -528,14 +533,14 @@ fun Step1Content(
         Spacer(modifier = Modifier.height(24.dp))
     
     Column { // Nested column for fields
-        LabeledTextField("First Name", "Enter Your First Name", firstName, onFirstChange, error = firstNameError)
+        LabeledTextField(stringResource(R.string.label_first_name), stringResource(R.string.hint_first_name), firstName, onFirstChange, error = firstNameError)
         Spacer(modifier = Modifier.height(16.dp))
 
-        LabeledTextField("Last Name", "Enter Your Last Name", lastName, onLastChange, error = lastNameError)
+        LabeledTextField(stringResource(R.string.label_last_name), stringResource(R.string.hint_last_name), lastName, onLastChange, error = lastNameError)
         Spacer(modifier = Modifier.height(16.dp))
 
 
-        LabeledTextField("Nick Name", "Enter Your Nick Name", nickName, onNickChange, error = nickNameError)
+        LabeledTextField(stringResource(R.string.label_nick_name), stringResource(R.string.hint_nick_name), nickName, onNickChange, error = nickNameError)
         Spacer(modifier = Modifier.height(16.dp))
 
         // Custom Phone Number Field with Country Code
@@ -548,7 +553,7 @@ fun Step1Content(
 
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = "Phone Number",
+                text = stringResource(R.string.label_phone_number),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 8.dp)
@@ -566,7 +571,7 @@ fun Step1Content(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                placeholder = { Text("Enter Phone Number") },
+                placeholder = { Text(stringResource(R.string.hint_phone_number)) },
                 isError = phoneError != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -605,7 +610,7 @@ fun Step1Content(
                         )
                         Icon(
                             imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = "Select Country",
+                            contentDescription = stringResource(R.string.action_select_country),
                             tint = Color.Gray,
                             modifier = Modifier.size(20.dp)
                         )
@@ -638,9 +643,10 @@ fun Step1Content(
         }
         Spacer(modifier = Modifier.height(16.dp))
 
+        val selectNationalityLabel = stringResource(R.string.hint_select_nationality)
         LabeledReadOnlyField(
-            label = "Nationality",
-            value = nationality.ifEmpty { "Select Nationality" },
+            label = stringResource(R.string.label_nationality),
+            value = nationality.ifEmpty { selectNationalityLabel },
             trailingContent = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray) },
             error = nationalityError,
             onClick = { showCountryPicker = true },
@@ -653,7 +659,7 @@ fun Step1Content(
                             .decoderFactory(coil.decode.SvgDecoder.Factory())
                             .crossfade(true)
                             .build(),
-                        contentDescription = "Flag",
+                        contentDescription = stringResource(R.string.desc_flag),
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape),
@@ -666,7 +672,7 @@ fun Step1Content(
                         error = {
                             Icon(
                                 imageVector = Icons.Default.Flag,
-                                contentDescription = "No Flag",
+                                contentDescription = stringResource(R.string.desc_no_flag),
                                 tint = Color.Gray.copy(alpha = 0.5f)
                             )
                         }
@@ -680,7 +686,7 @@ fun Step1Content(
 
         // Gender Section
         Text(
-            text = "Gender",
+            text = stringResource(R.string.label_gender),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(bottom = 8.dp)
@@ -697,7 +703,7 @@ fun Step1Content(
                 colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF007AFF))
             )
             Text(
-                text = "Women",
+                text = stringResource(R.string.gender_women),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier
                     .clickable { onGenderChange("Women") }
@@ -713,7 +719,7 @@ fun Step1Content(
                 colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF007AFF))
             )
             Text(
-                text = "Men",
+                text = stringResource(R.string.gender_men),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.clickable { onGenderChange("Men") }
             )
@@ -776,12 +782,12 @@ fun Step2Content(
 
         // --- Slider Section ---
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text("Self-Ranking", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(stringResource(R.string.label_self_ranking), fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Spacer(modifier = Modifier.height(16.dp))
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("skill level 1", color = Color.Gray)
-                Text("skill level 10", color = Color.Gray)
+                Text(stringResource(R.string.label_skill_level_1), color = Color.Gray)
+                Text(stringResource(R.string.label_skill_level_10), color = Color.Gray)
             }
 
             // Custom Slider Container with Moving Tooltip
@@ -886,11 +892,11 @@ fun Step3Content(
     onOpenMap: () -> Unit
 ) {
     Column {
-        LabeledTextField("E-mail Address", "Enter email address", email, onEmailChange, KeyboardType.Email, error = emailError)
+        LabeledTextField(stringResource(R.string.label_email), stringResource(R.string.hint_email), email, onEmailChange, KeyboardType.Email, error = emailError)
         
         Spacer(modifier = Modifier.height(16.dp))
 
-        PasswordTextField("Password", password, onPasswordChange, error = passwordError)
+        PasswordTextField(stringResource(R.string.label_password), password, onPasswordChange, error = passwordError)
 
         Spacer(modifier = Modifier.height(16.dp))
         
@@ -911,9 +917,10 @@ fun Step3Content(
             }
         )
         
+        val hintDob = stringResource(R.string.hint_dob)
         LabeledReadOnlyField(
-             label = "Date of Birth", 
-             value = dob.ifEmpty { "YYYY-MM-DD" }, 
+             label = stringResource(R.string.label_dob), 
+             value = dob.ifEmpty { hintDob }, 
              leadingContent = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color.Gray) }, 
              error = dobError
         ) {
@@ -938,14 +945,14 @@ fun Step3Content(
                         .padding(16.dp)
                 ) {
                     Text(
-                        text = "Select Preferred Position",
+                        text = stringResource(R.string.label_select_position),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
                     
                     if (locations.isEmpty()) {
-                        Text("Loading positions...", modifier = Modifier.padding(16.dp))
+                        Text(stringResource(R.string.msg_loading_positions), modifier = Modifier.padding(16.dp))
                     } else {
                         androidx.compose.foundation.lazy.LazyColumn {
                             items(locations.size) { index ->
@@ -971,9 +978,10 @@ fun Step3Content(
             }
         }
         
+        val hintSelectPosition = stringResource(R.string.hint_select_position)
         LabeledReadOnlyField(
-            label = "Preferred Position", 
-            value = position.ifEmpty { "Select Position..." }, 
+            label = stringResource(R.string.label_preferred_position), 
+            value = position.ifEmpty { hintSelectPosition }, 
             trailingContent = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray) }, 
             error = positionError
         ) {
@@ -983,9 +991,10 @@ fun Step3Content(
         Spacer(modifier = Modifier.height(16.dp))
         
         // Location Map Picker
+        val hintSelectLocation = stringResource(R.string.hint_select_location)
         LabeledReadOnlyField(
-            label = "Location",
-            value = location.ifEmpty { "Select Location" },
+            label = stringResource(R.string.label_location),
+            value = location.ifEmpty { hintSelectLocation },
             trailingContent = { 
                 Icon(
                     painter = painterResource(id = R.drawable.location),
@@ -1009,7 +1018,7 @@ fun WizardTopBar(currentStep: Int, totalSteps: Int, onBackClick: () -> Unit, act
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBackClick) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
         }
         Spacer(modifier = Modifier.weight(1f))
         
@@ -1062,19 +1071,21 @@ fun PasswordTextField(label: String, value: String, onValueChange: (String) -> U
         OutlinedTextField(
             value = value, 
             onValueChange = onValueChange,
-            placeholder = { Text("Enter password", color = Color.Gray) },
+            placeholder = { Text(stringResource(R.string.hint_password), color = Color.Gray) },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
             isError = error != null,
             trailingIcon = {
+                val actionHidePassword = stringResource(R.string.action_hide_password)
+                val actionShowPassword = stringResource(R.string.action_show_password)
                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
                     Icon(
                         painter = painterResource(
                             id = if (passwordVisible) android.R.drawable.ic_menu_view else android.R.drawable.ic_secure
                         ),
-                        contentDescription = if (passwordVisible) "Hide password" else "Show password",
+                        contentDescription = if (passwordVisible) actionHidePassword else actionShowPassword,
                         tint = Color.Gray
                     )
                 }
@@ -1145,9 +1156,10 @@ fun DropdownField(label: String, options: List<String>, selectedOption: String, 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
         
+        val hintSelect = stringResource(R.string.hint_select)
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
             OutlinedTextField(
-                value = selectedOption.ifEmpty { "Select..." },
+                value = selectedOption.ifEmpty { hintSelect },
                 onValueChange = {},
                 readOnly = true,
                 trailingIcon = { 
@@ -1200,7 +1212,7 @@ fun ProfileImageUpload(
 
         Image(
             painter = painter,
-            contentDescription = "Profile Picture",
+            contentDescription = stringResource(R.string.desc_profile_picture),
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(140.dp)
@@ -1221,7 +1233,7 @@ fun ProfileImageUpload(
         ) {
             Icon(
                 imageVector = Icons.Default.CameraAlt,
-                contentDescription = "Edit Photo",
+                contentDescription = stringResource(R.string.action_edit_photo),
                 tint = Color.White,
                 modifier = Modifier.size(20.dp)
             )
@@ -1263,7 +1275,7 @@ fun ErrorDialog(
             },
             title = {
                 Text(
-                    text = "Validation Error",
+                    text = stringResource(R.string.title_validation_error),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFFD32F2F)
@@ -1304,7 +1316,7 @@ fun ErrorDialog(
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
-                    Text("OK", color = Color.White)
+                    Text(stringResource(R.string.action_ok), color = Color.White)
                 }
             },
             dismissButton = {}, // Hide dismiss button by passing empty lambda

@@ -21,12 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import com.moveup.semicolonltd.presentation.home.TextBlack
+import com.moveup.semicolonltd.R
 
 // --- Colors from your design ---
 private val BluePrimary = Color(0xFF007AFF)
@@ -42,7 +44,7 @@ fun ContactUsScreen(
     viewModel: ContactUsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     var selectedTabIndex by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Contact us", "Social Media")
+    val tabs = listOf(stringResource(R.string.tab_contact_us), stringResource(R.string.tab_social_media))
     val state = viewModel.state.value
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -62,7 +64,7 @@ fun ContactUsScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Contact Us & Social Media",
+                        text = stringResource(R.string.title_contact_social),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextBlack
@@ -72,7 +74,7 @@ fun ContactUsScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.settings_back_desc),
                             tint = TextBlack
                         )
                     }
@@ -158,29 +160,29 @@ fun ContactTabContent(
             .verticalScroll(rememberScrollState())
     ) {
         CustomLabeledTextField(
-            label = "Name",
+            label = stringResource(R.string.label_name),
             value = name,
             onValueChange = { name = it },
-            placeholder = "Your Name"
+            placeholder = stringResource(R.string.hint_your_name)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         CustomLabeledTextField(
-            label = "E-mail Address",
+            label = stringResource(R.string.label_email_address),
             value = email,
             onValueChange = { email = it },
-            placeholder = "Your E-mail",
+            placeholder = stringResource(R.string.hint_your_email),
             keyboardType = KeyboardType.Email
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         CustomLabeledTextField(
-            label = "Message",
+            label = stringResource(R.string.label_message),
             value = message,
             onValueChange = { message = it },
-            placeholder = "Your Message",
+            placeholder = stringResource(R.string.hint_your_message),
             isSingleLine = false,
             minHeight = 150.dp
         )
@@ -202,7 +204,7 @@ fun ContactTabContent(
             enabled = !isLoading
         ) {
             Text(
-                text = if (isLoading) "Sending..." else "Send Message",
+                text = if (isLoading) stringResource(R.string.btn_sending) else stringResource(R.string.btn_send_message),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -242,7 +244,7 @@ fun SocialMediaTabContent(
 
         // Section 1: Follow us Online
         Text(
-            text = "Follow us Online",
+            text = stringResource(R.string.section_follow_online),
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = TextBlack,
@@ -288,7 +290,8 @@ fun SocialMediaTabContent(
                     try {
                         context.startActivity(intent)
                     } catch (e: Exception) {
-                        android.widget.Toast.makeText(context, "Unable to open $key", android.widget.Toast.LENGTH_SHORT).show()
+                        val messageFormat = context.getString(R.string.error_unable_open)
+                        android.widget.Toast.makeText(context, String.format(messageFormat, key), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
             )
@@ -298,7 +301,7 @@ fun SocialMediaTabContent(
 
         // Section 2: Get in touch
         Text(
-            text = "Get in touch",
+            text = stringResource(R.string.section_get_in_touch),
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = TextBlack,
@@ -309,7 +312,7 @@ fun SocialMediaTabContent(
             SocialItem(
                 icon = Icons.Default.Phone, 
                 iconTint = BluePrimary, 
-                title = "Mobile Number", 
+                title = stringResource(R.string.label_mobile_number), 
                 subtitle = contactInfo.phone,
                 onClick = {
                     val intent = android.content.Intent(android.content.Intent.ACTION_DIAL).apply {
@@ -318,7 +321,7 @@ fun SocialMediaTabContent(
                     try {
                         context.startActivity(intent)
                     } catch (e: Exception) {
-                        android.widget.Toast.makeText(context, "Unable to open dialer", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, context.getString(R.string.error_unable_dialer), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
             )
@@ -327,7 +330,7 @@ fun SocialMediaTabContent(
             SocialItem(
                 icon = Icons.Default.Email, 
                 iconTint = BluePrimary, 
-                title = "E-mail", 
+                title = stringResource(R.string.label_email_short), 
                 subtitle = contactInfo.email,
                 onClick = {
                     val intent = android.content.Intent(android.content.Intent.ACTION_SENDTO).apply {
@@ -336,7 +339,7 @@ fun SocialMediaTabContent(
                     try {
                         context.startActivity(intent)
                     } catch (e: Exception) {
-                        android.widget.Toast.makeText(context, "Unable to open email client", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, context.getString(R.string.error_unable_email), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
             )
@@ -345,7 +348,7 @@ fun SocialMediaTabContent(
             SocialItem(
                 icon = Icons.Default.LocationOn, 
                 iconTint = BluePrimary, 
-                title = "Location", 
+                title = stringResource(R.string.label_location_short), 
                 subtitle = contactInfo.address,
                 onClick = {
                     val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
@@ -354,7 +357,7 @@ fun SocialMediaTabContent(
                     try {
                         context.startActivity(intent)
                     } catch (e: Exception) {
-                        android.widget.Toast.makeText(context, "Unable to open maps", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, context.getString(R.string.error_unable_maps), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
             )

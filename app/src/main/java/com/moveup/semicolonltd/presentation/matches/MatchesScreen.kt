@@ -77,7 +77,7 @@ fun MatchesScreen(
             TopAppBar(
                 title = { 
                     Text(
-                        "Matches", // Hardcoded or stringResource(R.string.matches_title) if available
+                        stringResource(R.string.matches_title), 
                         color = Color.Black, 
                         style = MaterialTheme.typography.headlineSmall
                     ) 
@@ -122,14 +122,14 @@ fun MatchesScreen(
                             .padding(4.dp)
                     ) {
                         TabButton(
-                            text = "Upcoming", // Or stringResource(R.string.profile_matches_upcoming)
+                            text = stringResource(R.string.matches_upcoming),
                             isSelected = selectedOption == "Upcoming", 
                             modifier = Modifier.weight(1f)
                         ) {
                             selectedOption = "Upcoming"
                         }
                         TabButton(
-                            text = "Played", // Or stringResource(R.string.profile_matches_played)
+                            text = stringResource(R.string.matches_played),
                             isSelected = selectedOption == "Played", 
                             modifier = Modifier.weight(1f)
                         ) {
@@ -155,8 +155,7 @@ fun MatchesScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                // reusing string resource from profile if possible, else hardcode for now
-                                text = "No matches found", 
+                                text = stringResource(R.string.matches_empty), 
                                 color = TextGray,
                                 style = MaterialTheme.typography.bodyMedium
                             )

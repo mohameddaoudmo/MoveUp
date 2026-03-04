@@ -14,6 +14,8 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 
 /**
  * Unified Bottom Navigation Bar Component
@@ -51,8 +53,8 @@ fun UnifiedBottomNavigationBar(
     ) {
         // Home
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-            label = { Text("Home", style = MaterialTheme.typography.labelSmall) },
+            icon = { Icon(Icons.Default.Home, contentDescription = stringResource(R.string.tab_home)) },
+            label = { Text(stringResource(R.string.tab_home), style = MaterialTheme.typography.labelSmall) },
             selected = currentRoute == BottomNavRoute.Home.route,
             onClick = onHomeClick,
             colors = NavigationBarItemDefaults.colors(
@@ -66,8 +68,8 @@ fun UnifiedBottomNavigationBar(
         
         // Search
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Search, contentDescription = "Search") },
-            label = { Text("Search", style = MaterialTheme.typography.labelSmall) },
+            icon = { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search_title)) },
+            label = { Text(stringResource(R.string.search_title), style = MaterialTheme.typography.labelSmall) },
             selected = currentRoute == BottomNavRoute.Search.route,
             onClick = onSearchClick,
             enabled = isSearchEnabled,
@@ -82,8 +84,8 @@ fun UnifiedBottomNavigationBar(
         
         // Matches
         NavigationBarItem(
-            icon = { Icon(Icons.Default.SportsSoccer, contentDescription = "Matches") },
-            label = { Text("Matches", style = MaterialTheme.typography.labelSmall) },
+            icon = { Icon(Icons.Default.SportsSoccer, contentDescription = stringResource(R.string.tab_matches)) },
+            label = { Text(stringResource(R.string.tab_matches), style = MaterialTheme.typography.labelSmall) },
             selected = currentRoute == BottomNavRoute.Matches.route,
             onClick = onMatchesClick,
             enabled = isMatchesEnabled,
@@ -98,8 +100,8 @@ fun UnifiedBottomNavigationBar(
         
         // Wallet
         NavigationBarItem(
-            icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = "Wallet") },
-            label = { Text("Wallet", style = MaterialTheme.typography.labelSmall) },
+            icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = stringResource(R.string.tab_wallet)) },
+            label = { Text(stringResource(R.string.tab_wallet), style = MaterialTheme.typography.labelSmall) },
             selected = currentRoute == BottomNavRoute.Wallet.route,
             onClick = onWalletClick,
             enabled = isWalletEnabled,
@@ -114,8 +116,8 @@ fun UnifiedBottomNavigationBar(
         
         // Profile
         NavigationBarItem(
-            icon = { Icon(Icons.Default.PersonOutline, contentDescription = "Profile") },
-            label = { Text("Profile", style = MaterialTheme.typography.labelSmall) },
+            icon = { Icon(Icons.Default.PersonOutline, contentDescription = stringResource(R.string.tab_profile)) },
+            label = { Text(stringResource(R.string.tab_profile), style = MaterialTheme.typography.labelSmall) },
             selected = currentRoute == BottomNavRoute.Profile.route,
             onClick = onProfileClick,
             enabled = isProfileEnabled,

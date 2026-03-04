@@ -10,7 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.*
@@ -24,6 +24,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.moveup.semicolonltd.domain.repository.MatchFilters
 import com.moveup.semicolonltd.presentation.home.GameCardItem
 import com.moveup.semicolonltd.presentation.home.UiState
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 import com.moveup.semicolonltd.presentation.home.PrimaryBlue
 import com.moveup.semicolonltd.presentation.home.TextBlack
 import com.moveup.semicolonltd.presentation.home.TextGray
@@ -84,7 +86,7 @@ fun AllMatchesScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "All Matches",
+                        text = stringResource(R.string.title_all_matches),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -92,8 +94,8 @@ fun AllMatchesScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
                             tint = TextBlack
                         )
                     }
@@ -102,7 +104,7 @@ fun AllMatchesScreen(
                     IconButton(onClick = { showFilterDialog = true }) {
                         Icon(
                             imageVector = Icons.Default.FilterList,
-                            contentDescription = "Filter",
+                            contentDescription = stringResource(R.string.action_filter),
                             tint = TextBlack
                         )
                     }
@@ -141,7 +143,7 @@ fun AllMatchesScreen(
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "No matches found",
+                                    text = stringResource(R.string.msg_no_matches_found),
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = TextGray
                                 )
@@ -150,7 +152,7 @@ fun AllMatchesScreen(
                                     onClick = { viewModel.loadMatches() },
                                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
                                 ) {
-                                    Text("Refresh")
+                                    Text(stringResource(R.string.action_refresh))
                                 }
                             }
                         }
@@ -201,7 +203,7 @@ fun AllMatchesScreen(
                             modifier = Modifier.padding(horizontal = 20.dp)
                         ) {
                             Text(
-                                text = "Failed to load matches",
+                                text = stringResource(R.string.msg_failed_load_matches),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = TextGray
                             )
@@ -216,7 +218,7 @@ fun AllMatchesScreen(
                                 onClick = { viewModel.loadMatches() },
                                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
                             ) {
-                                Text("Retry")
+                                Text(stringResource(R.string.action_retry))
                             }
                         }
                     }
@@ -253,6 +255,14 @@ fun FilterBottomSheet(
     val sortOrderOptions = listOf("asc", "desc")
     val playersPerSideOptions = listOf("5", "6", "7", "8", "9", "10", "11")
 
+    val sortOrderLabels = mapOf("asc" to stringResource(R.string.order_asc), "desc" to stringResource(R.string.order_desc))
+    val sortByLabels = mapOf(
+        "date" to stringResource(R.string.sort_date),
+        "price" to stringResource(R.string.sort_price),
+        "distance" to stringResource(R.string.sort_distance),
+        "players_count" to stringResource(R.string.sort_players_count)
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -262,7 +272,7 @@ fun FilterBottomSheet(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "Filter Matches",
+            text = stringResource(R.string.title_filter_matches),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 8.dp)
@@ -274,10 +284,10 @@ fun FilterBottomSheet(
             onExpandedChange = { sortByExpanded = it }
         ) {
             OutlinedTextField(
-                value = sortBy,
+                value = sortByLabels[sortBy] ?: "",
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Sort By") },
+                label = { Text(stringResource(R.string.label_sort_by)) },
                 trailingIcon = {
                     Icon(Icons.Default.ArrowDropDown, "")
                 },
@@ -295,7 +305,7 @@ fun FilterBottomSheet(
             ) {
                 sortByOptions.forEach { option ->
                     DropdownMenuItem(
-                        text = { Text(option.capitalize()) },
+                        text = { Text(sortByLabels[option] ?: option.capitalize()) },
                         onClick = {
                             sortBy = option
                             sortByExpanded = false
@@ -311,10 +321,10 @@ fun FilterBottomSheet(
             onExpandedChange = { sortOrderExpanded = it }
         ) {
             OutlinedTextField(
-                value = sortOrder,
+                value = sortOrderLabels[sortOrder] ?: "",
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Sort Order") },
+                label = { Text(stringResource(R.string.label_sort_order)) },
                 trailingIcon = {
                     Icon(Icons.Default.ArrowDropDown, "")
                 },
@@ -332,7 +342,7 @@ fun FilterBottomSheet(
             ) {
                 sortOrderOptions.forEach { option ->
                     DropdownMenuItem(
-                        text = { Text(option.uppercase()) },
+                        text = { Text(sortOrderLabels[option] ?: option.uppercase()) },
                         onClick = {
                             sortOrder = option
                             sortOrderExpanded = false
@@ -351,7 +361,7 @@ fun FilterBottomSheet(
                 value = playersPerSide,
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Players Per Side") },
+                label = { Text(stringResource(R.string.label_players_per_side)) },
                 trailingIcon = {
                     Icon(Icons.Default.ArrowDropDown, "")
                 },
@@ -369,7 +379,7 @@ fun FilterBottomSheet(
             ) {
                 playersPerSideOptions.forEach { option ->
                     DropdownMenuItem(
-                        text = { Text("$option vs $option") },
+                        text = { Text(stringResource(R.string.format_players_vs, option, option)) },
                         onClick = {
                             playersPerSide = option
                             playersExpanded = false
@@ -387,7 +397,7 @@ fun FilterBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Max Price",
+                    text = stringResource(R.string.label_max_price),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium
                 )
@@ -414,7 +424,7 @@ fun FilterBottomSheet(
         OutlinedTextField(
             value = startTime,
             onValueChange = { startTime = it },
-            label = { Text("Start Time") },
+            label = { Text(stringResource(R.string.label_start_time)) },
             placeholder = { Text("HH:MM:SS") },
             modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(
@@ -427,7 +437,7 @@ fun FilterBottomSheet(
         OutlinedTextField(
             value = endTime,
             onValueChange = { endTime = it },
-            label = { Text("End Time") },
+            label = { Text(stringResource(R.string.label_end_time)) },
             placeholder = { Text("HH:MM:SS") },
             modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(
@@ -455,7 +465,7 @@ fun FilterBottomSheet(
                     onApplyFilters(MatchFilters())
                 }
             ) {
-                Text("Reset", color = PrimaryBlue)
+                Text(stringResource(R.string.action_reset), color = PrimaryBlue)
             }
 
             Button(
@@ -473,7 +483,7 @@ fun FilterBottomSheet(
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
                 modifier = Modifier.width(150.dp)
             ) {
-                Text("Apply")
+                Text(stringResource(R.string.action_apply))
             }
         }
         Spacer(modifier = Modifier.height(24.dp))

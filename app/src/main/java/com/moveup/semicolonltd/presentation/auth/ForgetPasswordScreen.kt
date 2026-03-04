@@ -29,6 +29,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,7 +74,7 @@ fun CustomTopBar(onBack: () -> Unit) {
         IconButton(onClick = onBack) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.action_back),
                 tint = Color.Black
             )
         }
@@ -188,31 +190,31 @@ fun ForgetPasswordScreen(
                     .fillMaxSize()
             ) {
                 Text(
-                    text = "Forget Password",
+                    text = stringResource(R.string.title_forget_password),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextBlack
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Please enter your email to reset the password",
+                    text = stringResource(R.string.desc_forget_password),
                     fontSize = 16.sp,
                     color = TextGrey
                 )
                 Spacer(modifier = Modifier.height(32.dp))
 
                 CustomLabeledTextField(
-                    label = "E-mail Address",
+                    label = stringResource(R.string.label_email),
                     value = state.email,
                     onValueChange = { viewModel.onEvent(ForgetPasswordEvent.EnteredEmail(it)) },
-                    placeholder = "Enter your email address",
+                    placeholder = stringResource(R.string.hint_enter_email_address),
                     error = state.error
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
 
                 PrimaryButton(
-                    text = "Reset Password",
+                    text = stringResource(R.string.action_reset_password),
                     enabled = state.email.isNotEmpty() && !state.isLoading,
                     onClick = { viewModel.onEvent(ForgetPasswordEvent.Submit) }
                 )
@@ -251,7 +253,7 @@ fun VerifyCodeScreen(
                 .fillMaxSize()
         ) {
             Text(
-                text = "Check your Mail",
+                text = stringResource(R.string.title_check_mail),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextBlack
@@ -259,12 +261,14 @@ fun VerifyCodeScreen(
             Spacer(modifier = Modifier.height(8.dp))
             
             // Styled Text with Email Highlight
+            val msgSentResetLink = stringResource(R.string.msg_sent_reset_link)
+            val descEnterDigitCode = stringResource(R.string.desc_enter_digit_code)
             val annotatedString = buildAnnotatedString {
-                append("We sent a reset link to ")
+                append(msgSentResetLink)
                 withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, color = TextBlack)) {
                     append(email.ifEmpty { "Duha...@gmail.com" })
                 }
-                append("\nenter 4 digit code that mentioned in the email")
+                append(descEnterDigitCode)
             }
             Text(text = annotatedString, fontSize = 16.sp, color = TextGrey)
             
@@ -316,7 +320,7 @@ fun VerifyCodeScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             PrimaryButton(
-                text = "Verify Code",
+                text = stringResource(R.string.action_verify_code),
                 enabled = otpCode.length == otpLength,
                 onClick = { onVerifyClick(otpCode) }
             )
@@ -328,9 +332,9 @@ fun VerifyCodeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center
             ) {
-                Text(text = "Haven't got the email yet? ", color = TextGrey, fontSize = 14.sp)
+                Text(text = stringResource(R.string.msg_havent_got_email), color = TextGrey, fontSize = 14.sp)
                 Text(
-                    text = "Resend email",
+                    text = stringResource(R.string.action_resend_email),
                     color = BluePrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -379,40 +383,40 @@ fun NewPasswordScreen(
                     .fillMaxSize()
             ) {
                 Text(
-                    text = "Set a New Password",
+                    text = stringResource(R.string.title_set_new_password),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextBlack
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Create a new password. Ensure it differs from previous ones for security",
+                    text = stringResource(R.string.desc_create_new_password),
                     fontSize = 16.sp,
                     color = TextGrey
                 )
                 Spacer(modifier = Modifier.height(32.dp))
 
                 CustomLabeledTextField(
-                    label = "Password",
+                    label = stringResource(R.string.label_password),
                     value = state.password,
                     onValueChange = { viewModel.onEvent(NewPasswordEvent.EnteredPassword(it)) },
-                    placeholder = "Enter your new password",
+                    placeholder = stringResource(R.string.hint_new_password),
                     isPassword = true,
                     error = state.passwordError
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 CustomLabeledTextField(
-                    label = "Confirm Password",
+                    label = stringResource(R.string.label_confirm_password),
                     value = state.confirmPassword,
                     onValueChange = { viewModel.onEvent(NewPasswordEvent.EnteredConfirmPassword(it)) },
-                    placeholder = "Re-enter password",
+                    placeholder = stringResource(R.string.hint_reenter_password),
                     isPassword = true
                 )
 
                 Spacer(modifier = Modifier.height(32.dp))
 
                 PrimaryButton(
-                    text = "Update Password",
+                    text = stringResource(R.string.action_update_password),
                     enabled = state.password.isNotEmpty() && state.confirmPassword.isNotEmpty() && !state.isLoading,
                     onClick = { viewModel.onEvent(NewPasswordEvent.Submit) }
                 )
@@ -456,7 +460,7 @@ fun PasswordResetSuccessScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Success",
+                    contentDescription = stringResource(R.string.desc_success),
                     tint = SuccessGreen,
                     modifier = Modifier.size(50.dp)
                 )
@@ -465,7 +469,7 @@ fun PasswordResetSuccessScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             Text(
-                text = "Success!",
+                text = stringResource(R.string.title_success),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextBlack
@@ -474,7 +478,7 @@ fun PasswordResetSuccessScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Congratulations! Your password has been changed. Click continue to login",
+                text = stringResource(R.string.msg_password_changed_success),
                 fontSize = 16.sp,
                 color = TextGrey,
                 textAlign = TextAlign.Center
@@ -483,7 +487,7 @@ fun PasswordResetSuccessScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             PrimaryButton(
-                text = "Continue to Login",
+                text = stringResource(R.string.action_continue_to_login),
                 onClick = onContinueClick
             )
         }

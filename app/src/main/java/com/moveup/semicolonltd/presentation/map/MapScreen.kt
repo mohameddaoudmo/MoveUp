@@ -43,6 +43,8 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -106,7 +108,7 @@ fun MapScreen(
         if (isGranted) {
             getCurrentLocation()
         } else {
-            Toast.makeText(context, "Location permission needed", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.toast_location_permission_needed), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -197,7 +199,7 @@ fun MapScreen(
                     modifier = Modifier.shadow(4.dp)
                 ) {
                     Text(
-                        text = "your Location Here",
+                        text = stringResource(R.string.map_your_location_here),
                         color = Color.White,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -254,7 +256,7 @@ fun MapScreen(
                         searchText = it
                         searchPlaces(it)
                     },
-                    placeholder = { Text("Find your Address", color = Color.Gray) },
+                    placeholder = { Text(stringResource(R.string.hint_find_address), color = Color.Gray) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
                         if (searchText.isNotEmpty()) {
@@ -342,7 +344,7 @@ fun MapScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (searchText.isBlank()) "Locating..." else searchText,
+                    text = if (searchText.isBlank()) stringResource(R.string.map_locating) else searchText,
                     fontSize = 16.sp,
                     color = Color.DarkGray,
                     maxLines = 1,
@@ -357,7 +359,7 @@ fun MapScreen(
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
             ) {
-                Text("Confirm Location", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.action_confirm_location), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

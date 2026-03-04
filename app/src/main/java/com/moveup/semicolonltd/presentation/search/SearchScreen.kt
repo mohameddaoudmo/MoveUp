@@ -363,7 +363,7 @@ fun SearchBarSection(
         trailingIcon = { 
             if (query.isNotEmpty()) {
                 IconButton(onClick = onClear) {
-                    Icon(Icons.Default.Close, contentDescription = "Clear", tint = Color.Black)
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.content_desc_clear), tint = Color.Black)
                 }
             }
         },
@@ -435,7 +435,7 @@ fun SubFilterChips(selected: String, onSelect: (String) -> Unit) {
                 modifier = Modifier.clickable { onSelect(label) }
             ) {
                 Text(
-                    text = label,
+                    text = if (label == "All") stringResource(R.string.filter_all) else label,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     color = if (isSelected) Color.White else BrandBlue,
                     fontSize = 12.sp,
@@ -488,7 +488,7 @@ fun ErrorView(message: String, onRetry: () -> Unit) {
             modifier = Modifier.padding(16.dp)
         )
         Button(onClick = onRetry) {
-            Text("Retry")
+            Text(stringResource(R.string.action_retry))
         }
     }
 }

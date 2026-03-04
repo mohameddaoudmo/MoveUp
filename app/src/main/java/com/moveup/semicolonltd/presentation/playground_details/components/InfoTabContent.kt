@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 import com.moveup.semicolonltd.domain.model.Playground
 
 val PrimaryBlue = Color(0xFF007AFF)
@@ -31,7 +33,7 @@ fun InfoTabContent(playground: Playground) {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ExpandableSection(
-            title = "Basic Information",
+            title = stringResource(R.string.title_basic_info),
             isExpanded = expandedSection == "basic",
             onToggle = { expandedSection = if (expandedSection == "basic") null else "basic" }
         ) {
@@ -39,7 +41,7 @@ fun InfoTabContent(playground: Playground) {
         }
 
         ExpandableSection(
-            title = "Contact Information",
+            title = stringResource(R.string.title_contact_info_full),
             isExpanded = expandedSection == "contact",
             onToggle = { expandedSection = if (expandedSection == "contact") null else "contact" }
         ) {
@@ -47,7 +49,7 @@ fun InfoTabContent(playground: Playground) {
         }
 
         ExpandableSection(
-            title = "Accessibility Features",
+            title = stringResource(R.string.title_accessibility_features),
             isExpanded = expandedSection == "access",
             onToggle = { expandedSection = if (expandedSection == "access") null else "access" }
         ) {
@@ -56,7 +58,7 @@ fun InfoTabContent(playground: Playground) {
 
         if (!playground.about.isNullOrBlank()) {
             ExpandableSection(
-                title = "About",
+                title = stringResource(R.string.title_about_playground),
                 isExpanded = expandedSection == "about",
                 onToggle = { expandedSection = if (expandedSection == "about") null else "about" }
             ) {
@@ -71,7 +73,7 @@ fun InfoTabContent(playground: Playground) {
 
         if (playground.slots.isNotEmpty()) {
             ExpandableSection(
-                title = "Available Slots",
+                title = stringResource(R.string.title_available_slots),
                 isExpanded = expandedSection == "slots",
                 onToggle = { expandedSection = if (expandedSection == "slots") null else "slots" }
             ) {
@@ -87,7 +89,7 @@ fun InfoTabContent(playground: Playground) {
                             border = BorderStroke(1.dp, PrimaryBlue.copy(alpha = 0.3f))
                         ) {
                             Text(
-                                text = "$slot Players",
+                                text = stringResource(R.string.format_players, slot),
                                 color = PrimaryBlue,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -100,13 +102,13 @@ fun InfoTabContent(playground: Playground) {
         }
 
         ExpandableSection(
-            title = "Location",
+            title = stringResource(R.string.title_location),
             isExpanded = expandedSection == "loc",
             onToggle = { expandedSection = if (expandedSection == "loc") null else "loc" }
         ) {
              // Placeholder for map integration or static map image
             Box(modifier = Modifier.fillMaxWidth().height(150.dp).background(Color.LightGray, RoundedCornerShape(8.dp))) {
-                Text("Map Placeholder", modifier = Modifier.align(Alignment.Center))
+                Text(stringResource(R.string.label_map_placeholder), modifier = Modifier.align(Alignment.Center))
             }
         }
 
@@ -119,14 +121,14 @@ fun InfoTabContent(playground: Playground) {
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Notes",
+                    text = stringResource(R.string.title_notes),
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = Color.Black
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Full refund available up to 24 hours before the match. 50% refund between 24-12 hours before kickoff.",
+                    text = stringResource(R.string.msg_refund_notes),
                     color = Color.Gray,
                     fontSize = 14.sp,
                     lineHeight = 21.sp
@@ -182,12 +184,13 @@ fun ExpandableSection(title: String, isExpanded: Boolean, onToggle: () -> Unit, 
 fun BasicInfoGrid(playground: Playground) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(modifier = Modifier.fillMaxWidth()) {
-            InfoItem("Owner", playground.owner.ifEmpty { "N/A" }, Modifier.weight(1f))
-            InfoItem("Grass Type", playground.grassType.ifEmpty { "N/A" }, Modifier.weight(1f))
+            InfoItem(stringResource(R.string.label_owner), playground.owner.ifEmpty { "N/A" }, Modifier.weight(1f))
+            InfoItem(stringResource(R.string.label_grass_type), playground.grassType.ifEmpty { "N/A" }, Modifier.weight(1f))
         }
         Row(modifier = Modifier.fillMaxWidth()) {
-            InfoItem("Accessibility", if(playground.accessibility == 1) "Public" else "Private", Modifier.weight(1f))
-            InfoItem("Address", playground.address.ifEmpty { "N/A" }, Modifier.weight(1f))
+            val accessText = if (playground.accessibility == 1) stringResource(R.string.label_public) else stringResource(R.string.label_private)
+            InfoItem(stringResource(R.string.label_accessibility), accessText, Modifier.weight(1f))
+            InfoItem(stringResource(R.string.label_address), playground.address.ifEmpty { "N/A" }, Modifier.weight(1f))
         }
     }
 }
@@ -204,10 +207,10 @@ fun InfoItem(label: String, value: String, modifier: Modifier) {
 fun ContactInfoList(playground: Playground) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (playground.telephone.isNotEmpty()) {
-            ContactRow(Icons.Default.Phone, "Phone", playground.telephone)
+            ContactRow(Icons.Default.Phone, stringResource(R.string.label_phone), playground.telephone)
         }
         if (playground.email.isNotEmpty()) {
-            ContactRow(Icons.Default.Email, "E-mail", playground.email)
+            ContactRow(Icons.Default.Email, stringResource(R.string.label_email), playground.email)
         }
     }
 }
@@ -230,18 +233,18 @@ fun ContactRow(icon: ImageVector, label: String, value: String) {
 
 fun AccessibilityFeatures(playground: Playground) {
     val features = listOf(
-        "Disability Parking" to playground.disabilityParking, 
-        "Toilets" to playground.disabilityToilets,
-        "Changing Facilities" to playground.disabilityChangingFacilities, 
-        "Doorways" to playground.disabilityDoorways,
-        "Spectator Areas" to playground.disabilitySpectatorAreas, 
-        "Reception" to playground.disabilityReceptionArea,
-        "Emergency Exits" to playground.disabilityEmergencyExits, 
-        "Activity" to playground.disabilityActivityAreas
+        stringResource(R.string.accessibility_parking) to playground.disabilityParking, 
+        stringResource(R.string.accessibility_toilets) to playground.disabilityToilets,
+        stringResource(R.string.accessibility_changing) to playground.disabilityChangingFacilities, 
+        stringResource(R.string.accessibility_doorways) to playground.disabilityDoorways,
+        stringResource(R.string.accessibility_spectator) to playground.disabilitySpectatorAreas, 
+        stringResource(R.string.accessibility_reception) to playground.disabilityReceptionArea,
+        stringResource(R.string.accessibility_emergency) to playground.disabilityEmergencyExits, 
+        stringResource(R.string.accessibility_activity) to playground.disabilityActivityAreas
     ).filter { it.second } // Filter to keep only existing features
 
     if (features.isEmpty()) {
-        Text("No specific accessibility features listed.", color = Color.Gray, fontSize = 13.sp)
+        Text(stringResource(R.string.msg_no_accessibility), color = Color.Gray, fontSize = 13.sp)
     } else {
         // Simple Grid Layout manually
         val columns = 2

@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 
 val SuccessGreen = Color(0xFF4CD964)
 val ErrorRed = Color(0xFFFF3B30)
@@ -37,7 +39,7 @@ fun UpcomingTabContent(
 
     if (upcomingMatches.matches.isEmpty()) {
         Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
-            Text("No upcoming matches found.", color = Color.Gray)
+            Text(stringResource(R.string.msg_no_upcoming_matches), color = Color.Gray)
         }
         return
     }
@@ -60,11 +62,11 @@ fun UpcomingTabContent(
                     enabled = pagination.prevPageUrl != null,
                     modifier = Modifier.padding(end = 8.dp)
                 ) {
-                    Text("Prev")
+                    Text(stringResource(R.string.action_prev))
                 }
                 
                 Text(
-                    "Page ${pagination.currentPage} of ${pagination.totalPages}",
+                    stringResource(R.string.format_page_pagination, pagination.currentPage, pagination.totalPages),
                     modifier = Modifier.padding(horizontal = 8.dp)
                 )
 
@@ -73,7 +75,7 @@ fun UpcomingTabContent(
                     enabled = pagination.nextPageUrl != null,
                     modifier = Modifier.padding(start = 8.dp)
                 ) {
-                    Text("Next")
+                    Text(stringResource(R.string.action_next))
                 }
             }
         }
@@ -188,7 +190,7 @@ fun MatchCardItem(match: com.moveup.semicolonltd.domain.model.Match, onClick: ()
                 )
             ) {
                 Text(
-                    text = "View Match",
+                    text = stringResource(R.string.action_view_match),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )

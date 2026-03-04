@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -124,7 +125,7 @@ fun PlayerProfileEditScreen(
                 title = { Text(stringResource(R.string.edit_profile_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBackIosNew, contentDescription = stringResource(R.string.settings_back_desc))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back_desc))
                     }
                 },
                 actions = {
@@ -250,7 +251,7 @@ fun PlayerProfileEditScreen(
                 
                 LabeledReadOnlyField(
                      label = stringResource(R.string.label_dob), 
-                     value = state.dateOfBirth.ifEmpty { "YYYY-MM-DD" }, 
+                     value = state.dateOfBirth.ifEmpty { stringResource(R.string.date_format_placeholder) }, 
                      leadingContent = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color.Gray) }, 
                      error = state.fieldErrors["Date_Of_Birth"]
                 ) {
@@ -426,9 +427,9 @@ fun PlayerProfileEditScreen(
                                 items(10) { index ->
                                     val level = index + 1
                                     val levelLabel = when (level) {
-                                        in 1..3 -> "Casual"
-                                        in 4..7 -> "Amateur"
-                                        else -> "Pro"
+                                        in 1..3 -> stringResource(R.string.skill_level_casual)
+                                        in 4..7 -> stringResource(R.string.skill_level_amateur)
+                                        else -> stringResource(R.string.skill_level_pro)
                                     }
                                     Row(
                                         modifier = Modifier

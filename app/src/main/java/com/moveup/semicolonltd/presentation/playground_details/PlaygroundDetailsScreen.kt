@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBackIosNew
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,14 +33,18 @@ fun PlaygroundDetailsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Info", "Upcoming", "Reviews")
+    val tabs = listOf(
+        stringResource(id = R.string.tab_info),
+        stringResource(id = R.string.tab_upcoming),
+        stringResource(id = R.string.tab_reviews)
+    )
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Playground Details", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.title_playground_details), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) { Icon(Icons.Default.ArrowBackIosNew, null) }
+                    IconButton(onClick = onNavigateBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) }
                 },
                 actions = {
                     IconButton(onClick = {}) { Icon(Icons.Default.Send, null) }

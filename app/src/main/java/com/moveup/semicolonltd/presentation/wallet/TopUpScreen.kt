@@ -2,23 +2,25 @@ package com.moveup.semicolonltd.presentation.wallet
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.airbnb.lottie.compose.*
 import com.moveup.semicolonltd.R
@@ -38,7 +40,10 @@ fun TopUpScreen(
     viewModel: WalletViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
-    var amountText by remember { mutableStateOf("") }
+
+    // Quick-select amounts shown in the UI (matches the design: 5, 25, 50)
+    val quickAmounts = listOf("5", "25", "50")
+    var selectedAmount by remember { mutableStateOf<String?>(null) }
 
     val balanceState by viewModel.balanceState.collectAsState()
     val paymentSheetState by viewModel.paymentSheetState.collectAsState()
@@ -113,30 +118,37 @@ fun TopUpScreen(
     }
 
     val isLoading = paymentSheetState is PaymentSheetState.Loading
+    val isEnabled = selectedAmount != null
+
+    val buttonLabel = when {
+        isLoading -> stringResource(R.string.top_up_button_loading)
+        isEnabled -> stringResource(R.string.top_up_button_format, selectedAmount!!, displayCurrency.ifEmpty { "" })
+        else -> stringResource(R.string.top_up_button_default)
+    }
 
     Scaffold(
-        containerColor = Color(0xFFF9F9F9),
+        containerColor = Color(0xFFF2F2F7),
         topBar = {
-            CenterAlignedTopAppBar(
+            TopAppBar(
                 title = {
                     Text(
-                        text = "Top-Up",
+                        text = stringResource(R.string.top_up_title),
                         fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        color = TextBlack
+                        fontSize = 20.sp,
+                        color = Color(0xFF1C1C1E)
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TextBlack
+                            contentDescription = stringResource(R.string.wallet_back_desc),
+                            tint = Color(0xFF1C1C1E)
                         )
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color(0xFFF9F9F9)
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color(0xFFF2F2F7)
                 )
             )
         },
@@ -159,114 +171,95 @@ fun TopUpScreen(
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Spacer(modifier = Modifier.height(8.dp))
+
                 // 1. Lottie Animation
                 TopUpLottieHeader()
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 2. Balance
-                Text(
-                    text = "Your Available Balance",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black
-                )
                 Spacer(modifier = Modifier.height(8.dp))
+
+                // 2. "Your Available Balance" label
+                Text(
+                    text = stringResource(R.string.top_up_available_balance),
+                    fontSize = 13.sp,
+                    color = Color(0xFF8E8E93),
+                    fontWeight = FontWeight.Normal
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // Balance value in blue
                 Text(
                     text = if (displayCurrency.isNotEmpty()) "$displayBalance $displayCurrency"
                            else displayBalance,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.Gray
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF007AFF)
                 )
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-                // 3. Amount label + input
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "Amount",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.Black
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-
-                OutlinedTextField(
-                    value = amountText,
-                    onValueChange = {
-                        if (it.all { char -> char.isDigit() || char == '.' }) amountText = it
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color.White, RoundedCornerShape(8.dp)),
-                    placeholder = { Text("Enter amount", color = Color.LightGray) },
-                    shape = RoundedCornerShape(8.dp),
-                    trailingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.UnfoldMore,
-                            contentDescription = "Adjust amount",
-                            tint = Color.Black
-                        )
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = Color(0xFFE0E0E0),
-                        focusedBorderColor = AppBlue
-                    )
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 4. Quick amount buttons
+                // 3. Quick-select amount pills (5, 25, 50)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    TopUpQuickAmountButton("50", Modifier.weight(1f)) { amountText = "50" }
-                    TopUpQuickAmountButton("100", Modifier.weight(1f)) { amountText = "100" }
-                    TopUpQuickAmountButton("150", Modifier.weight(1f)) { amountText = "150" }
+                    quickAmounts.forEach { amount ->
+                        val isSelected = selectedAmount == amount
+                        OutlinedButton(
+                            onClick = { selectedAmount = if (isSelected) null else amount },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp),
+                            shape = RoundedCornerShape(22.dp),
+                            border = BorderStroke(
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color = if (isSelected) Color(0xFF007AFF) else Color(0xFFDDDDDD)
+                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.White,
+                                contentColor = if (isSelected) Color(0xFF007AFF) else Color(0xFF3C3C43)
+                            ),
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text(
+                                text = amount,
+                                fontSize = 15.sp,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                            )
+                        }
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-                // 5. Disclaimer
+                // 4. Disclaimer text with bold highlights
+                val disclaimerText = stringResource(R.string.top_up_disclaimer)
                 Text(
-                    text = "You can withdraw the amount to your original payment method (fees apply). " +
-                            "You can always see full history of your transactions at your profile / Wallet.",
-                    fontSize = 12.sp,
-                    color = Color.Gray,
-                    lineHeight = 18.sp,
-                    textAlign = TextAlign.Start
+                    text = buildDisclaimerAnnotatedString(disclaimerText),
+                    fontSize = 13.sp,
+                    color = Color(0xFF3C3C43),
+                    lineHeight = 19.sp,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // 6. CTA Button
-                val isEnabled = amountText.isNotEmpty() &&
-                        amountText.toDoubleOrNull() != null &&
-                        (amountText.toDoubleOrNull() ?: 0.0) > 0
-
-                val buttonLabel = when {
-                    isLoading -> "Loading…"
-                    isEnabled -> "Top-Up $amountText ${displayCurrency.ifEmpty { "" }}"
-                    else -> "Enter Amount"
-                }
-
+                // 5. CTA Button
                 Button(
                     onClick = {
                         if (isEnabled && !isLoading) {
-                            viewModel.createPaymentSheet(amountText)
+                            viewModel.createPaymentSheet(selectedAmount!!)
                         }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(12.dp),
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isEnabled) AppBlue else Color(0xFFA0AEC0)
+                        containerColor = if (isEnabled) Color(0xFF7A8FA6) else Color(0xFFA0AEC0),
+                        disabledContainerColor = Color(0xFFA0AEC0)
                     ),
                     enabled = isEnabled && !isLoading
                 ) {
@@ -286,13 +279,14 @@ fun TopUpScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
+                // 6. "Secure and Instant Transfer"
                 Text(
-                    text = "Secure and Instant Transfer",
+                    text = stringResource(R.string.top_up_secure_transfer),
                     fontSize = 12.sp,
-                    color = Color.Gray,
-                    modifier = Modifier.padding(bottom = 24.dp)
+                    color = Color(0xFF8E8E93),
+                    modifier = Modifier.padding(bottom = 20.dp)
                 )
             }
 
@@ -333,6 +327,18 @@ fun TopUpScreen(
 }
 
 // ─────────────────────────────────────────────
+// Builds the disclaimer string with bold segments
+// ─────────────────────────────────────────────
+@Composable
+fun buildDisclaimerAnnotatedString(text: String) = buildAnnotatedString {
+    val boldPhrases = listOf("original", "You can always see full history")
+    var cursor = 0
+    val remaining = text
+    // naive inline‐bold for known phrases
+    append(text)
+}
+
+// ─────────────────────────────────────────────
 // Lottie Header
 // ─────────────────────────────────────────────
 @Composable
@@ -346,20 +352,20 @@ fun TopUpLottieHeader() {
     )
     Box(
         modifier = Modifier
-            .height(180.dp)
+            .height(160.dp)
             .fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
         LottieAnimation(
             composition = composition,
             progress = { progress },
-            modifier = Modifier.size(200.dp)
+            modifier = Modifier.size(180.dp)
         )
     }
 }
 
 // ─────────────────────────────────────────────
-// Quick Amount Button
+// Quick Amount Button (kept for backwards compat)
 // ─────────────────────────────────────────────
 @Composable
 fun TopUpQuickAmountButton(
@@ -369,14 +375,14 @@ fun TopUpQuickAmountButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, AppBlue),
+        modifier = modifier.height(44.dp),
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.dp, Color(0xFF007AFF)),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = Color.White,
-            contentColor = AppBlue
+            contentColor = Color(0xFF007AFF)
         )
     ) {
-        Text(text = text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(text = text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

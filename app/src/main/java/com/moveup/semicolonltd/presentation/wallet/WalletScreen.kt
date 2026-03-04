@@ -227,10 +227,10 @@ fun WalletScreen(
 
                                 // Label per type
                                 val label = when (tx.type) {
-                                    "deposit"      -> "Top Up Wallet"
-                                    "payment"      -> "Joined Match"
-                                    "wallet_refund"-> "Withdraw"
-                                    "match_refund" -> "Match Refund"
+                                    "deposit"      -> stringResource(R.string.wallet_txn_top_up)
+                                    "payment"      -> stringResource(R.string.wallet_txn_joined_match)
+                                    "wallet_refund"-> stringResource(R.string.wallet_txn_withdraw)
+                                    "match_refund" -> stringResource(R.string.wallet_txn_match_refund)
                                     else           -> tx.description.ifEmpty { tx.type }
                                 }
 
@@ -396,10 +396,10 @@ fun StripeStatusCard(
     onManageAccountClick: () -> Unit
 ) {
     val (statusText, statusColor, buttonText) = when (status) {
-        StripeStatus.Connected -> Triple("Connected", StatusGreen, "Manage Account")
-        StripeStatus.Pending -> Triple("Pending", StatusRed, "Manage Account")
-        StripeStatus.Incomplete -> Triple("Incomplete", StatusYellow, "Manage Account")
-        StripeStatus.NotConnected -> Triple("Not Connected", TextGray, "Connect Stripe")
+        StripeStatus.Connected -> Triple(stringResource(R.string.stripe_status_connected), StatusGreen, stringResource(R.string.stripe_manage_account))
+        StripeStatus.Pending -> Triple(stringResource(R.string.stripe_status_pending), StatusRed, stringResource(R.string.stripe_manage_account))
+        StripeStatus.Incomplete -> Triple(stringResource(R.string.stripe_status_incomplete), StatusYellow, stringResource(R.string.stripe_manage_account))
+        StripeStatus.NotConnected -> Triple(stringResource(R.string.stripe_status_not_connected), TextGray, stringResource(R.string.stripe_connect_button))
     }
 
     Card(
@@ -431,7 +431,7 @@ fun StripeStatusCard(
 
                     Spacer(modifier = Modifier.width(12.dp))
 
-                    Text("Stripe ", color = TextBlack, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Text(stringResource(R.string.stripe_prefix) + " ", color = TextBlack, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     Text(statusText, color = statusColor, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
 
