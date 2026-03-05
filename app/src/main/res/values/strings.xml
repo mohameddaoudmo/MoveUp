@@ -153,6 +153,7 @@
     <string name="top_up_amount">Amount</string>
     <string name="top_up_enter_amount">Enter amount</string>
     <string name="top_up_available_balance">Your Available Balance</string>
+    <string name="msg_insufficient_balance">Insufficient balance. Please top up your wallet.</string>
     <string name="top_up_disclaimer">You can withdraw the amount to your original payment method (fees apply). You can always see full history of your transactions at your profile / Wallet.</string>
     <string name="top_up_secure_transfer">Secure and Instant Transfer</string>
     <string name="top_up_button_format">Top-Up %1$s %2$s</string>

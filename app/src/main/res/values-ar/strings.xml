@@ -153,6 +153,7 @@
     <string name="top_up_amount">المبلغ</string>
     <string name="top_up_enter_amount">أدخل المبلغ</string>
     <string name="top_up_available_balance">رصيدك المتاح</string>
+    <string name="msg_insufficient_balance">الرصيد غير كافٍ. يرجى شحن محفظتك.</string>
     <string name="top_up_disclaimer">يمكنك سحب المبلغ إلى وسيلة الدفع الأصلية (تطبق رسوم). يمكنك دائما رؤية تاريخ معاملاتك بالكامل في ملفك الشخصي / المحفظة.</string>
     <string name="top_up_secure_transfer">تحويل آمن وفوري</string>
     <string name="top_up_button_format">شحن %1$s %2$s</string>

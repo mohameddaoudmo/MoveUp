@@ -291,7 +291,14 @@ fun WithdrawScreen(
                 Button(
                     onClick = {
                         if (isEnabled && !isLoading) {
-                            viewModel.withdraw(amountText)
+                            val amount = amountText.toDoubleOrNull() ?: 0.0
+                            val balance = displayBalance.toDoubleOrNull() ?: 0.0
+                            
+                            if (amount > balance) {
+                                errorMessage = context.getString(R.string.msg_insufficient_balance)
+                            } else {
+                                viewModel.withdraw(amountText)
+                            }
                         }
                     },
                     modifier = Modifier
