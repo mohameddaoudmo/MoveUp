@@ -29,7 +29,8 @@ class AddNewMatchViewModel @Inject constructor(
     private val userPreferencesManager: com.moveup.semicolonltd.data.local.UserPreferencesManager,
     private val locationHelper: LocationHelper,
     private val globalErrorManager: GlobalErrorManager,
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val settingsRepository: com.moveup.semicolonltd.domain.repository.SettingsRepository
 ) : ViewModel() {
 
     private val _nearbyPlaygroundsState = MutableStateFlow<UiState<List<Playground>>>(UiState.Loading)
@@ -47,6 +48,33 @@ class AddNewMatchViewModel @Inject constructor(
     init {
         loadNearbyPlaygrounds()
         loadStripeConnectStatus()
+        loadPlatformFees()
+    }
+
+    private val _feeRate = MutableStateFlow(0.037) // Default 3.7% fallback
+    val feeRate: StateFlow<Double> = _feeRate.asStateFlow()
+
+    private fun loadPlatformFees() {
+        viewModelScope.launch {
+            when (val result = settingsRepository.getSettings()) {
+                is com.moveup.semicolonltd.core.util.Resource.Success -> {
+                    // Find the setting with key "fees"
+                    val feeItem = result.data?.data?.data?.find { it.key == "fees" }
+                    if (feeItem != null && feeItem.value != null) {
+                        try {
+                            val feeVal = feeItem.value.toString().toDouble()
+                            _feeRate.value = feeVal
+                        } catch (e: Exception) {
+                            // Keep default
+                        }
+                    }
+                }
+                is com.moveup.semicolonltd.core.util.Resource.Error -> {
+                    // Keep default 3.7%
+                }
+                else -> {}
+            }
+        }
     }
 
     fun loadStripeConnectStatus() {

@@ -61,6 +61,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var globalErrorManager: GlobalErrorManager
 
+    @Inject
+    lateinit var userPreferencesManager: com.moveup.semicolonltd.data.local.UserPreferencesManager
+
     /** Holds a pending notification navigation that Compose will consume once the NavController is ready. */
     private val pendingNotificationDestination = mutableStateOf<NotificationDestination?>(null)
 
@@ -124,6 +127,8 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             val connectivityObserver = remember { NetworkConnectivityObserver(context) }
             val errorState by globalErrorManager.state.collectAsState()
+            val currentLanguage by userPreferencesManager.language.collectAsState(initial = "en")
+            val layoutDirection = if (currentLanguage == "ar") androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
 
             // Observe network connectivity
             LaunchedEffect(Unit) {
@@ -155,8 +160,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            MoveUpTheme {
-                val darkTheme = isSystemInDarkTheme()
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides layoutDirection) {
+                MoveUpTheme {
+                    val darkTheme = isSystemInDarkTheme()
 
                 val view = LocalView.current
                 val window = (view.context as Activity).window
@@ -237,6 +243,7 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
+                }
                 }
             }
         }

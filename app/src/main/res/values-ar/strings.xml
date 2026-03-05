@@ -7,7 +7,6 @@
     <string name="label_playground_rating">★ 5.0</string>
     <string name="format_players_side">%1$d ضد %1$d</string>
     <string name="format_price">%1$s %2$s</string>
-    <string name="format_players_count">%1$d/%2$d</string>
 
     <!-- Player Home Screen -->
     <string name="hello_guest">مرحبا ضيف!</string>
@@ -262,6 +261,11 @@
     <string name="title_location">الموقع</string>
     <string name="title_notes">ملاحظات</string>
     <string name="format_players">%s لاعبين</string>
+    <string name="format_players_count">%d لاعبين</string>
+    <string name="label_received_per_player">المستلم لكل لاعب</string>
+    <string name="format_fees">الرسوم: %1$s%2$s</string>
+    <string name="label_notes">ملاحظات:</string>
+    <string name="msg_uncompleted_phone">رقم هاتف غير مكتمل.</string>
     <string name="label_map_placeholder">خريطة الموقع</string>
 
     <string name="label_owner">المالك</string>

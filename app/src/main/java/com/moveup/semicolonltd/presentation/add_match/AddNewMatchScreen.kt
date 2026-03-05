@@ -161,6 +161,7 @@ fun AddNewMatchScreen(
     val searchPlaygroundsState by viewModel.searchPlaygroundsState.collectAsState()
     val selectedPlaygroundDetails by viewModel.selectedPlaygroundDetails.collectAsState()
     val createMatchState by viewModel.createMatchState.collectAsState()
+    val feeRate by viewModel.feeRate.collectAsState()
     val stripeGateState by viewModel.stripeGateState.collectAsState()
     val onboardingUrl by viewModel.onboardingUrl.collectAsState()
     val loginLinkUrl by viewModel.loginLinkUrl.collectAsState()
@@ -522,7 +523,7 @@ fun AddNewMatchScreen(
             // Content Switcher
             Box(modifier = Modifier.weight(1f)) {
                 when (currentStep) {
-                    0 -> IntroStep()
+                    0 ->  IntroStep()
                     -1 -> when (val state = stripeGateState) {
                         is StripeGateState.Loading -> StripeConnectGate(
                             isLoading = true,
@@ -552,7 +553,7 @@ fun AddNewMatchScreen(
                             onActionClick = { viewModel.fetchManageAccountUrl() },
                             onRefreshClick = { viewModel.loadStripeConnectStatus() }
                         )
-                        is StripeGateState.Active -> { /* LaunchedEffect navigates away */ }
+                        is StripeGateState.Active -> { currentStep =0 }
                     }
                     1 -> Step1Where(
 
@@ -577,7 +578,7 @@ fun AddNewMatchScreen(
                         playgroundDetails = selectedPlaygroundDetails,
                         onUpdate = { formData = it }
                     )
-                    4 -> Step4Payment(formData) { formData = it }
+                    4 -> Step4Payment(formData, feeRate = feeRate) { formData = it }
                     5 -> SuccessStep(
                         matchId = createdMatchId,
                         onViewMatch = { matchId ->
@@ -1501,7 +1502,7 @@ fun RadioButtonOption(selected: Boolean, label: String, onClick: () -> Unit) {
 
 // --- Step 4: Payment ---
 @Composable
-fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
+fun Step4Payment(data: MatchFormData, feeRate: Double, onUpdate: (MatchFormData) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
         
         Row(
@@ -1512,7 +1513,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
             // Price Per Player
             Column(modifier = Modifier.weight(0.45f)) {
                 Text(
-                    text = "Price Per Player",
+                    text = stringResource(R.string.label_price_per_player),
                     fontWeight = FontWeight.SemiBold,
                     color = Color.Black,
                     fontSize = 14.sp
@@ -1522,8 +1523,9 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                     value = data.price,
                     onValueChange = { newPrice ->
                         val priceNum = newPrice.toDoubleOrNull() ?: 0.0
-                        // If Price = Received * 1.037, then Received = Price / 1.037
-                        val received = if (priceNum > 0) String.format(Locale.US, "%.2f", priceNum / 1.037) else ""
+                        // If Price = Received * (1 + feeRate), then Received = Price / (1 + feeRate)
+                        val multiplier = 1.0 + feeRate
+                        val received = if (priceNum > 0) String.format(java.util.Locale.US, "%.2f", priceNum / multiplier) else ""
                         onUpdate(data.copy(price = newPrice, receivedPrice = received))
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -1541,7 +1543,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                 val r = data.receivedPrice.toDoubleOrNull() ?: 0.0
                 val fee = if (p > 0 && r > 0 && p > r) (p - r) else 0.0
                 Text(
-                    text = "Fees: ${String.format(Locale.US, "%.2f", fee)}${data.currency}",
+                    text = stringResource(R.string.format_fees, String.format(java.util.Locale.US, "%.2f", fee), data.currency),
                     color = Color.Gray,
                     fontSize = 12.sp
                 )
@@ -1560,7 +1562,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
             // Received Per Player
             Column(modifier = Modifier.weight(0.45f)) {
                 Text(
-                    text = "Received Per Player",
+                    text = stringResource(R.string.label_received_per_player),
                     fontWeight = FontWeight.SemiBold,
                     color = Color.Black,
                     fontSize = 14.sp
@@ -1570,8 +1572,9 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                     value = data.receivedPrice,
                     onValueChange = { newReceived ->
                         val recNum = newReceived.toDoubleOrNull() ?: 0.0
-                        // Price = Received * 1.037
-                        val price = if (recNum > 0) String.format(Locale.US, "%.2f", recNum * 1.037) else ""
+                        // Price = Received * (1 + feeRate)
+                        val multiplier = 1.0 + feeRate
+                        val price = if (recNum > 0) String.format(java.util.Locale.US, "%.2f", recNum * multiplier) else ""
                         onUpdate(data.copy(receivedPrice = newReceived, price = price))
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -1592,7 +1595,7 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
         
         // Notes Section
         Text(
-            text = "Notes:",
+            text = stringResource(R.string.label_notes),
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
             color = Color.Black
@@ -1600,9 +1603,9 @@ fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
         
         val notes = listOf(
-            "Uncompleted Number Phone.",
-            "Uncompleted Number Phone.",
-            "Uncompleted Number Phone."
+            stringResource(R.string.msg_uncompleted_phone),
+            stringResource(R.string.msg_uncompleted_phone),
+            stringResource(R.string.msg_uncompleted_phone)
         )
         notes.forEach { note ->
             Row(modifier = Modifier.padding(bottom = 12.dp)) {
