@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.moveup.semicolonltd.data.local.UserPreferencesManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -23,11 +26,18 @@ class SplashViewModel @Inject constructor(
          data class NavigateToHome(val role: String) : SplashEvent()
     }
 
+    private val _savedLanguage = MutableStateFlow("en")
+    val savedLanguage: StateFlow<String> = _savedLanguage.asStateFlow()
+
     private val _uiEvent = Channel<SplashEvent>()
     val uiEvent = _uiEvent.receiveAsFlow()
 
     fun checkAuthState() {
         viewModelScope.launch {
+            // Load saved language first
+            val lang = userPreferencesManager.language.first()
+            _savedLanguage.value = lang
+
             val token = userPreferencesManager.authToken.first()
             val role = userPreferencesManager.selectedRole.first()
             val onBoarding = userPreferencesManager.isOnboardingCompleted.first()

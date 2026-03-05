@@ -25,6 +25,8 @@ import com.moveup.semicolonltd.R
 import com.moveup.semicolonltd.domain.model.Playground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.res.stringResource
+
 
 
 
@@ -154,7 +156,7 @@ fun PlaygroundCard(item: Playground, onClick: () -> Unit) {
                 .padding(top = 16.dp, end = 16.dp)
         ) {
             Text(
-                text = "★ 5.0", // Mock rating
+                text = stringResource(R.string.label_playground_rating), // Mock rating
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -175,7 +177,7 @@ fun PlaygroundCard(item: Playground, onClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             
-            val distanceText = item.distance?.let { String.format("%.1f Km", it / 1000) } ?: "N/A"
+            val distanceText = item.distance?.let { String.format(stringResource(R.string.format_distance_km), it / 1000) } ?: stringResource(R.string.label_distance_na)
             Text(
                 text = "📍 $distanceText",
                 color = Color.LightGray,

@@ -83,7 +83,7 @@ class AddNewMatchViewModel @Inject constructor(
                 val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
                 // Reuse onboarding link to redirect user to complete Stripe setup
                 val response = apiService.getStripeOnboardingLink(formattedToken)
-                _loginLinkUrl.value = response.url ?: "ERROR:No URL returned"
+                _loginLinkUrl.value = response.data?.url ?: "ERROR:No URL returned"
             } catch (e: Exception) {
                 _loginLinkUrl.value = "ERROR:${e.message ?: "Failed"}"
             }
@@ -108,7 +108,7 @@ class AddNewMatchViewModel @Inject constructor(
                 }
                 val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
                 val response = apiService.getStripeOnboardingLink(formattedToken)
-                _onboardingUrl.value = response.url ?: "ERROR:No URL returned"
+                _onboardingUrl.value = response.data?.url ?: "ERROR:No URL returned"
             } catch (e: Exception) {
                 _onboardingUrl.value = "ERROR:${e.message ?: "Failed to get onboarding link"}"
             }

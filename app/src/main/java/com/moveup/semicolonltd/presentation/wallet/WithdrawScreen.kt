@@ -47,6 +47,10 @@ fun WithdrawScreen(
 
     var successMessage by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var showResultScreen by remember { mutableStateOf<Boolean>(false) }
+    var isResultSuccess by remember { mutableStateOf<Boolean>(true) }
+    var resultTitle by remember { mutableStateOf<String>("") }
+    var resultSubtitle by remember { mutableStateOf<String>("") }
 
     // Derive display balance + currency
     val (displayBalance, displayCurrency) = when (val s = balanceState) {
@@ -58,15 +62,19 @@ fun WithdrawScreen(
     LaunchedEffect(withdrawState) {
         when (val state = withdrawState) {
             is WithdrawState.Success -> {
-                successMessage = state.data.message ?: context.getString(R.string.payment_success)
+                isResultSuccess = true
+                resultTitle = "Withdraw Confirmed"
+                resultSubtitle = state.data.message ?: "Congratulations! Your Withdraw Process Confirmed."
+                showResultScreen = true
                 viewModel.resetWithdrawState()
                 viewModel.loadBalance()
                 viewModel.loadTransactions()
-                kotlinx.coroutines.delay(1500)
-                onBackClick()
             }
             is WithdrawState.Error -> {
-                errorMessage = state.message
+                isResultSuccess = false
+                resultTitle = "Oops! Something didn't work"
+                resultSubtitle = state.message
+                showResultScreen = true
                 viewModel.resetWithdrawState()
             }
             else -> {}
@@ -82,6 +90,23 @@ fun WithdrawScreen(
         isLoading -> stringResource(R.string.withdraw_button_loading)
         isEnabled -> stringResource(R.string.withdraw_button_format, amountText, displayCurrency.ifEmpty { "" })
         else -> stringResource(R.string.withdraw_button_default)
+    }
+
+    if (showResultScreen) {
+        PaymentResultScreen(
+            isSuccess = isResultSuccess,
+            title = resultTitle,
+            subtitle = resultSubtitle,
+            buttonText = if (isResultSuccess) "Back to Wallet" else "Retry",
+            onButtonClick = {
+                if (isResultSuccess) {
+                    onBackClick() // navigate back to wallet
+                } else {
+                    showResultScreen = false // retry
+                }
+            }
+        )
+        return
     }
 
     Scaffold(

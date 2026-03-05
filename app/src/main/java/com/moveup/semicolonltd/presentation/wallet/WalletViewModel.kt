@@ -165,7 +165,7 @@ class WalletViewModel @Inject constructor(
                 }
                 val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
                 val response = apiService.getStripeLoginLink(formattedToken)
-                _stripeLoginUrl.value = response.url ?: "ERROR:No URL returned"
+                _stripeLoginUrl.value = response.data?.url ?: "ERROR:No URL returned"
             } catch (e: Exception) {
                 _stripeLoginUrl.value = "ERROR:${e.message ?: "Failed to get login link"}"
             }

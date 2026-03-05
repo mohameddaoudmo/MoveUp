@@ -104,7 +104,7 @@ fun MatchItemCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${match.playersPerSide}-a-side • @${match.organizer.firstName} ${match.organizer.lastName}",
+                    text = "${stringResource(R.string.format_players_side, match.playersPerSide)} • @${match.organizer.firstName} ${match.organizer.lastName}",
                     fontSize = 14.sp,
                     color = textColor,
                     maxLines = 1

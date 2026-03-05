@@ -133,8 +133,9 @@ data class MatchFormData(
     val gameType: String = "5 a side",
     val isPrivate: Boolean = false,
     val gender: String = "co_ed",
-    val price: String = "10",
-    val currency: String = "EGP",
+    val price: String = "10.37",
+    val receivedPrice: String = "10",
+    val currency: String = "GBP",
     val paidOnline: Boolean = true,
     val refundEnabled: Boolean = false,
     // Validation Errors
@@ -1502,59 +1503,121 @@ fun RadioButtonOption(selected: Boolean, label: String, onClick: () -> Unit) {
 @Composable
 fun Step4Payment(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text(stringResource(R.string.title_payment_options), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black)
-        Spacer(modifier = Modifier.height(12.dp))
         
-        RadioButtonOption(
-            selected = true, 
-            label = stringResource(R.string.option_paid_online), 
-            onClick = { /* No-op, forced selection */ }
-        )
-        // Pay at Venue option removed as per requirement
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(modifier = Modifier.weight(0.6f)) {
-                Text(stringResource(R.string.label_price_per_player), fontWeight = FontWeight.Normal, color =Color.Black )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Price Per Player
+            Column(modifier = Modifier.weight(0.45f)) {
+                Text(
+                    text = "Price Per Player",
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.Black,
+                    fontSize = 14.sp
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = data.price,
-                    onValueChange = { onUpdate(data.copy(price = it)) },
+                    onValueChange = { newPrice ->
+                        val priceNum = newPrice.toDoubleOrNull() ?: 0.0
+                        // If Price = Received * 1.037, then Received = Price / 1.037
+                        val received = if (priceNum > 0) String.format(Locale.US, "%.2f", priceNum / 1.037) else ""
+                        onUpdate(data.copy(price = newPrice, receivedPrice = received))
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(12.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(0.4f)) {
-                Text(stringResource(R.string.label_currency), fontWeight = FontWeight.Normal, color =Color.Black)
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = "EGP", // Hardcoded constant
-                    onValueChange = {},
-                    readOnly = true,
-                    enabled = false, // Not clickable/focusable
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        disabledTextColor = Color.Black,
-                        disabledBorderColor = Color.LightGray.copy(alpha = 0.5f),
-                        disabledContainerColor = Color.White
+                        focusedBorderColor = BrandBlue,
+                        unfocusedBorderColor = Color(0xFFE5E7EB)
                     )
                 )
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                // Fees label
+                val p = data.price.toDoubleOrNull() ?: 0.0
+                val r = data.receivedPrice.toDoubleOrNull() ?: 0.0
+                val fee = if (p > 0 && r > 0 && p > r) (p - r) else 0.0
+                Text(
+                    text = "Fees: ${String.format(Locale.US, "%.2f", fee)}${data.currency}",
+                    color = Color.Gray,
+                    fontSize = 12.sp
+                )
+            }
+            
+            // Swap Icon
+            Text(
+                text = "⇄",
+                color = Color.Black,
+                fontSize = 20.sp,
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .padding(top = 16.dp) // align roughly with text fields
+            )
+            
+            // Received Per Player
+            Column(modifier = Modifier.weight(0.45f)) {
+                Text(
+                    text = "Received Per Player",
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.Black,
+                    fontSize = 14.sp
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = data.receivedPrice,
+                    onValueChange = { newReceived ->
+                        val recNum = newReceived.toDoubleOrNull() ?: 0.0
+                        // Price = Received * 1.037
+                        val price = if (recNum > 0) String.format(Locale.US, "%.2f", recNum * 1.037) else ""
+                        onUpdate(data.copy(receivedPrice = newReceived, price = price))
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = BrandBlue,
+                        unfocusedBorderColor = Color(0xFFE5E7EB)
+                    )
+                )
+                
+                // Invisible spacer to match the left column's height
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(text = " ", fontSize = 12.sp)
             }
         }
         
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(stringResource(R.string.msg_payout_info), fontSize = 12.sp, color = Color.Gray, fontWeight = FontWeight.Normal)
+        Spacer(modifier = Modifier.height(32.dp))
         
-        Spacer(modifier = Modifier.height(24.dp))
+        // Notes Section
+        Text(
+            text = "Notes:",
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            color = Color.Black
+        )
+        Spacer(modifier = Modifier.height(16.dp))
         
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(
-                checked = data.refundEnabled,
-                onCheckedChange = { onUpdate(data.copy(refundEnabled = it)) },
-                colors = CheckboxDefaults.colors(checkedColor = BrandBlue)
-            )
-            Text(stringResource(R.string.option_refund), fontWeight = FontWeight.Normal, color =Color.Black)
+        val notes = listOf(
+            "Uncompleted Number Phone.",
+            "Uncompleted Number Phone.",
+            "Uncompleted Number Phone."
+        )
+        notes.forEach { note ->
+            Row(modifier = Modifier.padding(bottom = 12.dp)) {
+                Text(
+                    text = "•",
+                    fontSize = 14.sp,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Text(
+                    text = note,
+                    fontSize = 14.sp,
+                    color = Color.DarkGray
+                )
+            }
         }
     }
 }

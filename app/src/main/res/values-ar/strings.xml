@@ -1,9 +1,17 @@
 <resources>
     <string name="app_name">موف أب</string>
 
+    <!-- Match &amp; Playground Item Labels -->
+    <string name="format_distance_km">%.1f كم</string>
+    <string name="label_distance_na">غير متاح</string>
+    <string name="label_playground_rating">★ 5.0</string>
+    <string name="format_players_side">%1$d ضد %1$d</string>
+    <string name="format_price">%1$s %2$s</string>
+    <string name="format_players_count">%1$d/%2$d</string>
+
     <!-- Player Home Screen -->
     <string name="hello_guest">مرحبا ضيف!</string>
-    <string name="hello_user">مرحبا %1!</string>
+    <string name="hello_user">مرحبا %1$s!</string>
     <string name="player_default_name">لاعب</string>
     <string name="ready_to_join_message">جاهز تنضم لمباراة اليوم؟</string>
     <string name="action_add">إضافة</string>
@@ -148,7 +156,7 @@
     <string name="top_up_available_balance">رصيدك المتاح</string>
     <string name="top_up_disclaimer">يمكنك سحب المبلغ إلى وسيلة الدفع الأصلية (تطبق رسوم). يمكنك دائما رؤية تاريخ معاملاتك بالكامل في ملفك الشخصي / المحفظة.</string>
     <string name="top_up_secure_transfer">تحويل آمن وفوري</string>
-    <string name="top_up_button_format">شحن %1 %2</string>
+    <string name="top_up_button_format">شحن %1$s %2$s</string>
     <string name="top_up_button_loading">جاري التحميل...</string>
     <string name="top_up_button_default">أدخل المبلغ</string>
     <string name="content_desc_increase_amount">Increase amount</string>
@@ -156,7 +164,7 @@
     <!-- Withdraw Screen -->
     <string name="withdraw_title">سحب رصيد</string>
     <string name="withdraw_button_loading">جاري طلب السحب...</string>
-    <string name="withdraw_button_format">سحب %1 %2</string>
+    <string name="withdraw_button_format">سحب %1$s %2$s</string>
     <string name="withdraw_button_default">أدخل المبلغ</string>
     <string name="withdraw_attention">انتباه!</string>
     <string name="withdraw_note">يرجى العلم أن رسوم السحب ثابتة وهي 2 دولار بالإضافة إلى 2.9%</string>

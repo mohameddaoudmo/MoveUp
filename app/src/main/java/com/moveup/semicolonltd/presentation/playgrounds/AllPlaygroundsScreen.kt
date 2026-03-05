@@ -217,7 +217,7 @@ fun PlaygroundCardItem(
                 .padding(top = 16.dp, end = 16.dp)
         ) {
             Text(
-                text = "★ 5.0", // Mock rating
+                text = stringResource(R.string.label_playground_rating), // Mock rating
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -238,7 +238,7 @@ fun PlaygroundCardItem(
             )
             Spacer(modifier = Modifier.height(4.dp))
             
-            val distanceText = playground.distance?.let { String.format("%.1f Km", it / 1000) } ?: "N/A"
+            val distanceText = playground.distance?.let { String.format(stringResource(R.string.format_distance_km), it / 1000) } ?: stringResource(R.string.label_distance_na)
             Text(
                 text = "📍 $distanceText",
                 color = Color.LightGray,

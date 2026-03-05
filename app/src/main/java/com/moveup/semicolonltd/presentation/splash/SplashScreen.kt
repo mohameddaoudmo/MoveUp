@@ -1,5 +1,6 @@
 ﻿package com.moveup.semicolonltd.presentation.splash
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.moveup.semicolonltd.R
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 @Composable
 fun SplashScreen(
@@ -44,11 +48,26 @@ fun SplashScreen(
     // State to control the animation trigger
     var startAnimation by remember { mutableStateOf(false) }
 
+    val savedLanguage by viewModel.savedLanguage.collectAsState()
+    val context = LocalContext.current
+
+    // Apply saved locale on startup
+    LaunchedEffect(savedLanguage) {
+        if (savedLanguage.isNotEmpty()) {
+            val locale = Locale(savedLanguage)
+            Locale.setDefault(locale)
+            val config = Configuration(context.resources.configuration)
+            config.setLocale(locale)
+            @Suppress("DEPRECATION")
+            context.resources.updateConfiguration(config, context.resources.displayMetrics)
+        }
+    }
+
     // Trigger the animation after a very short delay when the screen loads
     LaunchedEffect(Unit) {
         delay(300) // Optional small delay before animation starts
         startAnimation = true
-        
+
         // Wait for animation AND check auth state
         delay(1500) // Ensure animation finishes
         viewModel.checkAuthState()

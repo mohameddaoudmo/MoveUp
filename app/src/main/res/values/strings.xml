@@ -1,6 +1,14 @@
 ﻿<resources>
     <string name="app_name">Move Up</string>
     
+    <!-- Match & Playground Item Labels -->
+    <string name="format_distance_km">%.1f Km</string>
+    <string name="label_distance_na">N/A</string>
+    <string name="label_playground_rating">★ 5.0</string>
+    <string name="format_players_side">%1$d-a-side</string>
+    <string name="format_price">%1$s %2$s</string>
+    <string name="format_players_count">%1$d/%2$d</string>
+
     <!-- Player Home Screen -->
     <string name="hello_guest">Hello, Guest!</string>
     <string name="hello_user">Hello, %1$s!</string>

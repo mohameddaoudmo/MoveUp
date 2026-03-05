@@ -50,6 +50,10 @@ fun TopUpScreen(
 
     var paymentSuccessMessage by remember { mutableStateOf<String?>(null) }
     var paymentErrorMessage by remember { mutableStateOf<String?>(null) }
+    var showResultScreen by remember { mutableStateOf<Boolean>(false) }
+    var isResultSuccess by remember { mutableStateOf<Boolean>(true) }
+    var resultTitle by remember { mutableStateOf<String>("") }
+    var resultSubtitle by remember { mutableStateOf<String>("") }
 
     // Derive display balance + currency
     val (displayBalance, displayCurrency) = when (val s = balanceState) {
@@ -61,7 +65,11 @@ fun TopUpScreen(
     val paymentSheet = rememberPaymentSheet { paymentResult ->
         when (paymentResult) {
             is PaymentSheetResult.Completed -> {
-                paymentSuccessMessage = context.getString(R.string.payment_success)
+                isResultSuccess = true
+                resultTitle = "Top-Up Confirmed"
+                resultSubtitle = "Congratulations! Your Payment Process Confirmed."
+                showResultScreen = true
+                
                 viewModel.resetPaymentState()
                 viewModel.loadBalance()
                 viewModel.loadTransactions()
@@ -71,10 +79,10 @@ fun TopUpScreen(
                 viewModel.resetPaymentState()
             }
             is PaymentSheetResult.Failed -> {
-                paymentErrorMessage = context.getString(
-                    R.string.payment_failed,
-                    paymentResult.error.message ?: ""
-                )
+                isResultSuccess = false
+                resultTitle = "Oops! Something didn't work"
+                resultSubtitle = "An unexpected issue occurred while processing your request.\\n${paymentResult.error.message ?: ""}"
+                showResultScreen = true
                 viewModel.resetPaymentState()
             }
         }
@@ -110,7 +118,10 @@ fun TopUpScreen(
                 )
             }
             is PaymentSheetState.Error -> {
-                paymentErrorMessage = state.message
+                isResultSuccess = false
+                resultTitle = "Oops! Something didn't work"
+                resultSubtitle = state.message
+                showResultScreen = true
                 viewModel.resetPaymentState()
             }
             else -> {}
@@ -124,6 +135,23 @@ fun TopUpScreen(
         isLoading -> stringResource(R.string.top_up_button_loading)
         isEnabled -> stringResource(R.string.top_up_button_format, selectedAmount!!, displayCurrency.ifEmpty { "" })
         else -> stringResource(R.string.top_up_button_default)
+    }
+
+    if (showResultScreen) {
+        PaymentResultScreen(
+            isSuccess = isResultSuccess,
+            title = resultTitle,
+            subtitle = resultSubtitle,
+            buttonText = if (isResultSuccess) "Back to Wallet" else "Retry",
+            onButtonClick = {
+                if (isResultSuccess) {
+                    onBackClick() // navigate back to wallet
+                } else {
+                    showResultScreen = false // retry
+                }
+            }
+        )
+        return
     }
 
     Scaffold(
