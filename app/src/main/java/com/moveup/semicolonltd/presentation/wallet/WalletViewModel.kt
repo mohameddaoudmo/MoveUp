@@ -36,12 +36,12 @@ class WalletViewModel @Inject constructor(
 
     private val _stripeConnectStatus = MutableStateFlow<StripeConnectStatusState>(StripeConnectStatusState.Loading)
     val stripeConnectStatus: StateFlow<StripeConnectStatusState> = _stripeConnectStatus.asStateFlow()
-
     init {
         loadTransactions()
         loadBalance()
         loadStripeConnectStatus()
     }
+
 
     fun createPaymentSheet(amount: String) {
         viewModelScope.launch {
@@ -164,7 +164,14 @@ class WalletViewModel @Inject constructor(
                     return@launch
                 }
                 val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
-                val response = apiService.getStripeLoginLink(formattedToken)
+                
+                val currentStatus = _stripeConnectStatus.value
+                val response = if (currentStatus is StripeConnectStatusState.Success && currentStatus.status == StripeStatus.Incomplete) {
+                    apiService.getStripeOnboardingLink(formattedToken)
+                } else {
+                    apiService.getStripeLoginLink(formattedToken)
+                }
+                
                 _stripeLoginUrl.value = response.data?.url ?: "ERROR:No URL returned"
             } catch (e: Exception) {
                 _stripeLoginUrl.value = "ERROR:${e.message ?: "Failed to get login link"}"

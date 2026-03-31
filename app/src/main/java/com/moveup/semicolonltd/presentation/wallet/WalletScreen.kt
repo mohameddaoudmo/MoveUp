@@ -62,6 +62,12 @@ fun WalletScreen(
     onWithdrawClick: () -> Unit = {},
     viewModel: WalletViewModel = hiltViewModel()
 ) {
+
+    LaunchedEffect(Unit) {
+        viewModel.loadTransactions()
+        viewModel.loadBalance()
+        viewModel.loadStripeConnectStatus()
+    }
     val balanceState by viewModel.balanceState.collectAsState()
     val transactionsState by viewModel.transactionsState.collectAsState()
     val stripeConnectStatus by viewModel.stripeConnectStatus.collectAsState()
@@ -145,8 +151,11 @@ fun WalletScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     when (val state = balanceState) {
                         is WalletBalanceState.Success -> {
+                            val balanceValue = state.data.data.balance
+                            val displayBalance = if (balanceValue % 1.0 == 0.0) balanceValue.toInt().toString() else balanceValue.toString()
+
                             WalletBalanceHeader(
-                                balance = state.data.data.balance,
+                                balance = displayBalance,
                                 currency = state.data.data.currency
                             )
                         }

@@ -11,7 +11,7 @@ interface UserRepository {
     suspend fun deleteUser(user: User)
     
     suspend fun signupPlayer(fields: Map<String, okhttp3.RequestBody>, image: okhttp3.MultipartBody.Part?): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.AuthResponseDto>>
-    suspend fun signupPlaygroundMaster(fields: Map<String, String>): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.AuthResponseDto>>
+    suspend fun signupPlaygroundMaster(fields: Map<String, okhttp3.RequestBody>, image: okhttp3.MultipartBody.Part?): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.AuthResponseDto>>
     
     suspend fun getLocations(): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.LocationsResponseDto>>
     suspend fun getProfile(token: String): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.ProfileResponseDto>>

@@ -21,6 +21,7 @@ sealed class BottomNavRoute(val route: String, val label: String) {
     object Matches : BottomNavRoute("matches", "Matches")
     object Wallet : BottomNavRoute("wallet", "Wallet")
     object Profile : BottomNavRoute("profile", "Profile")
+    object Playgrounds : BottomNavRoute("playgrounds", "Playgrounds")
     
     companion object {
         fun fromRoute(route: String): BottomNavRoute? {
@@ -30,6 +31,7 @@ sealed class BottomNavRoute(val route: String, val label: String) {
                 Matches.route -> Matches
                 Wallet.route -> Wallet
                 Profile.route -> Profile
+                Playgrounds.route -> Playgrounds
                 else -> null
             }
         }

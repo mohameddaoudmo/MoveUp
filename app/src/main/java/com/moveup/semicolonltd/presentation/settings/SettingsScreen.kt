@@ -272,7 +272,7 @@ fun SettingsScreen(
                 primaryButtonText = stringResource(R.string.dialog_logout_primary),
                 onPrimaryClick = { 
                     viewModel.logout {
-                        onNavigateToLogin()
+                        onNavigateToLogin() // Navigates to RoleSelectionScreen via NavGraph
                     }
                 },
                 secondaryButtonText = stringResource(R.string.dialog_logout_secondary),
@@ -290,7 +290,7 @@ fun SettingsScreen(
                 primaryButtonText = stringResource(R.string.dialog_delete_primary),
                 onPrimaryClick = {
                     viewModel.logout {
-                        onNavigateToLogin()
+                        onNavigateToLogin() // Navigates to RoleSelectionScreen via NavGraph
                     }
                 },
                 secondaryButtonText = stringResource(R.string.dialog_delete_secondary),

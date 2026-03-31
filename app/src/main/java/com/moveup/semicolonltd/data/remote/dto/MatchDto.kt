@@ -73,7 +73,7 @@ data class PlaygroundDto(
     @SerializedName("accessibility")
     val accessibility: Int?,
     @SerializedName("status")
-    val status: String?,
+    val status: Any?, // Can be String or Boolean
     @SerializedName("disability_parking")
     val disabilityParking: Boolean?,
     @SerializedName("disability_activity_areas")
@@ -340,7 +340,13 @@ fun PlaygroundDto.toDomain(): Playground {
                 is String -> averageRating.toDoubleOrNull() ?: 0.0
                 else -> 0.0
             }
-        } catch (e: Exception) { 0.0 }
+        } catch (e: Exception) { 0.0 },
+        isActive = when (status) {
+            is Boolean -> status
+            is String -> status.lowercase() == "active" || status.lowercase() == "true"
+            is Number -> status.toInt() == 1
+            else -> true // default to active if unknown
+        }
     )
 }
 

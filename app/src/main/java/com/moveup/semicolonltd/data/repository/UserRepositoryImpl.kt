@@ -117,10 +117,10 @@ class UserRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun signupPlaygroundMaster(fields: Map<String, String>): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.AuthResponseDto>> = flow {
+    override suspend fun signupPlaygroundMaster(fields: Map<String, okhttp3.RequestBody>, image: okhttp3.MultipartBody.Part?): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.AuthResponseDto>> = flow {
         emit(Resource.Loading())
         try {
-            val response = api.signupPlaygroundMaster(fields)
+            val response = api.signupPlaygroundMaster(fields, image)
             emit(Resource.Success(response))
         } catch (e: HttpException) {
             val errorBody = e.response()?.errorBody()?.string()

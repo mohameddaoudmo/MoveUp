@@ -42,6 +42,7 @@ class SignUpViewModel @Inject constructor(
     
     // Role
     private val _selectedRole = MutableStateFlow<String?>(null)
+    val selectedRole: StateFlow<String?> = _selectedRole.asStateFlow()
 
     // Step 1 State
     private val _firstName = MutableStateFlow("")
@@ -133,6 +134,28 @@ class SignUpViewModel @Inject constructor(
     // Validation Errors - Step 3 (Details)
     private val _emailError = MutableStateFlow<String?>(null)
     val emailError: StateFlow<String?> = _emailError.asStateFlow()
+
+    // Playground Master States
+    private val _playgroundName = MutableStateFlow("")
+    val playgroundName: StateFlow<String> = _playgroundName.asStateFlow()
+
+    private val _playgroundLocation = MutableStateFlow("")
+    val playgroundLocation: StateFlow<String> = _playgroundLocation.asStateFlow()
+
+    private val _playgroundPhone = MutableStateFlow("")
+    val playgroundPhone: StateFlow<String> = _playgroundPhone.asStateFlow()
+
+    private val _playgroundPhoneCountryCode = MutableStateFlow("+20")
+    val playgroundPhoneCountryCode: StateFlow<String> = _playgroundPhoneCountryCode.asStateFlow()
+
+    private val _playgroundNameError = MutableStateFlow<String?>(null)
+    val playgroundNameError: StateFlow<String?> = _playgroundNameError.asStateFlow()
+
+    private val _playgroundLocationError = MutableStateFlow<String?>(null)
+    val playgroundLocationError: StateFlow<String?> = _playgroundLocationError.asStateFlow()
+
+    private val _playgroundPhoneError = MutableStateFlow<String?>(null)
+    val playgroundPhoneError: StateFlow<String?> = _playgroundPhoneError.asStateFlow()
 
     private val _passwordError = MutableStateFlow<String?>(null)
     val passwordError: StateFlow<String?> = _passwordError.asStateFlow()
@@ -274,8 +297,46 @@ class SignUpViewModel @Inject constructor(
         _imageUri.value = uri
     }
     
+    // Update method for Step 2
     fun updateGender(value: String) {
         _gender.value = value
+    }
+
+    // Update methods for Playground Master Info (Step 3)
+    fun updatePlaygroundName(value: String) {
+        _playgroundName.value = value
+        _playgroundNameError.value = null
+    }
+
+    fun updatePlaygroundLocation(value: String) {
+        _playgroundLocation.value = value
+        _playgroundLocationError.value = null
+    }
+
+    fun updatePlaygroundPhone(value: String) {
+        _playgroundPhone.value = value
+        _playgroundPhoneError.value = null
+    }
+
+    fun updatePlaygroundPhoneCountryCode(code: String) {
+        _playgroundPhoneCountryCode.value = code
+    }
+
+    fun validatePlaygroundStep(): Boolean {
+        var isValid = true
+        if (_playgroundName.value.isBlank()) {
+            _playgroundNameError.value = "Playground Name is required"
+            isValid = false
+        }
+        if (_playgroundLocation.value.isBlank()) {
+            _playgroundLocationError.value = "Playground Location is required"
+            isValid = false
+        }
+        if (_playgroundPhone.value.isBlank()) {
+            _playgroundPhoneError.value = "Playground Phone is required"
+            isValid = false
+        }
+        return isValid
     }
 
     // Validate Step 1
@@ -433,6 +494,9 @@ class SignUpViewModel @Inject constructor(
             "gender" -> _genderError.value = errorMessage
             "self_ranking", "selfranking", "skill_level" -> _skillLevelError.value = errorMessage
             "image", "profile_image" -> _imageError.value = errorMessage
+            "playground_name", "name" -> _playgroundNameError.value = errorMessage
+            "playground_location" -> _playgroundLocationError.value = errorMessage
+            "playground_phone" -> _playgroundPhoneError.value = errorMessage
         }
     }
 
@@ -450,6 +514,9 @@ class SignUpViewModel @Inject constructor(
         _positionError.value = null
         _locationError.value = null
         _nationalityError.value = null
+        _playgroundNameError.value = null
+        _playgroundLocationError.value = null
+        _playgroundPhoneError.value = null
     }
     
     fun resetSignUpState() {
@@ -620,32 +687,22 @@ class SignUpViewModel @Inject constructor(
                     _signUpState.value = result
                 }
             } else {
-                // Assuming playground master also needs similar multipart update later, 
-                // but for now keeping it calling the old method logic which might break if repo not updated 
-                // actually I updated ONLY signupPlayer in Repo. 
-                // signupPlaygroundMaster takes Map<String, String>. 
-                // I should not break it. 
-                // BUT I only updated signupPlayer in Repo interface/impl. 
-                // signupPlaygroundMaster is still Map<String,String>.
-                // So I need a separate map for Master if I want to support it, 
-                // OR I should have updated both.
-                // Re-reading Repo: signupPlaygroundMaster(fields: Map<String, String>) -> untouched.
-                // So I need a separate map for Master.
+                // Add Manager specific fields
+                if (_playgroundName.value.isNotEmpty()) {
+                    createPartInMap("playground_name", _playgroundName.value)
+                }
+                if (_playgroundLocation.value.isNotEmpty()) {
+                    createPartInMap("playground_address", _playgroundLocation.value)
+                }
+                if (_playgroundPhone.value.isNotEmpty()) {
+                    createPartInMap("playground_telephone", _playgroundPhone.value)
+                }
                 
-                 val stringFields = mutableMapOf(
-                    "FirstName" to _firstName.value,
-                    "LastName" to _lastName.value,
-                    "phone" to _phoneNumber.value,
-                    "CountryCode" to _phoneCountryCode.value,
-                    "Nationality" to _countryCode.value,
-                    "email" to _email.value,
-                    "self_Ranking" to _skillLevel.value.toInt().toString(),
-                    "position_id" to "1",
-                    "gender" to _gender.value.lowercase(),
-                    "password" to _password.value,
-                    "category_id" to _selectedSport.value
-                )
-                userRepository.signupPlaygroundMaster(stringFields).collect { result ->
+                // Add default lat/lng for playground if map picker didn't populate it yet
+                createPartInMap("playground_latitude", "0.0")
+                createPartInMap("playground_longitude", "0.0")
+                
+                userRepository.signupPlaygroundMaster(fields, imagePart).collect { result ->
                    _signUpState.value = result
                 }
             }

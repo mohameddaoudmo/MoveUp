@@ -64,7 +64,7 @@ class WalletRepositoryImpl @Inject constructor(
             
             val response = apiService.withdraw(formattedToken, com.moveup.semicolonltd.data.remote.dto.WithdrawRequestDto(amount))
             
-            if (response.status == "success") {
+            if (response.status == 200) {
                 emit(Result.Success(response))
             } else {
                 emit(Result.Error(Exception(response.message)))

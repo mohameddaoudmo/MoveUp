@@ -21,10 +21,10 @@ class RoleSelectionViewModel @Inject constructor(
     init {
         // Load saved role selection
         viewModelScope.launch {
-            userPreferencesManager.selectedRole.collect { role ->
-                _selectedRole.value = when (role) {
+            userPreferencesManager.selectedRole.collect { roleString ->
+                _selectedRole.value = when (roleString?.uppercase()) {
                     "PLAYER" -> UserRole.PLAYER
-                    "MANAGER" -> UserRole.MANAGER
+                    "MANAGER", "PLAYGROUNDMASTER" -> UserRole.MANAGER
                     else -> null
                 }
             }

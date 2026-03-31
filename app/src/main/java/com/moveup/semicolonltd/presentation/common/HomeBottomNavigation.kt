@@ -14,7 +14,11 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.moveup.semicolonltd.R
 
 /**
@@ -45,7 +49,9 @@ fun UnifiedBottomNavigationBar(
     isSearchEnabled: Boolean = true,
     isMatchesEnabled: Boolean = true,
     isWalletEnabled: Boolean = true,
-    isProfileEnabled: Boolean = true
+    isProfileEnabled: Boolean = true,
+    isManager: Boolean = false,
+    onPlaygroundsClick: () -> Unit = onSearchClick // Default fallback
 ) {
     NavigationBar(
         containerColor = NavigationTheme.ContainerWhite,
@@ -65,24 +71,25 @@ fun UnifiedBottomNavigationBar(
                 unselectedTextColor = NavigationTheme.TextGray
             )
         )
-        
-        // Search
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search_title)) },
-            label = { Text(stringResource(R.string.search_title), style = MaterialTheme.typography.labelSmall) },
-            selected = currentRoute == BottomNavRoute.Search.route,
-            onClick = onSearchClick,
-            enabled = isSearchEnabled,
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = NavigationTheme.PrimaryBlue,
-                selectedTextColor = NavigationTheme.PrimaryBlue,
-                indicatorColor = Color.Transparent,
-                unselectedIconColor = NavigationTheme.TextGray,
-                unselectedTextColor = NavigationTheme.TextGray
+        // Search / Matches first for non-manager, Matches comes before Playgrounds for manager
+        if (!isManager) {
+            NavigationBarItem(
+                icon = { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search_title)) },
+                label = { Text(stringResource(R.string.search_title), style = MaterialTheme.typography.labelSmall) },
+                selected = currentRoute == BottomNavRoute.Search.route,
+                onClick = onSearchClick,
+                enabled = isSearchEnabled,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = NavigationTheme.PrimaryBlue,
+                    selectedTextColor = NavigationTheme.PrimaryBlue,
+                    indicatorColor = Color.Transparent,
+                    unselectedIconColor = NavigationTheme.TextGray,
+                    unselectedTextColor = NavigationTheme.TextGray
+                )
             )
-        )
-        
-        // Matches
+        }
+
+        // Matches (shown for both player and manager)
         NavigationBarItem(
             icon = { Icon(Icons.Default.SportsSoccer, contentDescription = stringResource(R.string.tab_matches)) },
             label = { Text(stringResource(R.string.tab_matches), style = MaterialTheme.typography.labelSmall) },
@@ -97,23 +104,51 @@ fun UnifiedBottomNavigationBar(
                 unselectedTextColor = NavigationTheme.TextGray
             )
         )
-        
-        // Wallet
-        NavigationBarItem(
-            icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = stringResource(R.string.tab_wallet)) },
-            label = { Text(stringResource(R.string.tab_wallet), style = MaterialTheme.typography.labelSmall) },
-            selected = currentRoute == BottomNavRoute.Wallet.route,
-            onClick = onWalletClick,
-            enabled = isWalletEnabled,
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = NavigationTheme.PrimaryBlue,
-                selectedTextColor = NavigationTheme.PrimaryBlue,
-                indicatorColor = Color.Transparent,
-                unselectedIconColor = NavigationTheme.TextGray,
-                unselectedTextColor = NavigationTheme.TextGray
+
+        // Playgrounds tab (Manager only — replaces Search, appears after Matches)
+        if (isManager) {
+            NavigationBarItem(
+                icon = { Icon(painter = painterResource(id = R.drawable.playground), contentDescription = "Playgrounds", modifier = androidx.compose.ui.Modifier.size(24.dp)) },
+                label = { Text("Playgrounds", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp) },
+                selected = currentRoute == BottomNavRoute.Playgrounds.route,
+                onClick = onPlaygroundsClick,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = NavigationTheme.PrimaryBlue,
+                    selectedTextColor = NavigationTheme.PrimaryBlue,
+                    indicatorColor = Color.Transparent,
+                    unselectedIconColor = NavigationTheme.TextGray,
+                    unselectedTextColor = NavigationTheme.TextGray
+                )
             )
-        )
-        
+        }
+        if (!  isManager) {
+
+            // Wallet
+            NavigationBarItem(
+                icon = {
+                    Icon(
+                        Icons.Default.AccountBalanceWallet,
+                        contentDescription = stringResource(R.string.tab_wallet)
+                    )
+                },
+                label = {
+                    Text(
+                        stringResource(R.string.tab_wallet),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                },
+                selected = currentRoute == BottomNavRoute.Wallet.route,
+                onClick = onWalletClick,
+                enabled = isWalletEnabled,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = NavigationTheme.PrimaryBlue,
+                    selectedTextColor = NavigationTheme.PrimaryBlue,
+                    indicatorColor = Color.Transparent,
+                    unselectedIconColor = NavigationTheme.TextGray,
+                    unselectedTextColor = NavigationTheme.TextGray
+                )
+            )
+        }
         // Profile
         NavigationBarItem(
             icon = { Icon(Icons.Default.PersonOutline, contentDescription = stringResource(R.string.tab_profile)) },
@@ -151,7 +186,9 @@ fun HomeBottomNavigation(
     isSearchEnabled: Boolean = true,
     isMatchesEnabled: Boolean = true,
     isWalletEnabled: Boolean = true,
-    isProfileEnabled: Boolean = true
+    isProfileEnabled: Boolean = true,
+    isManager: Boolean = false,
+    onPlaygroundsClick: () -> Unit = onSearchClick
 ) {
     UnifiedBottomNavigationBar(
         currentRoute = currentRoute,
@@ -163,6 +200,8 @@ fun HomeBottomNavigation(
         isSearchEnabled = isSearchEnabled,
         isMatchesEnabled = isMatchesEnabled,
         isWalletEnabled = isWalletEnabled,
-        isProfileEnabled = isProfileEnabled
+        isProfileEnabled = isProfileEnabled,
+        isManager = isManager,
+        onPlaygroundsClick = onPlaygroundsClick
     )
 }

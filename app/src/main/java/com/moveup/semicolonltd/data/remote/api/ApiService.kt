@@ -97,6 +97,28 @@ interface ApiService {
         @Path("id") id: String
     ): com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto
 
+    @GET("playground/my-active-playground")
+    suspend fun getMyActivePlaygrounds(
+        @retrofit2.http.Header("Authorization") token: String
+    ): PaginatedPlaygroundResponseDto
+
+    @GET("playground/my-inactive-playground")
+    suspend fun getMyInactivePlaygrounds(
+        @retrofit2.http.Header("Authorization") token: String
+    ): PaginatedPlaygroundResponseDto
+
+    @retrofit2.http.POST("playground/deactivite/{id}")
+    suspend fun deactivatePlayground(
+        @retrofit2.http.Header("Authorization") token: String,
+        @Path("id") id: String
+    ): com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto
+
+    @retrofit2.http.POST("playground/activate/{id}")
+    suspend fun activatePlayground(
+        @retrofit2.http.Header("Authorization") token: String,
+        @Path("id") id: String
+    ): com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto
+
     @GET("categories")
     suspend fun getCategories(
         @Query("sort_order") sortOrder: String = "desc"
@@ -132,10 +154,11 @@ interface ApiService {
         @retrofit2.http.Part image: okhttp3.MultipartBody.Part?
     ): com.moveup.semicolonltd.data.remote.dto.AuthResponseDto
 
-    @retrofit2.http.FormUrlEncoded
+    @retrofit2.http.Multipart
     @retrofit2.http.POST("auth/signupplaygroundmaster")
     suspend fun signupPlaygroundMaster(
-        @retrofit2.http.FieldMap fields: Map<String, String>
+        @retrofit2.http.PartMap fields: Map<String, @JvmSuppressWildcards okhttp3.RequestBody>,
+        @retrofit2.http.Part image: okhttp3.MultipartBody.Part?
     ): com.moveup.semicolonltd.data.remote.dto.AuthResponseDto
 
     @retrofit2.http.POST("matches/create")

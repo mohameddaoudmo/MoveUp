@@ -69,7 +69,9 @@ fun LoginScreen(
                 
                 // Extract user and role from API response
                 val userDto = state.data?.data?.user
-                val apiRole = userDto?.role?.name?.uppercase() ?: "PLAYER"
+                val apiRole = userDto?.let { u ->
+                    u.role?.name?.uppercase() ?: when (u.roleId) { 1 -> "PLAYGROUNDMASTER"; else -> "PLAYER" }
+                } ?: "PLAYER"
                 
                 // If user status is false, navigate to OTP verification
                 if (userDto?.status == false) {

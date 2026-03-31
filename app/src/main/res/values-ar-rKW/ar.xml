@@ -51,7 +51,7 @@
     <!-- Player Profile Screen -->
     <string name="profile_title">الملف الشخصي للاعب</string>
     <string name="profile_back_desc">رجوع</string>
-    <string name="profile_tab_profile">الملف الشخصي</string>
+    <string name="profile_tab_profile">الملف </string>
     <string name="profile_tab_activity">النشاط</string>
     <string name="profile_tab_reviews">التقييمات</string>
     <string name="profile_games_played">المباريات التي تم لعبها</string>

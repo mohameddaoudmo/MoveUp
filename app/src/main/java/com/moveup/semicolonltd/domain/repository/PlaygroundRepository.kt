@@ -42,6 +42,14 @@ interface PlaygroundRepository {
         id: String
     ): Flow<Result<Playground>>
 
+    fun getMyActivePlaygrounds(token: String): Flow<Result<PaginatedPlaygrounds>>
+    
+    fun getMyInactivePlaygrounds(token: String): Flow<Result<PaginatedPlaygrounds>>
+    
+    fun deactivatePlayground(token: String, id: String): Flow<Result<Playground>>
+    
+    fun activatePlayground(token: String, id: String): Flow<Result<Playground>>
+
     suspend fun uploadMedia(file: java.io.File): Result<com.moveup.semicolonltd.data.remote.dto.MediaUploadResponseDto>
 
     suspend fun createPlayground(token: String, params: Map<String, okhttp3.RequestBody>): Result<com.moveup.semicolonltd.data.remote.dto.MediaUploadResponseDto>

@@ -47,7 +47,7 @@ class SplashViewModel @Inject constructor(
                 // Token exists, check role and navigate to appropriate home
                 when (role) {
                     "PLAYER" -> _uiEvent.send(SplashEvent.NavigateToPlayerHome)
-                    "MANAGER" -> _uiEvent.send(SplashEvent.NavigateToManagerHome())
+                    "MANAGER", "PLAYGROUNDMASTER" -> _uiEvent.send(SplashEvent.NavigateToManagerHome())
                     else -> {
                         // If token exists but no role (edge case), go to role selection or login
                         // For now, we'll navigate to login to be safe

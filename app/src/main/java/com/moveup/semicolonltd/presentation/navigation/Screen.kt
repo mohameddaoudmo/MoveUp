@@ -29,6 +29,7 @@ sealed class Screen(val route: String) {
     data object AddMatch : Screen("add_match_screen")
     data object AllMatches : Screen("all_matches_screen")
     data object AllPlaygrounds : Screen("all_playgrounds_screen")
+    data object MyPlaygrounds : Screen("my_playgrounds_screen")
     data object PlayerProfile : Screen("player_profile_screen?name={name}&image={image}&userId={userId}") {
         fun createRoute(name: String, image: String?, userId: Int? = null) = 
             "player_profile_screen?name=${android.net.Uri.encode(name)}&image=${android.net.Uri.encode(image ?: "")}&userId=${userId?.toString() ?: ""}"
@@ -63,6 +64,7 @@ sealed class Screen(val route: String) {
     data object TopUp : Screen("top_up_screen")
     data object Withdraw : Screen("withdraw_screen")
     data object AddPlayground : Screen("add_playground_screen")
+    data object AddPlaygroundMaster : Screen("add_playground_master_screen")
     data object ContactUs : Screen("contact_us_screen")
     data object Languages : Screen("languages_screen")
     data object Matches : Screen("matches_screen")
@@ -76,4 +78,8 @@ sealed class Screen(val route: String) {
     data object Info : Screen("info_screen/{type}") {
         fun createRoute(type: String) = "info_screen/$type"
     }
+
 }
+
+
+

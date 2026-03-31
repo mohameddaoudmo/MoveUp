@@ -10,6 +10,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.moveup.semicolonltd.presentation.common.BottomNavRoute
+import com.moveup.semicolonltd.presentation.common.UnifiedBottomNavigationBar
 import com.moveup.semicolonltd.presentation.playground_dashboard.components.DashboardHeader
 import com.moveup.semicolonltd.presentation.playground_dashboard.components.GameCard
 import com.moveup.semicolonltd.presentation.playground_dashboard.components.PerformanceCard
@@ -17,11 +19,29 @@ import com.moveup.semicolonltd.presentation.playground_dashboard.model.GameSessi
 import com.moveup.semicolonltd.presentation.playground_dashboard.model.GameStatus
 
 @Composable
-fun PlaygroundDashboardScreen() {
+fun PlaygroundDashboardScreen(
+    onNavigateMatches: () -> Unit = {},
+    onNavigatePlaygrounds: () -> Unit = {},
+    onNavigateWallet: () -> Unit = {},
+    onNavigateProfile: () -> Unit = {}
+) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Upcoming", "Pending", "History")
 
     Scaffold(
+        containerColor = Color(0xFFF8FAFC),
+        bottomBar = {
+            UnifiedBottomNavigationBar(
+                currentRoute = BottomNavRoute.Home.route,
+                onHomeClick = { /* Already on Home */ },
+                onSearchClick = {},
+                onMatchesClick = onNavigateMatches,
+                onWalletClick = onNavigateWallet,
+                onProfileClick = onNavigateProfile,
+                isManager = true,
+                onPlaygroundsClick = onNavigatePlaygrounds
+            )
+        }
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier

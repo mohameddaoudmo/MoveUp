@@ -44,6 +44,7 @@ data class Playground(
     val slots: List<String>,
     val about: String? = null,
     val averageRating: Double = 0.0,
+    val isActive: Boolean = true,
     // Disability Features
     val disabilityParking: Boolean = false,
     val disabilityActivityAreas: Boolean = false,

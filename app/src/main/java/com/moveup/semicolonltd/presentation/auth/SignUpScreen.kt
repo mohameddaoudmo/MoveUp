@@ -107,7 +107,7 @@ import com.moveup.semicolonltd.presentation.auth.components.CountryPickerBottomS
 
 import java.time.format.DateTimeFormatter
 
-// --- MAIN SCREEN (THE WIZARD) ---
+// --- MAIN ROUTER ---
 @Composable
 fun SignUpScreen(
     onBackClick: () -> Unit,
@@ -115,6 +115,36 @@ fun SignUpScreen(
     onNavigateToMap: () -> Unit,
     navController: androidx.navigation.NavController? = null,
     viewModel: SignUpViewModel = hiltViewModel()
+) {
+    val selectedRole by viewModel.selectedRole.collectAsState()
+    
+    if (selectedRole == "MANAGER") {
+        PlaygroundMasterWizard(
+            onBackClick = onBackClick,
+            onNavigateToNext = onNavigateToNext,
+            onNavigateToMap = onNavigateToMap,
+            navController = navController,
+            viewModel = viewModel
+        )
+    } else {
+        PlayerWizard(
+            onBackClick = onBackClick,
+            onNavigateToNext = onNavigateToNext,
+            onNavigateToMap = onNavigateToMap,
+            navController = navController,
+            viewModel = viewModel
+        )
+    }
+}
+
+// --- PLAYER MAIN SCREEN (THE WIZARD) ---
+@Composable
+fun PlayerWizard(
+    onBackClick: () -> Unit,
+    onNavigateToNext: (String) -> Unit,
+    onNavigateToMap: () -> Unit,
+    navController: androidx.navigation.NavController? = null,
+    viewModel: SignUpViewModel
 ) {
     // Collect ViewModel State
     val firstName by viewModel.firstName.collectAsState()

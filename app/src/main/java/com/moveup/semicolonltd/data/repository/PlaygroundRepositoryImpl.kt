@@ -186,6 +186,92 @@ class PlaygroundRepositoryImpl @Inject constructor(
         }
     }
 
+    override fun getMyActivePlaygrounds(token: String): Flow<Result<PaginatedPlaygrounds>> = flow {
+        emit(Result.Loading)
+        try {
+            val response = apiService.getMyActivePlaygrounds("Bearer $token")
+            if (response.status == 200) {
+                val playgrounds = response.data.data.map { it.toDomain() }
+                val paginationDto = response.pagination
+                val pagination = if (paginationDto != null) {
+                    Pagination(
+                        total = paginationDto.total,
+                        lastPage = paginationDto.lastPage,
+                        totalPages = paginationDto.totalPages,
+                        perPage = paginationDto.perPage,
+                        currentPage = paginationDto.currentPage,
+                        nextPageUrl = paginationDto.nextPageUrl,
+                        prevPageUrl = paginationDto.prevPageUrl
+                    )
+                } else {
+                    Pagination(playgrounds.size, 1, 1, playgrounds.size, 1, null, null)
+                }
+                emit(Result.Success(PaginatedPlaygrounds(playgrounds, pagination)))
+            } else {
+                emit(Result.Error(Exception("Failed to fetch active playgrounds: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+
+    override fun getMyInactivePlaygrounds(token: String): Flow<Result<PaginatedPlaygrounds>> = flow {
+        emit(Result.Loading)
+        try {
+            val response = apiService.getMyInactivePlaygrounds("Bearer $token")
+            if (response.status == 200) {
+                val playgrounds = response.data.data.map { it.toDomain() }
+                val paginationDto = response.pagination
+                val pagination = if (paginationDto != null) {
+                    Pagination(
+                        total = paginationDto.total,
+                        lastPage = paginationDto.lastPage,
+                        totalPages = paginationDto.totalPages,
+                        perPage = paginationDto.perPage,
+                        currentPage = paginationDto.currentPage,
+                        nextPageUrl = paginationDto.nextPageUrl,
+                        prevPageUrl = paginationDto.prevPageUrl
+                    )
+                } else {
+                    Pagination(playgrounds.size, 1, 1, playgrounds.size, 1, null, null)
+                }
+                emit(Result.Success(PaginatedPlaygrounds(playgrounds, pagination)))
+            } else {
+                emit(Result.Error(Exception("Failed to fetch inactive playgrounds: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+
+    override fun deactivatePlayground(token: String, id: String): Flow<Result<Playground>> = flow {
+        emit(Result.Loading)
+        try {
+            val response = apiService.deactivatePlayground("Bearer $token", id)
+            if (response.status == 200) {
+                emit(Result.Success(response.data.toDomain()))
+            } else {
+                emit(Result.Error(Exception("Failed to deactivate playground: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+
+    override fun activatePlayground(token: String, id: String): Flow<Result<Playground>> = flow {
+        emit(Result.Loading)
+        try {
+            val response = apiService.activatePlayground("Bearer $token", id)
+            if (response.status == 200) {
+                emit(Result.Success(response.data.toDomain()))
+            } else {
+                emit(Result.Error(Exception("Failed to activate playground: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+
     override suspend fun uploadMedia(file: java.io.File): Result<com.moveup.semicolonltd.data.remote.dto.MediaUploadResponseDto> {
         return try {
             val requestFile = okhttp3.RequestBody.create(

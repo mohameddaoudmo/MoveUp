@@ -152,7 +152,19 @@ fun OtpVerificationScreen(
             }
             is com.moveup.semicolonltd.core.util.Resource.Success -> {
                 isLoading = false
-                val role = state.data?.data?.user?.role?.name?.uppercase() ?: "PLAYER"
+                val role = state.data?.data?.user?.let { user ->
+                    // Try to get role name from nested role object first
+                    val roleName = user.role?.name?.uppercase()
+                    if (roleName != null) {
+                        roleName
+                    } else {
+                        // Fallback to role_id: 1 = PLAYGROUNDMASTER, 2 = PLAYER (or other)
+                        when (user.roleId) {
+                            1 -> "PLAYGROUNDMASTER"
+                            else -> "PLAYER"
+                        }
+                    }
+                } ?: "PLAYER"
                 viewModel.resetVerificationState()
                 val otp = otpValues.joinToString("")
                 if (fromForgetPassword) {

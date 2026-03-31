@@ -9,6 +9,6 @@ data class WalletBalanceResponseDto(
 )
 
 data class WalletBalanceDataDto(
-    @SerializedName("balance") val balance: String,
+    @SerializedName("balance") val balance: Double,
     @SerializedName("currency") val currency: String
 )

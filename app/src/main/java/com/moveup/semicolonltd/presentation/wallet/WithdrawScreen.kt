@@ -54,7 +54,10 @@ fun WithdrawScreen(
 
     // Derive display balance + currency
     val (displayBalance, displayCurrency) = when (val s = balanceState) {
-        is WalletBalanceState.Success -> Pair(s.data.data.balance, s.data.data.currency.uppercase())
+        is WalletBalanceState.Success -> Pair(
+            if (s.data.data.balance % 1.0 == 0.0) s.data.data.balance.toInt().toString() else s.data.data.balance.toString(),
+            s.data.data.currency.uppercase()
+        )
         else -> Pair("--", "")
     }
 
