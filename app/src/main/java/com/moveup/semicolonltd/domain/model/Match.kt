@@ -22,6 +22,7 @@ data class Match(
     val refund: Boolean,
     val createdAt: String,
     val updatedAt: String,
+    val totalPrice: Double? = null,
     val distance: Double?
 )
 

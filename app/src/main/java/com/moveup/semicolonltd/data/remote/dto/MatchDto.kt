@@ -47,6 +47,8 @@ data class MatchDto(
     val refund: Any?, // Can be Boolean or Int (1/0)
     @SerializedName("created_at")
     val createdAt: String?,
+    @SerializedName("total_price")
+    val totalPrice: Double?,
     @SerializedName("updated_at")
     val updatedAt: String?,
     @SerializedName("distance")
@@ -314,6 +316,13 @@ fun MatchDto.toDomain(): Match {
         },
         createdAt = createdAt ?: "",
         updatedAt = updatedAt ?: "",
+        totalPrice = try {
+            when (val v = totalPrice) {
+                is Number -> v.toDouble()
+                is String -> v.toDoubleOrNull() ?: 0.0
+                else -> 0.0
+            }
+        } catch (e: Exception) { 0.0 },
         distance = distance
     )
 }

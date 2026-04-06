@@ -138,6 +138,19 @@ fun PlaygroundMasterMatchDashboardScreen(
                 }
             } else {
                 val data = state.data
+                
+                // Insights Summary Cards
+                if (data != null) {
+                    item {
+                        val currency = data.matches.firstOrNull()?.currency ?: "GBP"
+                        InsightsSection(
+                            totalGames = data.insights.totalGamesHosted,
+                            totalRevenue = data.insights.totalRevenue,
+                            currency = currency
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                    }
+                }
 
                 // Chart Section
                 if (data != null) {
@@ -378,25 +391,32 @@ private fun ChartCard(
                                 val xAxisHeight = 30.dp.toPx()
                                 val plotHeight = canvasHeight - xAxisHeight
                                 
+                                val horizontalPadding = 25.dp.toPx()
+                                val drawWidth = canvasWidth - (2 * horizontalPadding)
+                                
                                 val maxDataValue = (blueData + yellowData).maxOrNull()?.let { if (it < 10f) 10f else it * 1.2f } ?: 35f
                                 
-                                val xStep = if (xLabels.size > 1) canvasWidth / (xLabels.size - 1) else canvasWidth
+                                val xStep = if (xLabels.size > 1) drawWidth / (xLabels.size - 1) else drawWidth
 
                                 // Draw X-Axis Labels
                                 xLabels.forEachIndexed { index, label ->
-                                    val xPos = index * xStep
-                                    drawText(
-                                        textMeasurer = textMeasurer,
+                                    val xPos = horizontalPadding + (index * xStep)
+                                    val textLayoutResult = textMeasurer.measure(
                                         text = label,
-                                        style = TextStyle(color = LocalTextGray, fontSize = 10.sp),
-                                        topLeft = Offset(xPos - 12.dp.toPx(), plotHeight + 6.dp.toPx())
+                                        style = TextStyle(color = LocalTextGray, fontSize = 10.sp)
+                                    )
+                                    val textWidth = textLayoutResult.size.width
+                                    
+                                    drawText(
+                                        textLayoutResult = textLayoutResult,
+                                        topLeft = Offset(xPos - (textWidth / 2), plotHeight + 6.dp.toPx())
                                     )
                                 }
 
                                 // Calculate coordinates for data
                                 val getCoordinates = { data: List<Float> ->
                                     data.mapIndexed { index, value ->
-                                        val x = index * xStep
+                                        val x = horizontalPadding + (index * xStep)
                                         val y = plotHeight - ((value / maxDataValue) * plotHeight)
                                         Offset(x, y)
                                     }
@@ -538,6 +558,84 @@ private fun TabsSection(selectedTab: Int, onTabSelected: (Int) -> Unit) {
 }
 
 @Composable
+private fun InsightsSection(totalGames: Int, totalRevenue: Double, currency: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        InsightCard(
+            title = "Total Games\nHosted",
+            value = totalGames.toString(),
+            icon = Icons.Outlined.SportsEsports,
+            modifier = Modifier.weight(1f)
+        )
+        InsightCard(
+            title = "Total Revenue\n($currency)",
+            value = totalRevenue.toInt().toString(),
+            icon = Icons.Outlined.AccountBalanceWallet,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun InsightCard(
+    title: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.height(130.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 12.sp,
+                    color = LocalTextGray,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .background(LocalPrimaryBlue.copy(alpha = 0.1f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = LocalPrimaryBlue,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+            Text(
+                text = value,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = LocalTextDark
+            )
+        }
+    }
+}
+
+@Composable
 private fun MatchCard(match: com.moveup.semicolonltd.domain.model.Match, onClickDetails: () -> Unit) {
     val statusClean = match.status.trim().lowercase()
     val isCanceled = statusClean == "canceled" || statusClean == "cancelled"
@@ -614,7 +712,14 @@ private fun MatchCard(match: com.moveup.semicolonltd.domain.model.Match, onClick
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    // Optional Fare block removed for API parity unless specified
+                    if (match.totalPrice != null && match.totalPrice > 0) {
+                        Text(
+                            text = "Total: ${match.currency} ${match.totalPrice}",
+                            color = LocalTextGray,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
             }
 
