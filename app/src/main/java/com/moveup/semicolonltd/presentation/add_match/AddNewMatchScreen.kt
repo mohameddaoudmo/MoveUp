@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.add_match
+package com.moveup.semicolonltd.presentation.add_match
 
 import CompactTimeInputScreen
 import androidx.compose.animation.core.animateFloat
@@ -147,6 +147,7 @@ data class MatchFormData(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddNewMatchScreen(
+    duplicateId: String? = null,
     viewModel: AddNewMatchViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
     onBackClick: () -> Unit = {},
     onMatchCreated: () -> Unit = {},
@@ -168,6 +169,58 @@ fun AddNewMatchScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val duplicateMatchState by viewModel.duplicateMatchState.collectAsState()
+
+    // Handle duplication loading
+    LaunchedEffect(duplicateId) {
+        if (!duplicateId.isNullOrBlank()) {
+            viewModel.loadMatchForDuplication(duplicateId)
+        }
+    }
+
+    // Observe prefill data
+    LaunchedEffect(duplicateMatchState) {
+        duplicateMatchState?.let { match ->
+            formData = formData.copy(
+                location = match.playground?.id?.toString() ?: "",
+                locationName = match.playground?.name ?: "",
+                locationAddress = match.playground?.address ?: "",
+                locationDistance = match.playground?.distance,
+                // Date and Title are explicitly left blank per user request
+                startTime = try {
+                    val inputFormatter = DateTimeFormatter.ofPattern("HH:mm")
+                    val outputFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
+                    LocalTime.parse(match.startTime.take(5), inputFormatter).format(outputFormatter)
+                } catch (e: Exception) { match.startTime },
+                endTime = try {
+                    val inputFormatter = DateTimeFormatter.ofPattern("HH:mm")
+                    val outputFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
+                    LocalTime.parse(match.endTime.take(5), inputFormatter).format(outputFormatter)
+                } catch (e: Exception) { match.endTime },
+                description = match.about ?: "",
+                gameType = "${match.playersPerSide} a side",
+                gender = match.gender ?: "co_ed",
+                price = match.price,
+                receivedPrice = match.price, // Matching received price with actual price for pre-fill
+                currency = match.currency,
+                paidOnline = match.paidOnline,
+                refundEnabled = match.refund
+            )
+            
+            // Advance to the first form step
+            if (currentStep <= 0) {
+                currentStep = 1
+            }
+            
+            // Fetch playground details to ensure the map/details are ready
+            if (match.playground?.id != null) {
+                viewModel.fetchPlaygroundDetails(match.playground.id.toString())
+            }
+            
+            // Clear the prefill state so we don't re-trigger on config changes
+            viewModel.clearDuplicateMatchState()
+        }
+    }
 
     // Open Stripe onboarding URL in Chrome Custom Tabs when ready
     LaunchedEffect(onboardingUrl) {

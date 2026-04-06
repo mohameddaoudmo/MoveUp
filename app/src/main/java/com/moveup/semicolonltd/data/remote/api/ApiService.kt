@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.remote.api
+package com.moveup.semicolonltd.data.remote.api
 
 import com.moveup.semicolonltd.data.remote.dto.MatchDetailsResponseDto
 import com.moveup.semicolonltd.data.remote.dto.MatchListResponseDto
@@ -107,13 +107,13 @@ interface ApiService {
         @retrofit2.http.Header("Authorization") token: String
     ): PaginatedPlaygroundResponseDto
 
-    @retrofit2.http.POST("playground/deactivite/{id}")
+    @retrofit2.http.GET("playground/deactivite/{id}")
     suspend fun deactivatePlayground(
         @retrofit2.http.Header("Authorization") token: String,
         @Path("id") id: String
     ): com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto
 
-    @retrofit2.http.POST("playground/activate/{id}")
+    @retrofit2.http.GET("playground/activate/{id}")
     suspend fun activatePlayground(
         @retrofit2.http.Header("Authorization") token: String,
         @Path("id") id: String
@@ -347,6 +347,32 @@ interface ApiService {
 
     @retrofit2.http.GET("about")
     suspend fun getAbout(): com.moveup.semicolonltd.data.remote.dto.GenericPageResponseDto
+
+    @retrofit2.http.GET("auth/organizer-dashboard")
+    suspend fun getOrganizerDashboard(
+        @retrofit2.http.Header("Authorization") token: String
+    ): com.moveup.semicolonltd.data.remote.dto.OrganizerDashboardResponseDto
+
+    @retrofit2.http.GET("auth/organized-matches/{id}")
+    suspend fun getOrganizerMatches(
+        @retrofit2.http.Header("Authorization") token: String,
+        @retrofit2.http.Path("id") organizerId: Int,
+        @retrofit2.http.Query("limit") limit: Int = 10,
+        @retrofit2.http.Query("page") page: Int = 1,
+        @retrofit2.http.Query("name") name: String? = null
+    ): com.moveup.semicolonltd.data.remote.dto.SearchMatchResponseDto
+
+    @retrofit2.http.GET("auth/organizer-dashboard/playground/{id}")
+    suspend fun getPlaygroundSpecificDashboard(
+        @retrofit2.http.Header("Authorization") token: String,
+        @retrofit2.http.Path("id") playgroundId: String,
+        @retrofit2.http.Query("tab") tab: String // "upcoming" or "history"
+    ): com.moveup.semicolonltd.data.remote.dto.PlaygroundSpecificDashboardResponseDto
+
+    @retrofit2.http.GET("payment/connect/balance")
+    suspend fun getConnectBalance(
+        @retrofit2.http.Header("Authorization") token: String
+    ): com.moveup.semicolonltd.data.remote.dto.ConnectBalanceResponseDto
 
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"

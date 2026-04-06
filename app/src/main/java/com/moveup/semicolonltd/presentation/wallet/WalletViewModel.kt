@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.wallet
+package com.moveup.semicolonltd.presentation.wallet
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -31,15 +31,48 @@ class WalletViewModel @Inject constructor(
     private val _transactionsState = MutableStateFlow<TransactionHistoryState>(TransactionHistoryState.Idle)
     val transactionsState: StateFlow<TransactionHistoryState> = _transactionsState.asStateFlow()
 
+    private val _userRole = MutableStateFlow<String?>(null)
+    val userRole: StateFlow<String?> = _userRole.asStateFlow()
+
     private val _balanceState = MutableStateFlow<WalletBalanceState>(WalletBalanceState.Idle)
     val balanceState: StateFlow<WalletBalanceState> = _balanceState.asStateFlow()
 
     private val _stripeConnectStatus = MutableStateFlow<StripeConnectStatusState>(StripeConnectStatusState.Loading)
     val stripeConnectStatus: StateFlow<StripeConnectStatusState> = _stripeConnectStatus.asStateFlow()
+
+    private val _connectBalanceState = MutableStateFlow<ConnectBalanceState>(ConnectBalanceState.Idle)
+    val connectBalanceState: StateFlow<ConnectBalanceState> = _connectBalanceState.asStateFlow()
+
     init {
         loadTransactions()
         loadBalance()
         loadStripeConnectStatus()
+        loadUserRole()
+        checkAndLoadConnectBalance()
+    }
+
+    private fun checkAndLoadConnectBalance() {
+        viewModelScope.launch {
+            loadConnectBalance()
+        }
+    }
+
+    fun loadConnectBalance() = viewModelScope.launch {
+        walletRepository.getConnectBalance().collect { result ->
+            when (result) {
+                is Result.Loading -> _connectBalanceState.value = ConnectBalanceState.Loading
+                is Result.Success -> _connectBalanceState.value = ConnectBalanceState.Success(result.data)
+                is Result.Error -> _connectBalanceState.value = ConnectBalanceState.Error(result.exception.message ?: "Failed to load connect balance")
+            }
+        }
+    }
+
+    private fun loadUserRole() {
+        viewModelScope.launch {
+            userPreferencesManager.selectedRole.collect { role ->
+                _userRole.value = role
+            }
+        }
     }
 
 
@@ -188,9 +221,12 @@ class WalletViewModel @Inject constructor(
             _isRefreshing.value = true
             val balanceJob = loadBalance()
             val transactionsJob = loadTransactions()
+            val connectBalanceJob = loadConnectBalance()
+            
             loadStripeConnectStatus()
             balanceJob.join()
             transactionsJob.join()
+            connectBalanceJob.join()
             _isRefreshing.value = false
         }
     }
@@ -227,4 +263,11 @@ sealed class WithdrawState {
 sealed class StripeConnectStatusState {
     object Loading : StripeConnectStatusState()
     data class Success(val status: StripeStatus) : StripeConnectStatusState()
+}
+
+sealed class ConnectBalanceState {
+    object Idle : ConnectBalanceState()
+    object Loading : ConnectBalanceState()
+    data class Success(val data: com.moveup.semicolonltd.data.remote.dto.ConnectBalanceResponseDto) : ConnectBalanceState()
+    data class Error(val message: String) : ConnectBalanceState()
 }

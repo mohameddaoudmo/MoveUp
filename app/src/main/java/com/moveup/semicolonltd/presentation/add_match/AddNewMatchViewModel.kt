@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.add_match
+package com.moveup.semicolonltd.presentation.add_match
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -220,6 +220,23 @@ class AddNewMatchViewModel @Inject constructor(
     // Match creation state
     private val _createMatchState = MutableStateFlow<UiState<com.moveup.semicolonltd.domain.model.Match>?>(null)
     val createMatchState: StateFlow<UiState<com.moveup.semicolonltd.domain.model.Match>?> = _createMatchState.asStateFlow()
+
+    private val _duplicateMatchState = MutableStateFlow<com.moveup.semicolonltd.domain.model.Match?>(null)
+    val duplicateMatchState: StateFlow<com.moveup.semicolonltd.domain.model.Match?> = _duplicateMatchState.asStateFlow()
+
+    fun loadMatchForDuplication(id: String) {
+        viewModelScope.launch {
+            matchRepository.getMatchById(id).collect { result ->
+                if (result is Result.Success) {
+                    _duplicateMatchState.value = result.data
+                }
+            }
+        }
+    }
+
+    fun clearDuplicateMatchState() {
+        _duplicateMatchState.value = null
+    }
 
     fun createMatch(
         playgroundId: String,

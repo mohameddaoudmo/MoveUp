@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.repository
+package com.moveup.semicolonltd.data.repository
 
 import com.moveup.semicolonltd.core.util.Resource
 import com.moveup.semicolonltd.data.local.dao.UserDao
@@ -582,6 +582,94 @@ class UserRepositoryImpl @Inject constructor(
             emit(Resource.Error(
                 message = errorData?.message ?: "Failed to update settings",
                 data = errorData
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
+    override suspend fun getOrganizerDashboard(token: String): Flow<Resource<com.moveup.semicolonltd.domain.model.OrganizerDashboard>> = flow {
+        emit(Resource.Loading())
+        try {
+            val response = api.getOrganizerDashboard("Bearer $token")
+            emit(Resource.Success(response.toDomain()))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Failed to load dashboard data",
+                data = null
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
+    override suspend fun getOrganizerMatches(organizerId: Int, limit: Int, page: Int, name: String?): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.SearchMatchResponseDto>> = flow {
+        emit(Resource.Loading())
+        try {
+            val token = userPreferencesManager.authToken.first() ?: ""
+            val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
+            
+            val response = api.getOrganizerMatches(
+                token = formattedToken,
+                organizerId = organizerId,
+                limit = limit,
+                page = page,
+                name = name
+            )
+            emit(Resource.Success(response))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Something went wrong",
+                data = null
+            ))
+        } catch (e: IOException) {
+            emit(Resource.Error(
+                message = "Couldn't reach server, check your internet connection.",
+                data = null
+            ))
+        }
+    }
+
+    override suspend fun getPlaygroundSpecificDashboard(playgroundId: String, tab: String): Flow<Resource<com.moveup.semicolonltd.domain.model.PlaygroundSpecificDashboard>> = flow {
+        emit(Resource.Loading())
+        try {
+            val token = userPreferencesManager.authToken.first() ?: ""
+            val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
+            
+            val response = api.getPlaygroundSpecificDashboard(
+                token = formattedToken,
+                playgroundId = playgroundId,
+                tab = tab
+            )
+            emit(Resource.Success(response.toDomain()))
+        } catch (e: HttpException) {
+            val errorBody = e.response()?.errorBody()?.string()
+            val errorData = try {
+                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
+            } catch (ex: Exception) {
+                null
+            }
+            emit(Resource.Error(
+                message = errorData?.message ?: "Failed to load specific dashboard data",
+                data = null
             ))
         } catch (e: IOException) {
             emit(Resource.Error(

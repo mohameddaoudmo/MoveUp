@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.domain.model
+package com.moveup.semicolonltd.domain.model
 
 data class Match(
     val id: Int,
@@ -18,6 +18,8 @@ data class Match(
     val playersCount: Int,
     val blueTeamPlayersCount: Int,
     val redTeamPlayersCount: Int,
+    val paidOnline: Boolean,
+    val refund: Boolean,
     val createdAt: String,
     val updatedAt: String,
     val distance: Double?

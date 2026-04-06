@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.settings
+package com.moveup.semicolonltd.presentation.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -44,6 +44,7 @@ fun SettingsScreen(
     onSearchClick: () -> Unit = {},
     onSportsClick: () -> Unit = {},
     onWalletClick: () -> Unit = {},
+    onPlaygroundsClick: () -> Unit = {},
     onNavigateToLogin: () -> Unit = {},
     onNavigateToContactUs: () -> Unit = {},
     onNavigateToProfileEdit: (String, String?) -> Unit = { _, _ -> },
@@ -70,6 +71,9 @@ fun SettingsScreen(
     val userName by viewModel.userName.collectAsState(initial = "")
     val userImage by viewModel.userImage.collectAsState(initial = null)
     val userBio by viewModel.userBio.collectAsState(initial = null)
+    val userRole by viewModel.userRole.collectAsState()
+    
+    val isManager = userRole == "MANAGER" || userRole == "PLAYGROUNDMASTER"
     
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -102,14 +106,25 @@ fun SettingsScreen(
             )
         },
         bottomBar = {
-            com.moveup.semicolonltd.presentation.common.HomeBottomNavigation(
-                currentRoute = "profile",
-                onHomeClick = onHomeClick,
-                onSearchClick = onSearchClick,
-                onMatchesClick = onSportsClick,
-                onWalletClick = onWalletClick,
-                onProfileClick = {} // Already on settings
-            )
+            if (isManager) {
+                com.moveup.semicolonltd.presentation.common.PremiumBottomNavigation(
+                    currentRoute = "settings_screen",
+                    onHomeClick = onHomeClick,
+                    onMatchesClick = onSportsClick,
+                    onPlaygroundsClick = onPlaygroundsClick,
+                    onWalletClick = onWalletClick,
+                    onProfileClick = {}
+                )
+            } else {
+                com.moveup.semicolonltd.presentation.common.HomeBottomNavigation(
+                    currentRoute = "profile",
+                    onHomeClick = onHomeClick,
+                    onSearchClick = onSearchClick,
+                    onMatchesClick = onSportsClick,
+                    onWalletClick = onWalletClick,
+                    onProfileClick = {} // Already on settings
+                )
+            }
         },
         containerColor = Color(0xFFF8F9FA) // Light grey background
     ) { paddingValues ->
@@ -227,16 +242,20 @@ fun SettingsScreen(
             }
 
             // --- ACTION BUTTONS ---
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(
-                onClick = { onNavigateToProfile(userName ?: "", userImage) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
-            ) {
-                Icon(Icons.Default.ListAlt, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.settings_view_full_stats), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            if (!isManager) {
+                Spacer(modifier = Modifier.height(24.dp))
+                Button(
+                    onClick = { onNavigateToProfile(userName ?: "", userImage) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
+                ) {
+                    Icon(Icons.Default.ListAlt, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.settings_view_full_stats), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Spacer(modifier = Modifier.height(24.dp))
             }
 
             Spacer(modifier = Modifier.height(16.dp))

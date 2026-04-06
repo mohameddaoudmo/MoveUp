@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.settings
+package com.moveup.semicolonltd.presentation.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -47,8 +47,18 @@ class SettingsViewModel @Inject constructor(
     private val _notificationsEnabled = kotlinx.coroutines.flow.MutableStateFlow(false)
     val notificationsEnabled = _notificationsEnabled.asStateFlow()
 
+    private val _userRole = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val userRole = _userRole.asStateFlow()
+
     init {
         loadUserProfile()
+        loadUserRole()
+    }
+
+    private fun loadUserRole() {
+        viewModelScope.launch {
+            _userRole.value = userPreferencesManager.selectedRole.first()
+        }
     }
 
      fun loadUserProfile() {

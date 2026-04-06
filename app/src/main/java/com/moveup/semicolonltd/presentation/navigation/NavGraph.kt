@@ -4,6 +4,9 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -114,7 +117,7 @@ fun NavGraph(
                         // Navigate based on saved role
                         val destination = when (role) {
                             "PLAYER" -> Screen.PlayerHome.createRoute(false)
-                            "MANAGER", "PLAYGROUNDMASTER" -> Screen.MyPlaygrounds.route
+                            "MANAGER", "PLAYGROUNDMASTER" -> Screen.Home.createRoute(false)
                             else -> Screen.Home.createRoute(false) // Default to Playground Master Dashboard
                         }
                         navController.navigate(destination) {
@@ -175,7 +178,7 @@ fun NavGraph(
                             val role = result
                             val destination = when (role) {
                                 "PLAYER" -> Screen.PlayerHome.createRoute(false)
-                                "MANAGER", "PLAYGROUNDMASTER" -> Screen.MyPlaygrounds.route
+                                "MANAGER", "PLAYGROUNDMASTER" -> Screen.Home.createRoute(false)
                                 else -> Screen.Home.createRoute(false)
                             }
                             navController.navigate(destination) {
@@ -195,7 +198,7 @@ fun NavGraph(
                         // After signup success, navigate based on role
                         val destination = when (role) {
                             "PLAYER" -> Screen.PickSport.createRoute(false) // Player goes to pick sport then PlayerHome
-                            "MANAGER", "PLAYGROUNDMASTER" -> Screen.MyPlaygrounds.route // Manager already picks sport in Sign Up
+                            "MANAGER", "PLAYGROUNDMASTER" -> Screen.Home.route // Manager already picks sport in Sign Up
                             else -> Screen.PickSport.createRoute(false)
                         }
                         navController.navigate(destination) {
@@ -219,7 +222,7 @@ fun NavGraph(
                         // Propagate isGuest flag to Home Screen
                         val destination = when (role) {
                             "PLAYER" -> Screen.PlayerHome.createRoute(isGuest = isGuest)
-                            "MANAGER", "PLAYGROUNDMASTER" -> Screen.MyPlaygrounds.route
+                            "MANAGER", "PLAYGROUNDMASTER" -> Screen.Home.createRoute(isGuest = isGuest)
                             else -> Screen.Home.createRoute(isGuest = isGuest)
                         }
                         navController.navigate(destination) {
@@ -328,17 +331,31 @@ fun NavGraph(
             }
 
             composable(route = Screen.Wallet.route) {
+                val walletViewModel: com.moveup.semicolonltd.presentation.wallet.WalletViewModel = hiltViewModel()
+                val userRole by walletViewModel.userRole.collectAsState()
+                val isManager = userRole == "MANAGER" || userRole == "PLAYGROUNDMASTER"
+
                 WalletScreen(
+                    viewModel = walletViewModel,
                     onHomeClick = {
-                        navController.navigate(Screen.PlayerHome.route) {
-                            popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                        val route = if (isManager) Screen.Home.route else Screen.PlayerHome.route
+                        navController.navigate(route) {
+                            popUpTo(route) { inclusive = true }
                         }
                     },
                     onSearchClick = {
                         navController.navigate(Screen.Search.route)
                     },
                     onMatchesClick = {
-                        navController.navigate(Screen.Matches.route)
+                        val route = if (isManager) Screen.PlaygroundMasterMatches.route else Screen.Matches.route
+                        navController.navigate(route)
+                    },
+                    onPlaygroundsClick = {
+                         if (isManager) {
+                             navController.navigate(Screen.MyPlaygrounds.route)
+                         } else {
+                             navController.navigate(Screen.Matches.route) // Fallback for player
+                         }
                     },
                     onProfileClick = {
                         navController.navigate(Screen.Settings.route)
@@ -407,7 +424,7 @@ fun NavGraph(
                     },
                     onNavigateSearch = {},
                     onNavigateMatches = {
-                        navController.navigate(Screen.Matches.route)
+                        navController.navigate(Screen.PlaygroundMasterMatches.route)
                     },
                     onNavigateWallet = {
                         navController.navigate(Screen.Wallet.route)
@@ -435,7 +452,7 @@ fun NavGraph(
             composable(route = Screen.Home.route) {
                 com.moveup.semicolonltd.presentation.playground_dashboard.PlaygroundDashboardScreen(
                     onNavigateMatches = {
-                        navController.navigate(Screen.Matches.route)
+                        navController.navigate(Screen.PlaygroundMasterMatches.route)
                     },
                     onNavigatePlaygrounds = {
                         navController.navigate(Screen.MyPlaygrounds.route)
@@ -445,6 +462,34 @@ fun NavGraph(
                     },
                     onNavigateProfile = {
                         navController.navigate(Screen.Settings.route)
+                    },
+                    onNavigateToPlaygroundDashboard = { playgroundId ->
+                        navController.navigate(Screen.PlaygroundMasterDashboard.createRoute(playgroundId))
+                    }
+                )
+            }
+
+            composable(route = Screen.PlaygroundMasterDashboard.route) { backStackEntry ->
+                val playgroundId = backStackEntry.arguments?.getString("playgroundId") ?: ""
+                com.moveup.semicolonltd.presentation.playground_dashboard.PlaygroundMasterMatchDashboardScreen(
+                    playgroundId = playgroundId,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateHome = {
+                        navController.navigate(Screen.Home.createRoute(false)) {
+                            popUpTo(Screen.Home.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateMatches = {
+                        navController.navigate(Screen.PlaygroundMasterMatches.route)
+                    },
+                    onNavigateWallet = {
+                        navController.navigate(Screen.Wallet.route)
+                    },
+                    onNavigateProfile = {
+                        navController.navigate(Screen.Settings.route)
+                    },
+                    onNavigateMatchDetails = { gameId ->
+                        navController.navigate(Screen.MatchDetails.createRoute(gameId, isGuest = false))
                     }
                 )
             }
@@ -500,8 +545,19 @@ fun NavGraph(
                 }
             }
 
-            composable(route = Screen.AddMatch.route) {
+            composable(
+                route = Screen.AddMatch.route,
+                arguments = listOf(
+                    navArgument("duplicateId") { 
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { backStackEntry ->
+                val duplicateId = backStackEntry.arguments?.getString("duplicateId")
                 com.moveup.semicolonltd.presentation.add_match.AddNewMatchScreen(
+                    duplicateId = duplicateId,
                     onBackClick = {
                         navController.popBackStack()
                     },
@@ -575,6 +631,36 @@ fun NavGraph(
                     },
                     onProfileClick = {
                         navController.navigate(Screen.Settings.route)
+                    }
+                )
+            }
+
+            composable(route = Screen.PlaygroundMasterMatches.route) {
+                com.moveup.semicolonltd.presentation.playground_dashboard.PlaygroundMasterMatchesScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onHomeClick = {
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.Home.route) { inclusive = true }
+                        }
+                    },
+                    onMatchesClick = { /* Already here */ },
+                    onPlaygroundsClick = {
+                        navController.navigate(Screen.MyPlaygrounds.route)
+                    },
+                    onWalletClick = {
+                        navController.navigate(Screen.Wallet.route)
+                    },
+                    onProfileClick = {
+                        navController.navigate(Screen.Settings.route)
+                    },
+                    onAddMatchClick = {
+                        navController.navigate(Screen.AddMatch.route)
+                    },
+                    onMatchClick = { matchId ->
+                        navController.navigate(Screen.MatchDetails.createRoute(matchId, isGuest = false))
+                    },
+                    onDuplicateClick = { matchId ->
+                        navController.navigate(Screen.AddMatch.createRoute(matchId))
                     }
                 )
             }
@@ -694,6 +780,10 @@ fun NavGraph(
             }
 
             composable(route = Screen.Settings.route) {
+                val viewModel: com.moveup.semicolonltd.presentation.settings.SettingsViewModel = hiltViewModel()
+                val userRole by viewModel.userRole.collectAsState()
+                val isManager = userRole == "MANAGER" || userRole == "PLAYGROUNDMASTER"
+
                 CompositionLocalProvider(
                     LocalNavAnimatedVisibilityScope provides this,
                     LocalSharedTransitionScope provides this@SharedTransitionLayout
@@ -706,15 +796,25 @@ fun NavGraph(
                             navController.navigate(Screen.PlayerProfile.createRoute(name, image))
                         },
                         onHomeClick = {
-                            navController.navigate(Screen.PlayerHome.route) {
-                                popUpTo(Screen.PlayerHome.route) { inclusive = true }
+                            val route = if (isManager) Screen.Home.route else Screen.PlayerHome.route
+                            navController.navigate(route) {
+                                popUpTo(route) { inclusive = true }
                             }
                         },
                         onSearchClick = {
                             navController.navigate(Screen.Search.route)
                         },
                         onSportsClick = {
-                            navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
+                            if (isManager) {
+                                navController.navigate(Screen.PlaygroundMasterMatches.route)
+                            } else {
+                                navController.navigate(Screen.PickSport.createRoute(showBottomBar = true))
+                            }
+                        },
+                        onPlaygroundsClick = {
+                            if (isManager) {
+                                navController.navigate(Screen.MyPlaygrounds.route)
+                            }
                         },
                         onWalletClick = {
                             navController.navigate(Screen.Wallet.route)
@@ -754,7 +854,8 @@ fun NavGraph(
                                     fromForgetPassword = true
                                 )
                             )
-                        }
+                        },
+                        viewModel = viewModel
                     )
                 }
             }

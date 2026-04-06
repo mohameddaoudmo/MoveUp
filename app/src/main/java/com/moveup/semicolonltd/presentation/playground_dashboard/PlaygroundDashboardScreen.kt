@@ -1,111 +1,393 @@
-﻿package com.moveup.semicolonltd.presentation.playground_dashboard
+package com.moveup.semicolonltd.presentation.playground_dashboard
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.moveup.semicolonltd.presentation.common.BottomNavRoute
-import com.moveup.semicolonltd.presentation.common.UnifiedBottomNavigationBar
-import com.moveup.semicolonltd.presentation.playground_dashboard.components.DashboardHeader
-import com.moveup.semicolonltd.presentation.playground_dashboard.components.GameCard
-import com.moveup.semicolonltd.presentation.playground_dashboard.components.PerformanceCard
-import com.moveup.semicolonltd.presentation.playground_dashboard.model.GameSession
-import com.moveup.semicolonltd.presentation.playground_dashboard.model.GameStatus
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.moveup.semicolonltd.presentation.common.PremiumBottomNavigation
+
+// --- Colors ---
+val PrimaryBlue = Color(0xFF007AFF) // The main brand blue
+val BackgroundGray = Color(0xFFF8F9FA) // Light background color
+val SurfaceWhite = Color(0xFFFFFFFF)
+val TextBlack = Color(0xFF000000)
+val TextGray = Color(0xFF888888)
+val SuccessGreen = Color(0xFF28A745)
+val PriceGold = Color(0xFFFFB800) // Yellow/Gold for pricing
 
 @Composable
 fun PlaygroundDashboardScreen(
     onNavigateMatches: () -> Unit = {},
     onNavigatePlaygrounds: () -> Unit = {},
     onNavigateWallet: () -> Unit = {},
-    onNavigateProfile: () -> Unit = {}
+    onNavigateProfile: () -> Unit = {},
+    onNavigateToPlaygroundDashboard: (String) -> Unit = {},
+    viewModel: PlaygroundDashboardViewModel = hiltViewModel()
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Upcoming", "Pending", "History")
+    val userName by viewModel.userName.collectAsState()
+    val dashboardState by viewModel.dashboardState.collectAsState()
 
     Scaffold(
-        containerColor = Color(0xFFF8FAFC),
-        bottomBar = {
-            UnifiedBottomNavigationBar(
-                currentRoute = BottomNavRoute.Home.route,
+        containerColor = BackgroundGray,
+        bottomBar = { 
+            PremiumBottomNavigation(
+                currentRoute = "home_screen",
                 onHomeClick = { /* Already on Home */ },
-                onSearchClick = {},
                 onMatchesClick = onNavigateMatches,
+                onPlaygroundsClick = onNavigatePlaygrounds,
                 onWalletClick = onNavigateWallet,
-                onProfileClick = onNavigateProfile,
-                isManager = true,
-                onPlaygroundsClick = onNavigatePlaygrounds
-            )
+                onProfileClick = onNavigateProfile
+            ) 
         }
     ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFFF8FAFC))
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp)
-        ) {
-            item { DashboardHeader() }
-            item { PerformanceCard() }
-            
-            // Tab Selection Row
-            item {
-                TabRow(
-                    selectedTabIndex = selectedTab,
-                    containerColor = Color.Transparent,
-                    contentColor = Color(0xFF007AFF),
-                    indicator = { tabPositions ->
-                        TabRowDefaults.SecondaryIndicator(
-                            Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            height = 3.dp,
-                            color = Color(0xFF007AFF)
-                        )
-                    },
-                    divider = {}
-                ) {
-                    tabs.forEachIndexed { index, title ->
-                        Tab(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            text = { 
-                                Text(
-                                    title, 
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = if (selectedTab == index) Color(0xFF007AFF) else Color.Gray
-                                ) 
-                            }
-                        )
+        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            when (val state = dashboardState) {
+                is com.moveup.semicolonltd.core.util.Resource.Loading -> {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center),
+                        color = PrimaryBlue
+                    )
+                }
+                is com.moveup.semicolonltd.core.util.Resource.Error -> {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center).padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(text = state.message ?: "Unknown Error", color = Color.Red)
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(onClick = { viewModel.loadData() }) {
+                            Text("Retry")
+                        }
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+                is com.moveup.semicolonltd.core.util.Resource.Success -> {
+                    val dashboard = state.data!!
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        // 1. Header
+                        item {
+                            HeaderSection(userName = userName)
+                            Spacer(modifier = Modifier.height(24.dp))
+                        }
 
-            // Game Cards List
-            items(getMockDataForTab(selectedTab)) { game ->
-                GameCard(game)
-                Spacer(modifier = Modifier.height(12.dp))
+                        // 2. Insights Section
+                        item {
+                            InsightsSection(insights = dashboard.insights)
+                            Spacer(modifier = Modifier.height(24.dp))
+                        }
+
+                        // 3. Playgrounds List Title
+                        item {
+                            Text(
+                                text = "Playgrounds",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextBlack,
+                                modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp)
+                            )
+                        }
+
+                        // 4. Real Playground Cards
+                        items(dashboard.playgrounds.size) { index ->
+                            val playground = dashboard.playgrounds[index]
+                            PlaygroundCard(
+                                playground = playground,
+                                onClick = { onNavigateToPlaygroundDashboard(playground.id.toString()) }
+                            )
+                        }
+                        
+                        if (dashboard.playgrounds.isEmpty()) {
+                            item {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().height(200.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(text = "No playgrounds found", color = TextGray)
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            
-            item { Spacer(modifier = Modifier.height(20.dp)) }
         }
     }
 }
 
-// --- Helper for Mock Data ---
+// --- Components ---
 
-fun getMockDataForTab(tabIndex: Int): List<GameSession> {
-    val status = when(tabIndex) {
-        0 -> GameStatus.Upcoming
-        1 -> GameStatus.Pending
-        else -> GameStatus.Cancelled
+@Composable
+fun HeaderSection(userName: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 40.dp, start = 20.dp, end = 20.dp), // Top padding for status bar
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Column {
+            Text(
+                text = "My Dashboard",
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = PrimaryBlue
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Welcome ${userName.substringBefore(" ")} !",
+                fontSize = 16.sp,
+                color = TextGray
+            )
+        }
+
+        // Notification Icon with Badge
+        Box(
+            modifier = Modifier.padding(top = 8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Notifications,
+                contentDescription = "Notifications",
+                modifier = Modifier.size(28.dp),
+                tint = TextBlack
+            )
+            // Red Notification Dot
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(10.dp)
+                    .background(Color.Red, CircleShape)
+                    .border(2.dp, BackgroundGray, CircleShape) // Border to match background
+            )
+        }
     }
-    return listOf(
-        GameSession("Friday Night League", "Apr 5, 2024", "2:00 PM : 3:00 PM", "5 a side", "Mohamed alaa", "$12", status),
-        GameSession("Friday Night League", "Apr 5, 2024", "2:00 PM : 3:00 PM", "5 a side", "Mohamed alaa", "$10", status)
-    )
+}
+
+@Composable
+fun InsightsSection(insights: com.moveup.semicolonltd.domain.model.OrganizerInsights) {
+    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        Text(
+            text = "Insights",
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextBlack,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Card 1: Total Games Hosted
+            InsightCard(
+                title = "Total Games\nHosted",
+                value = insights.totalGamesHosted.toString(),
+                icon = Icons.Outlined.SportsEsports,
+                bottomText = null, // Can be refined if API provides monthly stats
+                modifier = Modifier.weight(1f)
+            )
+
+            // Card 2: Total Revenue
+            InsightCard(
+                title = "Total Revenue\n(EGP)",
+                value = insights.totalRevenue.toInt().toString(), // Using Int for cleaner UI
+                icon = Icons.Outlined.AccountBalanceWallet,
+                bottomText = null,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Small text below cards
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.TrendingUp,
+                contentDescription = null,
+                tint = TextGray,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = "Revenue in EGP",
+                fontSize = 14.sp,
+                color = TextGray
+            )
+        }
+    }
+}
+
+@Composable
+fun InsightCard(
+    title: String,
+    value: String,
+    icon: ImageVector,
+    bottomText: String?,
+    bottomTextColor: Color = TextGray,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.height(140.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 12.sp,
+                    color = TextGray,
+                    lineHeight = 20.sp
+                )
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(PrimaryBlue.copy(alpha = 0.1f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = PrimaryBlue,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Column {
+                Text(
+                    text = value,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Black,
+                    color = TextBlack
+                )
+                if (bottomText != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = bottomText,
+                        fontSize = 12.sp,
+                        color = bottomTextColor
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PlaygroundCard(
+    playground: com.moveup.semicolonltd.domain.model.OrganizerPlayground,
+    onClick: () -> Unit = {}
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text(
+                text = playground.name,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextBlack,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+
+            // Info Rows
+            InfoRow(label = "Total Revenue", value = "${playground.revenue} EGP")
+            InfoRow(label = "Total Fees", value = "${playground.fees} EGP")
+            InfoRow(label = "Total Games Hosted", value = playground.gamesHosted.toString())
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Action Button
+            OutlinedButton(
+                onClick = onClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, PrimaryBlue), // Use PrimaryBlue instead of fixed hex
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = PrimaryBlue
+                )
+            ) {
+                Text(
+                    text = "View Dashboard Details", // Improved label
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Default.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            color = TextGray
+        )
+        Text(
+            text = value,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = PriceGold
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewDashboardScreen() {
+    PlaygroundDashboardScreen()
 }

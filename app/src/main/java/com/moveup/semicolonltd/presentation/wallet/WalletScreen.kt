@@ -1,8 +1,13 @@
-﻿package com.moveup.semicolonltd.presentation.wallet
+package com.moveup.semicolonltd.presentation.wallet
 
 import com.moveup.semicolonltd.presentation.common.HomeBottomNavigation
 import com.moveup.semicolonltd.presentation.common.WalletBalanceShimmer
 import com.moveup.semicolonltd.presentation.common.TransactionItemShimmer
+import com.moveup.semicolonltd.presentation.common.PremiumBottomNavigation
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,6 +62,7 @@ fun WalletScreen(
     onHomeClick: () -> Unit = {},
     onSearchClick: () -> Unit = {},
     onMatchesClick: () -> Unit = {},
+    onPlaygroundsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onTopUpClick: () -> Unit = {},
     onWithdrawClick: () -> Unit = {},
@@ -68,9 +74,13 @@ fun WalletScreen(
         viewModel.loadBalance()
         viewModel.loadStripeConnectStatus()
     }
+    val userRole by viewModel.userRole.collectAsState()
     val balanceState by viewModel.balanceState.collectAsState()
     val transactionsState by viewModel.transactionsState.collectAsState()
     val stripeConnectStatus by viewModel.stripeConnectStatus.collectAsState()
+    val connectBalanceState by viewModel.connectBalanceState.collectAsState()
+
+    val isManager = userRole == "MANAGER" || userRole == "PLAYGROUNDMASTER"
 
     @OptIn(ExperimentalMaterial3Api::class)
     val pullRefreshState = rememberPullToRefreshState()
@@ -95,6 +105,66 @@ fun WalletScreen(
         }
     }
 
+    if (isManager) {
+        ManagerWalletContent(
+            balanceState = balanceState,
+            transactionsState = transactionsState,
+            stripeConnectStatus = stripeConnectStatus,
+            isRefreshing = isRefreshing,
+            stripeLoginUrl = stripeLoginUrl,
+            onRefresh = { viewModel.refresh() },
+            onManageAccountClick = { viewModel.fetchStripeLoginUrl() },
+            onHomeClick = onHomeClick,
+            onMatchesClick = onMatchesClick,
+            onPlaygroundsClick = onPlaygroundsClick,
+            onWalletClick = {},
+            onProfileClick = onProfileClick,
+            connectBalanceState = connectBalanceState,
+            snackbarHostState = snackbarHostState
+        )
+    } else {
+        PlayerWalletContent(
+            balanceState = balanceState,
+            transactionsState = transactionsState,
+            stripeConnectStatus = stripeConnectStatus,
+            isRefreshing = isRefreshing,
+            stripeLoginUrl = stripeLoginUrl,
+            onRefresh = { viewModel.refresh() },
+            onManageAccountClick = { viewModel.fetchStripeLoginUrl() },
+            onHomeClick = onHomeClick,
+            onSearchClick = onSearchClick,
+            onMatchesClick = onMatchesClick,
+            onProfileClick = onProfileClick,
+            onTopUpClick = onTopUpClick,
+            onWithdrawClick = onWithdrawClick,
+            connectBalanceState = connectBalanceState,
+            snackbarHostState = snackbarHostState
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlayerWalletContent(
+    balanceState: WalletBalanceState,
+    transactionsState: TransactionHistoryState,
+    stripeConnectStatus: StripeConnectStatusState,
+    isRefreshing: Boolean,
+    stripeLoginUrl: String?,
+    onRefresh: () -> Unit,
+    onManageAccountClick: () -> Unit,
+    onHomeClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    onMatchesClick: () -> Unit,
+    onPlaygroundsClick: () -> Unit = {},
+    onProfileClick: () -> Unit,
+    onTopUpClick: () -> Unit,
+    onWithdrawClick: () -> Unit,
+    connectBalanceState: ConnectBalanceState,
+    snackbarHostState: SnackbarHostState
+) {
+    val pullRefreshState = rememberPullToRefreshState()
+    
     Scaffold(
         modifier = Modifier.systemBarsPadding(),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -127,6 +197,7 @@ fun WalletScreen(
                 onHomeClick = onHomeClick,
                 onSearchClick = onSearchClick,
                 onMatchesClick = onMatchesClick,
+                onPlaygroundsClick = onPlaygroundsClick,
                 onWalletClick = {},
                 onProfileClick = onProfileClick
             )
@@ -134,7 +205,7 @@ fun WalletScreen(
     ) { paddingValues ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
-            onRefresh = { viewModel.refresh() },
+            onRefresh = onRefresh,
             state = pullRefreshState,
             modifier = Modifier
                 .fillMaxSize()
@@ -149,20 +220,21 @@ fun WalletScreen(
                 // 1. Balance Section
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
-                    when (val state = balanceState) {
-                        is WalletBalanceState.Success -> {
-                            val balanceValue = state.data.data.balance
-                            val displayBalance = if (balanceValue % 1.0 == 0.0) balanceValue.toInt().toString() else balanceValue.toString()
+                    when (val state = connectBalanceState) {
+                        is ConnectBalanceState.Success -> {
+                            val available = state.data.data.available.firstOrNull()?.amount ?: 0.0
+                            val currency = state.data.data.available.firstOrNull()?.currency ?: "GBP"
+                            val displayBalance = if (available % 1.0 == 0.0) available.toInt().toString() else "%,.2f".format(available)
 
                             WalletBalanceHeader(
                                 balance = displayBalance,
-                                currency = state.data.data.currency
+                                currency = currency.uppercase()
                             )
                         }
-                        is WalletBalanceState.Loading -> {
+                        is ConnectBalanceState.Loading -> {
                             WalletBalanceShimmer()
                         }
-                        is WalletBalanceState.Error -> {
+                        is ConnectBalanceState.Error -> {
                             WalletBalanceHeader(balance = "--", currency = "")
                         }
                         else -> WalletBalanceHeader(balance = "--", currency = "")
@@ -192,8 +264,8 @@ fun WalletScreen(
                             StripeStatusCard(
                                 status = s.status,
                                 isLoginLoading = stripeLoginUrl == "",
-                                onRefresh = { viewModel.loadStripeConnectStatus() },
-                                onManageAccountClick = { viewModel.fetchStripeLoginUrl() }
+                                onRefresh = onRefresh,
+                                onManageAccountClick = onManageAccountClick
                             )
                         }
                     }
@@ -270,8 +342,427 @@ fun WalletScreen(
 
                 item { Spacer(modifier = Modifier.height(8.dp)) }
             }
-
         }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ManagerWalletContent(
+    balanceState: WalletBalanceState,
+    transactionsState: TransactionHistoryState,
+    stripeConnectStatus: StripeConnectStatusState,
+    isRefreshing: Boolean,
+    stripeLoginUrl: String?,
+    onRefresh: () -> Unit,
+    onManageAccountClick: () -> Unit,
+    onHomeClick: () -> Unit,
+    onMatchesClick: () -> Unit,
+    onPlaygroundsClick: () -> Unit,
+    onWalletClick: () -> Unit,
+    onProfileClick: () -> Unit,
+    connectBalanceState: ConnectBalanceState,
+    snackbarHostState: SnackbarHostState
+) {
+    var showBottomSheet by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val pullRefreshState = rememberPullToRefreshState()
+
+    // Specific Colors for the new design
+    val BackgroundColor = Color(0xFFF9F9F9)
+    val PrimaryWalletBlue = Color(0xFF007AFF)
+    val DividerColor = Color(0xFFE5E5EA)
+    val StripeBlue = Color(0xFF0074D4)
+
+    Scaffold(
+        containerColor = BackgroundColor,
+        modifier = Modifier.systemBarsPadding(),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp, bottom = 8.dp, start = 8.dp, end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onHomeClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = TextBlack
+                    )
+                }
+                Text(
+                    text = "My Wallet",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextBlack,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+        },
+        bottomBar = {
+            PremiumBottomNavigation(
+                currentRoute = "wallet",
+                onHomeClick = onHomeClick,
+                onMatchesClick = onMatchesClick,
+                onPlaygroundsClick = onPlaygroundsClick,
+                onWalletClick = onWalletClick,
+                onProfileClick = onProfileClick
+            )
+        }
+    ) { paddingValues ->
+
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            state = pullRefreshState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 24.dp)
+            ) {
+                // 1. Balance Section
+                item {
+                    Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+                        Text(
+                            text = "My Balance",
+                            color = TextGray,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                        ) {
+                            val balanceValue = (balanceState as? WalletBalanceState.Success)?.data?.data?.balance ?: 0.0
+                            val currency = (balanceState as? WalletBalanceState.Success)?.data?.data?.currency ?: "GBP"
+                            val displayBalance = if (balanceValue % 1.0 == 0.0) balanceValue.toInt().toString() else "%,.2f".format(balanceValue)
+
+                            Text(
+                                text = displayBalance,
+                                fontSize = 40.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextBlack,
+                                modifier = Modifier.alignByBaseline()
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = currency.uppercase(),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryWalletBlue,
+                                modifier = Modifier.alignByBaseline()
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clickable { showBottomSheet = true }
+                                .padding(vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "View Balance Details",
+                                color = PrimaryWalletBlue,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = PrimaryWalletBlue,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+
+                // 2. Stripe Connected Card
+                item {
+                    val status = (stripeConnectStatus as? StripeConnectStatusState.Success)?.status ?: StripeStatus.NotConnected
+                    
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 16.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .background(StripeBlue, RoundedCornerShape(4.dp))
+                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "stripe",
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                    
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    
+                                    val (statusText, statusColor) = when (status) {
+                                        StripeStatus.Connected -> "Connected" to StatusGreen
+                                        StripeStatus.Pending -> "Pending" to StatusRed
+                                        StripeStatus.Incomplete -> "Incomplete" to StatusYellow
+                                        StripeStatus.NotConnected -> "Not Connected" to TextGray
+                                    }
+
+                                    Text(text = "Stripe ", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = TextBlack)
+                                    Text(text = statusText, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = statusColor)
+                                }
+
+                                IconButton(onClick = onRefresh) {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = "Refresh",
+                                        tint = TextBlack,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(20.dp))
+                            HorizontalDivider(color = DividerColor, thickness = 1.dp)
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            Button(
+                                onClick = onManageAccountClick,
+                                enabled = stripeLoginUrl == null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryWalletBlue)
+                            ) {
+                                if (stripeLoginUrl == "") {
+                                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                } else {
+                                    val btnText = if (status == StripeStatus.NotConnected) "Connect Account" else "Manage Account"
+                                    Text(text = btnText, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 3. Transactions Header
+                item {
+                    Text(
+                        text = "Transactions",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextBlack,
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp)
+                    )
+                }
+
+                // 4. Transactions List
+                when (val state = transactionsState) {
+                    is TransactionHistoryState.Loading -> {
+                        items(5) { TransactionItemShimmer() }
+                    }
+                    is TransactionHistoryState.Success -> {
+                        itemsIndexed(state.transactions) { index, transaction ->
+                            val label = when (transaction.type) {
+                                "deposit"      -> "Top Up"
+                                "payment"      -> "Joined Match"
+                                "wallet_refund"-> "Withdraw"
+                                "match_refund" -> "Match Refund"
+                                else           -> transaction.description.ifEmpty { transaction.type }
+                            }
+                            
+                            ManagerTransactionRow(
+                                title = label,
+                                date = transaction.date,
+                                amount = "${if (transaction.isCredit) "+" else "-"}${transaction.amount} ${transaction.currency.uppercase()}",
+                                status = transaction.status.replaceFirstChar { it.uppercaseChar() },
+                                isSuccess = transaction.isCredit,
+                                type = transaction.type
+                            )
+                            if (index < state.transactions.size - 1) {
+                                HorizontalDivider(
+                                    color = DividerColor,
+                                    thickness = 1.dp,
+                                    modifier = Modifier.padding(horizontal = 24.dp)
+                                )
+                            }
+                        }
+                    }
+                    else -> {
+                        item { Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { Text("No transactions") } }
+                    }
+                }
+            }
+        }
+
+        if (showBottomSheet) {
+            val balanceValue = (balanceState as? WalletBalanceState.Success)?.data?.data?.balance ?: 0.0
+            val currency = (balanceState as? WalletBalanceState.Success)?.data?.data?.currency ?: "GBP"
+
+            ModalBottomSheet(
+                onDismissRequest = { showBottomSheet = false },
+                sheetState = sheetState,
+                containerColor = Color.White,
+                dragHandle = { BottomSheetDefaults.DragHandle() }
+            ) {
+                val available = (connectBalanceState as? ConnectBalanceState.Success)?.data?.data?.available?.firstOrNull()?.amount ?: 0.0
+                val pending = (connectBalanceState as? ConnectBalanceState.Success)?.data?.data?.pending?.firstOrNull()?.amount ?: 0.0
+                val currency = (connectBalanceState as? ConnectBalanceState.Success)?.data?.data?.available?.firstOrNull()?.currency ?: "GBP"
+
+                BalanceDetailsSheetContent(
+                    balance = available,
+                    pendingBalance = pending,
+                    currency = currency.uppercase(),
+                    onDone = { showBottomSheet = false }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ManagerTransactionRow(
+    title: String,
+    date: String,
+    amount: String,
+    status: String,
+    isSuccess: Boolean,
+    type: String
+) {
+    val BackgroundColor = Color(0xFFF9F9F9)
+    val SuccGreen = Color(0xFF34C759)
+    val LightSuccGreen = Color(0xFFE8F5E9)
+    val DangRed = Color(0xFFFF3B30)
+    val LightDangRed = Color(0xFFFFEBEE)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(BackgroundColor)
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val bgColor = if (isSuccess) LightSuccGreen else LightDangRed
+        val iconColor = if (isSuccess) SuccGreen else DangRed
+        val iconVector = when (type) {
+            "wallet_refund" -> Icons.AutoMirrored.Filled.CallMade
+            else -> if (isSuccess) Icons.Default.Check else Icons.Default.Close
+        }
+
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(bgColor, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = iconVector,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextBlack
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = date,
+                fontSize = 13.sp,
+                color = TextGray
+            )
+        }
+
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = amount,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = iconColor
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = status,
+                fontSize = 13.sp,
+                color = TextGray
+            )
+        }
+    }
+}
+
+@Composable
+fun BalanceDetailsSheetContent(
+    balance: Double,
+    pendingBalance: Double,
+    currency: String,
+    onDone: () -> Unit
+) {
+    val PrimaryWalletBlue = Color(0xFF007AFF)
+    val DividerColor = Color(0xFFE5E5EA)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 16.dp)
+    ) {
+        Text(
+            text = "Balance Breakdown",
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextBlack,
+            modifier = Modifier.padding(bottom = 24.dp)
+        )
+        
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Available for payout", color = TextGray, fontSize = 16.sp)
+            Text("${"%,.2f".format(balance)} $currency", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = TextBlack)
+        }
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        HorizontalDivider(color = DividerColor)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Pending from matches", color = TextGray, fontSize = 16.sp)
+            Text("${"%,.2f".format(pendingBalance)} $currency", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = TextBlack)
+        }
+        
+        Spacer(modifier = Modifier.height(32.dp))
+        
+        Button(
+            onClick = onDone,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = PrimaryWalletBlue),
+            shape = RoundedCornerShape(8.dp)
+        ) {
+             Text("Done", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 

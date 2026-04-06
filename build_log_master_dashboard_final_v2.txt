@@ -1,0 +1,29 @@
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:processDebugGoogleServices UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:kspDebugKotlin
+
+> Task :app:compileDebugKotlin
+w: file:///C:/Users/dell/AndroidStudioProjects/MoveUp/app/src/main/java/com/moveup/semicolonltd/presentation/playground_dashboard/PlaygroundMasterMatchDashboardScreen.kt:247:57 'val Icons.Filled.ShowChart: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ShowChart.
+w: file:///C:/Users/dell/AndroidStudioProjects/MoveUp/app/src/main/java/com/moveup/semicolonltd/MainActivity.kt:195:35 'var statusBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/dell/AndroidStudioProjects/MoveUp/app/src/main/java/com/moveup/semicolonltd/MainActivity.kt:196:35 'var navigationBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/dell/AndroidStudioProjects/MoveUp/app/src/main/java/com/moveup/semicolonltd/MainActivity.kt:209:53 'fun rememberSystemUiController(window: Window? = ...): SystemUiController' is deprecated. accompanist/systemuicontroller is deprecated and the API is no longer maintained. 
+We recommend going edge to edge using EdgeToEdge.enableEdgeToEdge in androidx.activity. 
+For more information please visit https://google.github.io/accompanist/systemuicontroller.
+
+BUILD SUCCESSFUL in 11s
+16 actionable tasks: 2 executed, 14 up-to-date

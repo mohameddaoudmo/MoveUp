@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.repository
+package com.moveup.semicolonltd.data.repository
 
 import com.moveup.semicolonltd.data.local.UserPreferencesManager
 import com.moveup.semicolonltd.data.remote.api.ApiService
@@ -63,6 +63,24 @@ class WalletRepositoryImpl @Inject constructor(
             val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
             
             val response = apiService.withdraw(formattedToken, com.moveup.semicolonltd.data.remote.dto.WithdrawRequestDto(amount))
+            
+            if (response.status == 200) {
+                emit(Result.Success(response))
+            } else {
+                emit(Result.Error(Exception(response.message)))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+
+    override fun getConnectBalance(): Flow<Result<com.moveup.semicolonltd.data.remote.dto.ConnectBalanceResponseDto>> = flow {
+        emit(Result.Loading)
+        try {
+            val token = userPreferencesManager.authToken.first() ?: throw Exception("No authentication token found")
+            val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
+            
+            val response = apiService.getConnectBalance(formattedToken)
             
             if (response.status == 200) {
                 emit(Result.Success(response))

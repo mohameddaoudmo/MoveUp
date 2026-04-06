@@ -1,0 +1,44 @@
+Starting a Gradle Daemon, 2 incompatible Daemons could not be reused, use --status for details
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:processDebugGoogleServices UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+
+> Task :app:kspDebugKotlin FAILED
+e: [ksp] C:/Users/dell/AndroidStudioProjects/MoveUp/app/src/main/java/com/moveup/semicolonltd/data/repository/UserRepositoryImpl.kt: (571, 34): Function declaration must have a name
+e: Error occurred in KSP, check log for detail
+e: file:///C:/Users/dell/AndroidStudioProjects/MoveUp/app/src/main/java/com/moveup/semicolonltd/data/repository/UserRepositoryImpl.kt:571:19 Expecting ')'
+e: file:///C:/Users/dell/AndroidStudioProjects/MoveUp/app/src/main/java/com/moveup/semicolonltd/data/repository/UserRepositoryImpl.kt:571:19 Expecting member declaration
+e: file:///C:/Users/dell/AndroidStudioProjects/MoveUp/app/src/main/java/com/moveup/semicolonltd/data/repository/UserRepositoryImpl.kt:571:21 Expecting member declaration
+e: file:///C:/Users/dell/AndroidStudioProjects/MoveUp/app/src/main/java/com/moveup/semicolonltd/data/repository/UserRepositoryImpl.kt:571:32 Expecting member declaration
+e: file:///C:/Users/dell/AndroidStudioProjects/MoveUp/app/src/main/java/com/moveup/semicolonltd/data/repository/UserRepositoryImpl.kt:571:34 Expecting member declaration
+e: file:///C:/Users/dell/AndroidStudioProjects/MoveUp/app/src/main/java/com/moveup/semicolonltd/data/repository/UserRepositoryImpl.kt:602:1 Expecting a top level declaration
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:kspDebugKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 31s
+15 actionable tasks: 5 executed, 10 up-to-date

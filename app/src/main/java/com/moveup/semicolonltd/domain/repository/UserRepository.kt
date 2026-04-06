@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.domain.repository
+package com.moveup.semicolonltd.domain.repository
 
 import com.moveup.semicolonltd.core.util.Resource
 import com.moveup.semicolonltd.domain.model.User
@@ -36,4 +36,8 @@ interface UserRepository {
     suspend fun updateProfile(token: String, fields: Map<String, okhttp3.RequestBody>, image: okhttp3.MultipartBody.Part?): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.ProfileResponseDto>>
 
     suspend fun updateNotificationSettings(token: String, key: String, value: Boolean): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.AuthResponseDto>>
+
+    suspend fun getOrganizerDashboard(token: String): Flow<Resource<com.moveup.semicolonltd.domain.model.OrganizerDashboard>>
+    suspend fun getOrganizerMatches(organizerId: Int, limit: Int = 10, page: Int = 1, name: String? = null): Flow<Resource<com.moveup.semicolonltd.data.remote.dto.SearchMatchResponseDto>>
+    suspend fun getPlaygroundSpecificDashboard(playgroundId: String, tab: String): Flow<Resource<com.moveup.semicolonltd.domain.model.PlaygroundSpecificDashboard>>
 }

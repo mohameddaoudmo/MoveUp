@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.navigation
+package com.moveup.semicolonltd.presentation.navigation
 
 sealed class Screen(val route: String) {
     data object Splash : Screen("splash_screen")
@@ -26,7 +26,9 @@ sealed class Screen(val route: String) {
     data object MatchDetails : Screen("match_details_screen/{gameId}?isGuest={isGuest}") {
         fun createRoute(gameId: String, isGuest: Boolean = false) = "match_details_screen/$gameId?isGuest=$isGuest"
     }
-    data object AddMatch : Screen("add_match_screen")
+    data object AddMatch : Screen("add_match_screen?duplicateId={duplicateId}") {
+        fun createRoute(duplicateId: String? = null) = "add_match_screen?duplicateId=$duplicateId"
+    }
     data object AllMatches : Screen("all_matches_screen")
     data object AllPlaygrounds : Screen("all_playgrounds_screen")
     data object MyPlaygrounds : Screen("my_playgrounds_screen")
@@ -68,6 +70,7 @@ sealed class Screen(val route: String) {
     data object ContactUs : Screen("contact_us_screen")
     data object Languages : Screen("languages_screen")
     data object Matches : Screen("matches_screen")
+    data object PlaygroundMasterMatches : Screen("playground_master_matches_screen")
     data object PrivacyPolicy : Screen("privacy_policy_screen")
     data object Reviews : Screen("reviews_screen/{type}/{id}") {
         fun createRoute(type: String, id: String) = "reviews_screen/$type/$id"
@@ -77,6 +80,9 @@ sealed class Screen(val route: String) {
     }
     data object Info : Screen("info_screen/{type}") {
         fun createRoute(type: String) = "info_screen/$type"
+    }
+    data object PlaygroundMasterDashboard : Screen("playground_master_dashboard/{playgroundId}") {
+        fun createRoute(playgroundId: String) = "playground_master_dashboard/$playgroundId"
     }
 
 }

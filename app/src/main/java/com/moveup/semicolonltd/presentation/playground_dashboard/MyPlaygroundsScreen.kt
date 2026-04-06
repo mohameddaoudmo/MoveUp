@@ -29,8 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.moveup.semicolonltd.R
-import com.moveup.semicolonltd.presentation.common.UnifiedBottomNavigationBar
-import com.moveup.semicolonltd.presentation.common.BottomNavRoute
+import com.moveup.semicolonltd.presentation.common.PremiumBottomNavigation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,15 +71,13 @@ fun MyPlaygroundsScreen(
             )
         },
         bottomBar = {
-            UnifiedBottomNavigationBar(
+            PremiumBottomNavigation(
                 currentRoute = currentRoute,
                 onHomeClick = onNavigateHome,
-                onSearchClick = {},
-                onPlaygroundsClick = { /* Already here */ },
                 onMatchesClick = onNavigateMatches,
+                onPlaygroundsClick = { /* Already here */ },
                 onWalletClick = onNavigateWallet,
-                onProfileClick = onNavigateProfile,
-                isManager = true
+                onProfileClick = onNavigateProfile
             )
         }
     ) { paddingValues ->

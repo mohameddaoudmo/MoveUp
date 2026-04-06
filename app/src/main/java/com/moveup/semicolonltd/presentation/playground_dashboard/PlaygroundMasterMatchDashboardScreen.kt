@@ -1,0 +1,650 @@
+package com.moveup.semicolonltd.presentation.playground_dashboard
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.moveup.semicolonltd.presentation.common.PremiumBottomNavigation
+
+// Colors (reusing from PlaygroundDashboardScreen or defining unique ones if necessary)
+// Private colors to avoid conflicts with other files in the same package
+private val LocalPrimaryBlue = Color(0xFF007AFF)
+private val LocalAccentYellow = Color(0xFFFFC107)
+private val LocalBgGray = Color(0xFFF7F7F9)
+private val LocalTextGray = Color(0xFF8E8E93)
+private val LocalTextDark = Color(0xFF1C1C1E)
+
+private val UpcomingBg = Color(0xFFE5F0FF)
+private val UpcomingText = LocalPrimaryBlue
+private val CanceledBg = Color(0xFFFFE5E5)
+private val CanceledText = Color(0xFFFF3B30)
+
+// --- Mock Data ---
+private val xLabels = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul")
+private val blueData = listOf(12f, 8f, 14f, 24f, 28f, 21f, 24f)
+private val yellowData = listOf(5f, 12f, 19f, 7f, 13f, 25f, 31f)
+
+data class MatchItem(
+    val title: String,
+    val date: String,
+    val organizer: String,
+    val price: String,
+    val fare: String? = null,
+    val status: String // "Upcoming" or "Canceled"
+)
+
+private val matchList = listOf(
+    MatchItem("Friday Night League", "Apr 5, 2024 , 2:00 PM : 3:00 PM", "5 a side @Mohamed alaa", "$93", "$7", "Upcoming"),
+    MatchItem("Friday Night League", "Apr 5, 2024 , 2:00 PM : 3:00 PM", "5 a side @Mohamed alaa", "$93", "$7", "Canceled"),
+    MatchItem("Friday Night League", "Apr 5, 2024 , 2:00 PM : 3:00 PM", "5 a side @Mohamed alaa", "$90", null, "Canceled")
+)
+
+@Composable
+fun PlaygroundMasterMatchDashboardScreen(
+    playgroundId: String,
+    onNavigateBack: () -> Unit,
+    onNavigateHome: () -> Unit,
+    onNavigateMatches: () -> Unit,
+    onNavigateWallet: () -> Unit,
+    onNavigateProfile: () -> Unit,
+    onNavigateMatchDetails: (String) -> Unit = {},
+    viewModel: PlaygroundMasterMatchDashboardViewModel = hiltViewModel()
+) {
+    var isLineChart by remember { mutableStateOf(true) }
+    val userName by viewModel.userName.collectAsState()
+    val state by viewModel.state.collectAsState()
+
+    LaunchedEffect(playgroundId) {
+        if (state.playgroundId != playgroundId) {
+            viewModel.loadData(playgroundId)
+        }
+    }
+
+    Scaffold(
+        containerColor = LocalBgGray,
+        bottomBar = { 
+            PremiumBottomNavigation(
+                currentRoute = "playground_master_dashboard",
+                onHomeClick = onNavigateHome,
+                onMatchesClick = onNavigateMatches,
+                onPlaygroundsClick = { /* Already in a specific playground dashboard */ },
+                onWalletClick = onNavigateWallet,
+                onProfileClick = onNavigateProfile
+            ) 
+        }
+    ) { paddingValues ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues),
+            contentPadding = PaddingValues(bottom = 24.dp)
+        ) {
+            // Header
+            item {
+                MatchDashboardHeader(userName = userName)
+            }
+
+            if (state.isLoading) {
+                item {
+                    Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = LocalPrimaryBlue)
+                    }
+                }
+            } else if (state.error != null) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(state.error ?: "Failed to load dashboard data.", color = Color.Red)
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(onClick = { viewModel.loadData(playgroundId, state.currentTab) }) {
+                            Text("Retry")
+                        }
+                    }
+                }
+            } else {
+                val data = state.data
+
+                // Chart Section
+                if (data != null) {
+                    item {
+                        val chartLabels = data.insights.chartData.map { it.month.take(3) }
+                        val gamesData = data.insights.chartData.map { it.gamesHosted.toFloat() }
+                        val revenueData = data.insights.chartData.map { it.totalRevenue.toFloat() }
+                        
+                        ChartCard(
+                            isLineChart = isLineChart,
+                            onToggleChart = { isLineChart = it },
+                            xLabels = if (chartLabels.isEmpty()) listOf("Jan") else chartLabels,
+                            blueData = if (gamesData.isEmpty()) listOf(0f) else gamesData,
+                            yellowData = if (revenueData.isEmpty()) listOf(0f) else revenueData
+                        )
+                    }
+                }
+
+                // Tabs
+                item {
+                    TabsSection(
+                        selectedTab = if (state.currentTab == "upcoming") 0 else 1,
+                        onTabSelected = { viewModel.setTab(it) }
+                    )
+                }
+
+                // List Items
+                if (data?.matches.isNullOrEmpty()) {
+                    item {
+                        Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                            Text("No Matches Available", color = LocalTextGray)
+                        }
+                    }
+                } else {
+                    items(data!!.matches) { match ->
+                        MatchCard(match, onClickDetails = { onNavigateMatchDetails(match.id.toString()) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MatchDashboardHeader(userName: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 24.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column {
+            Text(
+                text = "My Dashboard",
+                color = LocalPrimaryBlue,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Welcome ${userName.substringBefore(" ")} !",
+                color = LocalTextGray,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+
+        // Bell Icon with Notification Dot
+        Box {
+            Icon(
+                imageVector = Icons.Outlined.Notifications,
+                contentDescription = "Notifications",
+                tint = LocalTextDark,
+                modifier = Modifier.size(28.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(10.dp)
+                    .background(Color.Red, CircleShape)
+                    .border(2.dp, LocalBgGray, CircleShape)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChartCard(
+    isLineChart: Boolean,
+    onToggleChart: (Boolean) -> Unit,
+    xLabels: List<String>,
+    blueData: List<Float>,
+    yellowData: List<Float>
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 24.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            // Card Header & Toggle
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Games & Revenue Performance",
+                    color = LocalPrimaryBlue,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                // Custom Toggle Switch
+                Row(
+                    modifier = Modifier
+                        .border(1.dp, Color(0xFFE5E5EA), RoundedCornerShape(8.dp))
+                        .padding(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Bar Chart Button
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp, 28.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (!isLineChart) LocalPrimaryBlue else Color.Transparent)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { onToggleChart(false) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.BarChart,
+                            contentDescription = "Bar Chart",
+                            tint = if (!isLineChart) Color.White else LocalPrimaryBlue,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    // Line Chart Button
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp, 28.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (isLineChart) LocalPrimaryBlue else Color.Transparent)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { onToggleChart(true) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ShowChart,
+                            contentDescription = "Line Chart",
+                            tint = if (isLineChart) Color.White else LocalPrimaryBlue,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Legend
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(8.dp).background(LocalPrimaryBlue, CircleShape))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Games Hosted", fontSize = 12.sp, color = LocalTextDark, fontWeight = FontWeight.Medium)
+
+                Spacer(modifier = Modifier.width(24.dp))
+
+                Box(modifier = Modifier.size(8.dp).background(LocalAccentYellow, CircleShape))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Total Revenue", fontSize = 12.sp, color = LocalTextDark, fontWeight = FontWeight.Medium)
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // The Chart Canvas
+            val textMeasurer = rememberTextMeasurer()
+            val scrollState = rememberScrollState()
+            
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                ) {
+                    // 1. Fixed Y-Axis
+                    Canvas(
+                        modifier = Modifier
+                            .width(35.dp)
+                            .fillMaxHeight()
+                            .padding(bottom = 30.dp) // Match X-axis label height
+                    ) {
+                        val canvasHeight = size.height
+                        val maxDataValue = (blueData + yellowData).maxOrNull()?.let { if (it < 10f) 10f else it * 1.2f } ?: 35f
+                        val maxValInt = maxDataValue.toInt()
+                        val yLabels = listOf("0", "${maxValInt/3}", "${(maxValInt/3)*2}", "$maxValInt")
+                        
+                        yLabels.forEachIndexed { index, label ->
+                            val yRatio = index.toFloat() / (yLabels.size - 1)
+                            val yPos = canvasHeight - (yRatio * canvasHeight)
+                            
+                            drawText(
+                                textMeasurer = textMeasurer,
+                                text = label,
+                                style = TextStyle(color = LocalTextGray, fontSize = 10.sp),
+                                topLeft = Offset(0f, yPos - 8.dp.toPx())
+                            )
+                        }
+                    }
+
+                    // 2. Scrollable Plot Area
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .horizontalScroll(scrollState)
+                    ) {
+                        val totalWidth = (xLabels.size * 60).dp
+                        
+                        Crossfade(targetState = isLineChart, label = "chart_crossfade") { showLine ->
+                            Canvas(
+                                modifier = Modifier
+                                    .width(totalWidth)
+                                    .fillMaxHeight()
+                                    .padding(bottom = 10.dp)
+                            ) {
+                                val canvasWidth = size.width
+                                val canvasHeight = size.height
+                                
+                                val xAxisHeight = 30.dp.toPx()
+                                val plotHeight = canvasHeight - xAxisHeight
+                                
+                                val maxDataValue = (blueData + yellowData).maxOrNull()?.let { if (it < 10f) 10f else it * 1.2f } ?: 35f
+                                
+                                val xStep = if (xLabels.size > 1) canvasWidth / (xLabels.size - 1) else canvasWidth
+
+                                // Draw X-Axis Labels
+                                xLabels.forEachIndexed { index, label ->
+                                    val xPos = index * xStep
+                                    drawText(
+                                        textMeasurer = textMeasurer,
+                                        text = label,
+                                        style = TextStyle(color = LocalTextGray, fontSize = 10.sp),
+                                        topLeft = Offset(xPos - 12.dp.toPx(), plotHeight + 6.dp.toPx())
+                                    )
+                                }
+
+                                // Calculate coordinates for data
+                                val getCoordinates = { data: List<Float> ->
+                                    data.mapIndexed { index, value ->
+                                        val x = index * xStep
+                                        val y = plotHeight - ((value / maxDataValue) * plotHeight)
+                                        Offset(x, y)
+                                    }
+                                }
+
+                                val bluePoints = getCoordinates(blueData)
+                                val yellowPoints = getCoordinates(yellowData)
+
+                                if (showLine) {
+                                    // --- DRAW LINE CHART ---
+                                    val drawSmoothLine = { points: List<Offset>, color: Color, isDashed: Boolean ->
+                                        if (points.isNotEmpty()) {
+                                            val path = Path().apply {
+                                                moveTo(points.first().x, points.first().y)
+                                                for (i in 0 until points.size - 1) {
+                                                    val p1 = points[i]
+                                                    val p2 = points[i + 1]
+                                                    val cx = (p1.x + p2.x) / 2
+                                                    cubicTo(cx, p1.y, cx, p2.y, p2.x, p2.y)
+                                                }
+                                            }
+                                            drawPath(
+                                                path = path,
+                                                color = color,
+                                                style = Stroke(
+                                                    width = 2.dp.toPx(),
+                                                    pathEffect = if (isDashed) PathEffect.dashPathEffect(floatArrayOf(15f, 10f), 0f) else null
+                                                )
+                                            )
+                                        }
+                                    }
+
+                                    drawSmoothLine(yellowPoints, LocalAccentYellow, true)
+                                    drawSmoothLine(bluePoints, LocalPrimaryBlue, false)
+
+                                } else {
+                                    // --- DRAW BAR CHART ---
+                                    val barWidth = 10.dp.toPx()
+                                    val spacing = 4.dp.toPx()
+                                    
+                                    for (i in bluePoints.indices) {
+                                        val bX = bluePoints[i].x
+                                        val bY = bluePoints[i].y
+                                        val yY = yellowPoints[i].y
+                                        
+                                        // Yellow Bar
+                                        drawRoundRect(
+                                            color = LocalAccentYellow,
+                                            topLeft = Offset(bX - barWidth - (spacing/2f), yY),
+                                            size = Size(barWidth, plotHeight - yY),
+                                            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                                        )
+                                        
+                                        // Blue Bar
+                                        drawRoundRect(
+                                            color = LocalPrimaryBlue,
+                                            topLeft = Offset(bX + (spacing/2f), bY),
+                                            size = Size(barWidth, plotHeight - bY),
+                                            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // 3. Scroll Indicator (Blue line with arrow)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 40.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(2.dp)
+                            .background(LocalPrimaryBlue)
+                    )
+                    Icon(
+                        imageVector = Icons.Default.ArrowForwardIos,
+                        contentDescription = null,
+                        tint = LocalPrimaryBlue,
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabsSection(selectedTab: Int, onTabSelected: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        val tabs = listOf("Upcoming", "History")
+        
+        tabs.forEachIndexed { index, title ->
+            val isSelected = selectedTab == index
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onTabSelected(index) }
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (isSelected) LocalPrimaryBlue else LocalTextGray,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                // Custom indicator
+                if (isSelected) {
+                    Box(
+                        modifier = Modifier
+                            .height(3.dp)
+                            .width(80.dp) // Specific width to match design
+                            .background(LocalPrimaryBlue, RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                    )
+                } else {
+                    Spacer(modifier = Modifier.height(3.dp)) // Maintain layout height
+                }
+            }
+        }
+    }
+    // Very subtle divider line spanning the width
+    HorizontalDivider(color = Color(0xFFE5E5E5), thickness = 1.dp, modifier = Modifier.padding(bottom = 16.dp))
+}
+
+@Composable
+private fun MatchCard(match: com.moveup.semicolonltd.domain.model.Match, onClickDetails: () -> Unit) {
+    val statusClean = match.status.trim().lowercase()
+    val isCanceled = statusClean == "canceled" || statusClean == "cancelled"
+    val displayStatus = if (isCanceled) "Canceled" else "Upcoming"
+    
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            // Top Row: Title and Status Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = match.name,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = LocalTextDark
+                )
+
+                Box(
+                    modifier = Modifier
+                        .background(
+                            color = if (isCanceled) CanceledBg else UpcomingBg,
+                            shape = RoundedCornerShape(50)
+                        )
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = displayStatus,
+                        color = if (isCanceled) CanceledText else UpcomingText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Info Rows & Pricing
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Date/Time
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Schedule, contentDescription = null, tint = LocalTextGray, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = "${match.date} , ${match.startTime}", color = LocalTextGray, fontSize = 13.sp)
+                    }
+                    // Organizer
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Person, contentDescription = null, tint = LocalTextGray, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        val organizerLabel = "${match.playersPerSide} a side @${match.organizer?.firstName ?: "Organizer"}"
+                        Text(text = organizerLabel, color = LocalTextGray, fontSize = 13.sp)
+                    }
+                }
+                
+                // Pricing
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "${match.currency} ${match.price}",
+                        color = LocalAccentYellow,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    // Optional Fare block removed for API parity unless specified
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Action Button
+            OutlinedButton(
+                onClick = onClickDetails,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Color(0xFFE5E5EA)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalTextDark)
+            ) {
+                Text("View Details", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewPlaygroundMasterMatchDashboardScreen() {
+    PlaygroundMasterMatchDashboardScreen(
+        playgroundId = "1",
+        onNavigateBack = {},
+        onNavigateHome = {},
+        onNavigateMatches = {},
+        onNavigateWallet = {},
+        onNavigateProfile = {}
+    )
+}

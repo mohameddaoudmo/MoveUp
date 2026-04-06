@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.local.entity
+package com.moveup.semicolonltd.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -28,6 +28,9 @@ data class MatchEntity(
     val playersCount: Int,
     val blueTeamPlayersCount: Int,
     val redTeamPlayersCount: Int,
+    val paidOnline: Boolean,
+    val refund: Boolean,
+    val currency: String,
     val createdAt: String,
     val updatedAt: String,
     val distance: Double?
@@ -39,7 +42,7 @@ fun MatchEntity.toDomain(): Match {
         date = date,
         gender = gender,
         price = price,
-        currency = "EGP", 
+        currency = currency, 
         status = status,
         name = name,
         playersPerSide = playersPerSide,
@@ -52,6 +55,8 @@ fun MatchEntity.toDomain(): Match {
         playersCount = playersCount,
         blueTeamPlayersCount = blueTeamPlayersCount,
         redTeamPlayersCount = redTeamPlayersCount,
+        paidOnline = paidOnline,
+        refund = refund,
         createdAt = createdAt,
         updatedAt = updatedAt,
         distance = distance
@@ -76,6 +81,9 @@ fun Match.toEntity(): MatchEntity {
         playersCount = playersCount,
         blueTeamPlayersCount = blueTeamPlayersCount,
         redTeamPlayersCount = redTeamPlayersCount,
+        paidOnline = paidOnline,
+        refund = refund,
+        currency = currency,
         createdAt = createdAt,
         updatedAt = updatedAt,
         distance = distance

@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
 
 import com.moveup.semicolonltd.domain.model.Match
 import com.moveup.semicolonltd.domain.model.Organizer
@@ -41,6 +41,10 @@ data class MatchDto(
     val whiteTeamPlayersCount: Int?,
     @SerializedName("dark_team_players_count")
     val darkTeamPlayersCount: Int?,
+    @SerializedName("paid_online")
+    val paidOnline: Any?, // Can be Boolean or Int (1/0)
+    @SerializedName("refund")
+    val refund: Any?, // Can be Boolean or Int (1/0)
     @SerializedName("created_at")
     val createdAt: String?,
     @SerializedName("updated_at")
@@ -296,6 +300,18 @@ fun MatchDto.toDomain(): Match {
         playersCount = playersCount ?: 0,
         blueTeamPlayersCount = whiteTeamPlayersCount ?: 0,
         redTeamPlayersCount = darkTeamPlayersCount ?: 0,
+        paidOnline = when (paidOnline) {
+            is Boolean -> paidOnline
+            is Number -> paidOnline.toInt() == 1
+            is String -> paidOnline.lowercase() == "true" || paidOnline == "1"
+            else -> true // default
+        },
+        refund = when (refund) {
+            is Boolean -> refund
+            is Number -> refund.toInt() == 1
+            is String -> refund.lowercase() == "true" || refund == "1"
+            else -> false // default
+        },
         createdAt = createdAt ?: "",
         updatedAt = updatedAt ?: "",
         distance = distance
