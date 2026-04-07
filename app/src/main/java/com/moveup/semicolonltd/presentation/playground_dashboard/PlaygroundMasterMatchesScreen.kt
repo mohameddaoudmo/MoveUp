@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 import com.moveup.semicolonltd.domain.model.Match
 
 // --- Colors ---
@@ -91,10 +93,10 @@ fun PlaygroundMasterMatchesScreen(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(text = state.error ?: "An error occurred", color = Color.Red)
+                        Text(text = state.error ?: stringResource(R.string.msg_error_generic_unknown), color = Color.Red)
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(onClick = { viewModel.loadMatches() }) {
-                            Text("Retry")
+                            Text(stringResource(R.string.action_retry))
                         }
                     }
                 }
@@ -120,7 +122,7 @@ fun PlaygroundMasterMatchesScreen(
                                         .padding(top = 50.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(text = "No organized matches found.", color = MatchesTextGray)
+                                    Text(text = stringResource(R.string.msg_no_matches_organized), color = MatchesTextGray)
                                 }
                             }
                         } else {
@@ -169,7 +171,7 @@ private fun TopHeader(onBackClick: () -> Unit, onAddMatchClick: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.action_back),
                 tint = MatchesTextDark,
                 modifier = Modifier
                     .size(20.dp)
@@ -177,7 +179,7 @@ private fun TopHeader(onBackClick: () -> Unit, onAddMatchClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.width(16.dp))
             Text(
-                text = "Matches",
+                text = stringResource(R.string.matches_title),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = MatchesTextDark
@@ -196,7 +198,7 @@ private fun TopHeader(onBackClick: () -> Unit, onAddMatchClick: () -> Unit) {
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
-                    contentDescription = "Add",
+                    contentDescription = stringResource(R.string.action_add),
                     tint = MatchesTextDark,
                     modifier = Modifier.size(20.dp)
                 )
@@ -205,7 +207,7 @@ private fun TopHeader(onBackClick: () -> Unit, onAddMatchClick: () -> Unit) {
             // Filter Button
             Icon(
                 imageVector = Icons.Outlined.Tune,
-                contentDescription = "Filter",
+                contentDescription = stringResource(R.string.action_filter),
                 tint = MatchesTextDark,
                 modifier = Modifier
                     .size(28.dp)
@@ -232,7 +234,7 @@ private fun SearchBar(
     ) {
         Icon(
             imageVector = Icons.Default.Search,
-            contentDescription = "Search",
+            contentDescription = stringResource(R.string.search_title),
             tint = MatchesTextGray,
             modifier = Modifier.size(20.dp)
         )
@@ -241,7 +243,7 @@ private fun SearchBar(
         Box(modifier = Modifier.weight(1f)) {
             if (text.isEmpty()) {
                 Text(
-                    text = "Search matches",
+                    text = stringResource(R.string.hint_search_matches),
                     color = MatchesTextGray,
                     fontSize = 15.sp
                 )
@@ -261,7 +263,7 @@ private fun SearchBar(
         if (text.isNotEmpty()) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = "Clear",
+                contentDescription = stringResource(R.string.content_desc_clear),
                 tint = MatchesTextDark,
                 modifier = Modifier
                     .size(18.dp)
@@ -355,13 +357,13 @@ private fun MatchCard(match: Match, onMatchClick: () -> Unit, onDuplicateClick: 
                     // Location
                     Icon(
                         imageVector = Icons.Outlined.LocationOn,
-                        contentDescription = "Location",
+                        contentDescription = stringResource(R.string.content_desc_location),
                         tint = MatchesTextGray,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = match.playground?.city.takeIf { !it.isNullOrBlank() } ?: "Unknown",
+                        text = match.playground?.city.takeIf { !it.isNullOrBlank() } ?: stringResource(R.string.msg_unknown),
                         fontSize = 14.sp,
                         color = MatchesTextGray
                     )
@@ -371,7 +373,7 @@ private fun MatchCard(match: Match, onMatchClick: () -> Unit, onDuplicateClick: 
                     // People
                     Icon(
                         imageVector = Icons.Outlined.People,
-                        contentDescription = "People",
+                        contentDescription = stringResource(R.string.content_desc_user),
                         tint = MatchesTextGray,
                         modifier = Modifier.size(16.dp)
                     )
@@ -402,7 +404,7 @@ private fun MatchCard(match: Match, onMatchClick: () -> Unit, onDuplicateClick: 
                             contentColor = MatchesPrimaryBlue
                         )
                     ) {
-                        Text("View Details", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(stringResource(R.string.match_card_view_details), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
 
                     // Duplicate Button (Filled)
@@ -417,7 +419,7 @@ private fun MatchCard(match: Match, onMatchClick: () -> Unit, onDuplicateClick: 
                             contentColor = Color.White
                         )
                     ) {
-                        Text("Duplicate", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(stringResource(R.string.action_duplicate), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
                 }
             }

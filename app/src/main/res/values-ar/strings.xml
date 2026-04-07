@@ -6,7 +6,7 @@
     <string name="label_distance_na">غير متاح</string>
     <string name="label_playground_rating">★ 5.0</string>
     <string name="format_players_side">%1$d ضد %1$d</string>
-    <string name="format_price">%1$s %2$s</string>
+    <string name="format_price">%2$s %1$s</string>
 
     <!-- Player Home Screen -->
     <string name="hello_guest">مرحبا ضيف!</string>
@@ -245,7 +245,10 @@
     <string name="profile_no_comment">No comment provided.</string>
     <string name="profile_card_saved">Card saved to Gallery!</string>
     <string name="profile_card_failed">Failed to save card</string>
-    <string name="profile_card_error">Error: %s</string>
+    <string name="profile_card_error">خطأ: %s</string>
+    <string name="content_desc_location">الموقع</string>
+    <string name="label_warning">تحذير</string>
+    <string name="msg_unknown">غير معروف</string>
     <!-- Group 2: Playgrounds -->
     <string name="action_back">رجوع</string>
 
@@ -421,7 +424,7 @@
     <!-- Sign Up Screen -->
     <string name="msg_sign_up_successful">تم إنشاء الحساب بنجاح</string>
     <string name="msg_unexpected_error">حدث خطأ غير متوقع</string>
-    <string name="msg_unknown_error">خطأ غير معروف</string>
+    <string name="msg_error_generic_unknown">خطأ غير معروف</string>
     <string name="title_choose_sport">اختر رياضتك</string>
     <string name="title_create_account">إنشاء حساب!</string>
     <string name="format_select_sport">اختر %s</string>
@@ -496,4 +499,66 @@
     <string name="hint_find_address">ابحث عن عنوانك</string>
     <string name="map_locating">جاري التحديد...</string>
     <string name="action_confirm_location">تأكيد الموقع</string>
+
+    <!-- Playground Master flow -->
+    <string name="title_my_dashboard">لوحة التحكم الخاصة بي</string>
+    <string name="title_playgrounds">الملاعب</string>
+    <string name="label_revenue_in_egp">الإيرادات بالجنيه المصري</string>
+    <string name="msg_welcome_user">مرحباً %1$s !</string>
+    <string name="title_insights">نظرات عامة</string>
+    <string name="label_total_games_hosted">إجمالي المباريات المستضافة</string>
+    <string name="label_total_revenue">إجمالي الإيرادات</string>
+    <string name="label_revenue_currency">الإيرادات بـ %1$s</string>
+    <string name="label_games_revenue_performance">أداء المباريات والإيرادات</string>
+    <string name="label_bar_chart">مخطط أعمدة</string>
+    <string name="label_line_chart">مخطط خطي</string>
+    <string name="tab_history">السجل</string>
+    <string name="action_view_dashboard_details">عرض تفاصيل لوحة التحكم</string>
+    <string name="label_total_fees">إجمالي الرسوم</string>
+
+    <string name="title_my_playgrounds">ملاعيبي</string>
+    <string name="tab_active">نشط</string>
+    <string name="tab_inactive">غير نشط</string>
+    <string name="action_add_playground">إضافة ملعب</string>
+    <string name="label_playground_image">صورة الملعب</string>
+    <string name="msg_missing_info">بعض المعلومات مفقودة</string>
+    <string name="action_deactivate">تعطيل</string>
+    <string name="action_activate">تفعيل</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_delete">حذف</string>
+    <string name="title_delete_playground">حذف الملعب</string>
+    <string name="msg_delete_playground_confirm">هل أنت متأكد من حذف هذا الملعب؟\nهذا الإجراء سيكون نهائياً.</string>
+
+    <string name="title_add_new_playground">إضافة ملعب جديد</string>
+    <string name="msg_error_submission">خطأ: %1$s</string>
+    <string name="msg_check_errors">يرجى التحقق من الأخطاء</string>
+    <string name="msg_select_player_grass">يرجى اختيار عدد اللاعبين ونوع العشب</string>
+    <string name="msg_select_location_prompt">يرجى اختيار الموقع</string>
+
+    <string name="label_playground_name">اسم الملعب</string>
+    <string name="hint_playground_name">أدخل اسم الملعب</string>
+    <string name="label_playground_location">موقع الملعب</string>
+    <string name="hint_select_on_map">اختر من الخريطة</string>
+    <string name="label_playground_phone_full">رقم الملعب</string>
+    <string name="msg_email_required">البريد الإلكتروني مطلوب</string>
+    <string name="msg_firstname_required">الاسم الأول مطلوب</string>
+    <string name="msg_lastname_required">اسم العائلة مطلوب</string>
+    <string name="msg_phone_required">رقم الهاتف مطلوب</string>
+    <string name="msg_nationality_required">الجنسية مطلوبة</string>
+    <string name="msg_dob_required">تاريخ الميلاد مطلوب</string>
+    <string name="title_match_dashboard">لوحة التحكم في المباراة</string>
+    <string name="label_games_hosted">المباريات المستضافة</string>
+    <string name="label_revenue">الإيرادات</string>
+    <string name="tab_canceled">الملغاة</string>
+
+    <string name="msg_playground_name_required">اسم الملعب مطلوب</string>
+    <string name="msg_no_matches_organized">لم يتم العثور على مباريات منظمة.</string>
+    <string name="hint_search_matches">ابحث عن مباريات</string>
+    <string name="action_duplicate">تكرار</string>
+    <string name="label_status_upcoming">قادمة</string>
+    <string name="label_status_canceled">ملغاة</string>
+    <string name="msg_error_load_dashboard">فشل تحميل بيانات لوحة التحكم.</string>
+    <string name="format_organizer_label">%1$d للملعب @%2$s</string>
+    <string name="format_total_price_label">الإجمالي: %1$s %2$s</string>
+    <string name="format_match_date_time">%1$s ، %2$s</string>
 </resources>

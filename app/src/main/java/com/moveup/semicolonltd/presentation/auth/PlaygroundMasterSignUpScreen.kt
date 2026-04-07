@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -199,7 +200,7 @@ fun PlaygroundMasterWizard(
                                   if (firstName.isBlank()) { viewModel.setApiError("firstname", "First name required"); isValid = false }
                                   if (lastName.isBlank()) { viewModel.setApiError("lastname", "Last name required"); isValid = false }
                                   if (phoneNumber.isBlank()) { viewModel.setApiError("phone", "Phone required"); isValid = false }
-                                  if (nationality.isBlank()) { viewModel.setApiError("nationality", "Nationality required"); isValid = false } // Added error mapper above? I'll just rely on this.
+                                  if (nationality.isBlank()) { viewModel.setApiError("nationality", "Nationality required"); isValid = false }
                                   if (dob.isBlank()) { viewModel.setApiError("dob", "Date of Birth required"); isValid = false }
                                   
                                   if (isValid) currentStep++
@@ -341,7 +342,6 @@ fun MasterStep2Content(
         LabeledTextField(stringResource(R.string.label_email), stringResource(R.string.hint_email), email, onEmailChange, KeyboardType.Email, error = emailError)
         Spacer(modifier = Modifier.height(16.dp))
         
-        // No password UI component exposed natively, will use PasswordTextField defined in SignUpScreen.kt
         PasswordTextField(stringResource(R.string.label_password), password, onPasswordChange, error = passwordError)
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -400,14 +400,14 @@ fun MasterStep3Content(
     onPhoneCountryCodeChange: (String) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        LabeledTextField("Playground Name", "Enter playground name", playgroundName, onNameChange, error = nameError)
+        LabeledTextField(stringResource(R.string.label_playground_name), stringResource(R.string.hint_playground_name), playgroundName, onNameChange, error = nameError)
         Spacer(modifier = Modifier.height(16.dp))
 
         LabeledReadOnlyField(
-            label = "Playground Location",
-            value = playgroundLocation.ifEmpty { "Select on map" },
+            label = stringResource(R.string.label_playground_location),
+            value = playgroundLocation.ifEmpty { stringResource(R.string.hint_select_on_map) },
             trailingContent = { 
-                Icon(painter = painterResource(id = R.drawable.location), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(24.dp)) 
+                Icon(Icons.Default.Map, contentDescription = null, tint = Color.Gray) 
             },
             error = locError,
             onClick = onOpenMap 
@@ -415,7 +415,7 @@ fun MasterStep3Content(
         Spacer(modifier = Modifier.height(16.dp))
 
         PhoneTextField(
-            label = "Playground's Number",
+            label = stringResource(R.string.label_playground_phone_full),
             value = playgroundPhone,
             onValueChange = onPhoneChange,
             error = phoneError,

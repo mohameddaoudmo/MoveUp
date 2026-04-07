@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.common
+package com.moveup.semicolonltd.presentation.common
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -108,8 +108,8 @@ fun UnifiedBottomNavigationBar(
         // Playgrounds tab (Manager only — replaces Search, appears after Matches)
         if (isManager) {
             NavigationBarItem(
-                icon = { Icon(painter = painterResource(id = R.drawable.playground), contentDescription = "Playgrounds", modifier = androidx.compose.ui.Modifier.size(24.dp)) },
-                label = { Text("Playgrounds", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp) },
+                icon = { Icon(painter = painterResource(id = R.drawable.playground), contentDescription = stringResource(R.string.tab_playgrounds), modifier = androidx.compose.ui.Modifier.size(24.dp)) },
+                label = { Text(stringResource(R.string.tab_playgrounds), style = MaterialTheme.typography.labelSmall, fontSize = 10.sp) },
                 selected = currentRoute == BottomNavRoute.Playgrounds.route,
                 onClick = onPlaygroundsClick,
                 colors = NavigationBarItemDefaults.colors(

@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.auth
+package com.moveup.semicolonltd.presentation.auth
 import androidx.hilt.navigation.compose.hiltViewModel
 
 import androidx.compose.foundation.background
@@ -210,7 +210,7 @@ fun OtpVerificationScreen(
     if (errorMessage != null) {
         val titleError = stringResource(R.string.title_error)
         val actionOk = stringResource(R.string.action_ok)
-        val msgUnknownError = stringResource(R.string.msg_unknown_error)
+        val msgUnknownError = stringResource(R.string.msg_error_generic_unknown)
         AlertDialog(
             onDismissRequest = { errorMessage = null },
             title = { Text(titleError) },

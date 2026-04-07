@@ -25,6 +25,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
 import kotlinx.coroutines.launch
 
 /**
@@ -41,6 +44,7 @@ fun AddPlaygroundMasterScreen(
     onNavigateToMap: () -> Unit = {},
     viewModel: AddPlaygroundViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
     val formData by viewModel.formData.collectAsState()
     val mediaItems by viewModel.mediaItems.collectAsState()
@@ -68,7 +72,7 @@ fun AddPlaygroundMasterScreen(
             }
             is Result.Error -> {
                 scope.launch {
-                    snackbarHostState.showSnackbar("Error: ${state.exception.message}")
+                    snackbarHostState.showSnackbar(context.getString(R.string.msg_error_submission, state.exception.message ?: ""))
                 }
                 viewModel.resetSubmissionState()
             }
@@ -86,13 +90,13 @@ fun AddPlaygroundMasterScreen(
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
                     title = {
-                        Text("Add New Playground", color = Color.Black, style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.title_add_new_playground), color = Color.Black, style = MaterialTheme.typography.titleMedium)
                     },
                     navigationIcon = {
                         IconButton(onClick = {
                             if (currentStep > 1) currentStep-- else onNavigateBack()
                         }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     }
                 )
@@ -114,7 +118,7 @@ fun AddPlaygroundMasterScreen(
                             enabled = submissionState !is Result.Loading,
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandBlue)
                         ) {
-                            Text("Previous", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.action_previous), style = MaterialTheme.typography.titleMedium)
                         }
                     }
 
@@ -124,16 +128,16 @@ fun AddPlaygroundMasterScreen(
                             when (currentStep) {
                                 1 -> {
                                     isValidStep = viewModel.validateStep1()
-                                    if (!isValidStep) scope.launch { snackbarHostState.showSnackbar("Please check the errors") }
+                                    if (!isValidStep) scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_check_errors)) }
                                 }
                                 2 -> {
                                     isValidStep = viewModel.validateStep2()
-                                    if (!isValidStep) scope.launch { snackbarHostState.showSnackbar("Please select player count and grass type") }
+                                    if (!isValidStep) scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_select_player_grass)) }
                                 }
                                 3 -> { /* Accessibility is optional */ }
                                 4 -> {
                                     isValidStep = viewModel.validateStep4()
-                                    if (!isValidStep) scope.launch { snackbarHostState.showSnackbar("Please select a location") }
+                                    if (!isValidStep) scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_select_location_prompt)) }
                                 }
                             }
                             if (isValidStep) {
@@ -149,7 +153,8 @@ fun AddPlaygroundMasterScreen(
                         if (submissionState is Result.Loading) {
                             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                         } else {
-                            Text(if (currentStep == 4) "Create" else "Next", style = MaterialTheme.typography.titleMedium)
+                            val text = if (currentStep == 4) stringResource(R.string.action_create_match) else stringResource(R.string.action_next)
+                            Text(text, style = MaterialTheme.typography.titleMedium)
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
                         }

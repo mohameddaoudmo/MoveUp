@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +38,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
+import com.moveup.semicolonltd.R
 import com.moveup.semicolonltd.presentation.common.PremiumBottomNavigation
 
 // Colors (reusing from PlaygroundDashboardScreen or defining unique ones if necessary)
@@ -129,10 +134,10 @@ fun PlaygroundMasterMatchDashboardScreen(
                         modifier = Modifier.fillMaxWidth().padding(32.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(state.error ?: "Failed to load dashboard data.", color = Color.Red)
+                        Text(state.error ?: stringResource(R.string.msg_error_load_dashboard), color = Color.Red)
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = { viewModel.loadData(playgroundId, state.currentTab) }) {
-                            Text("Retry")
+                            Text(stringResource(R.string.action_retry))
                         }
                     }
                 }
@@ -155,7 +160,8 @@ fun PlaygroundMasterMatchDashboardScreen(
                 // Chart Section
                 if (data != null) {
                     item {
-                        val chartLabels = data.insights.chartData.map { it.month.take(3) }
+                        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                        val chartLabels = data.insights.chartData.map { getLocalizedMonth(it.month.take(3), isRtl) }
                         val gamesData = data.insights.chartData.map { it.gamesHosted.toFloat() }
                         val revenueData = data.insights.chartData.map { it.totalRevenue.toFloat() }
                         
@@ -181,7 +187,7 @@ fun PlaygroundMasterMatchDashboardScreen(
                 if (data?.matches.isNullOrEmpty()) {
                     item {
                         Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Text("No Matches Available", color = LocalTextGray)
+                            Text(stringResource(R.string.matches_empty), color = LocalTextGray)
                         }
                     }
                 } else {
@@ -205,14 +211,14 @@ private fun MatchDashboardHeader(userName: String) {
     ) {
         Column {
             Text(
-                text = "My Dashboard",
+                text = stringResource(R.string.title_my_dashboard),
                 color = LocalPrimaryBlue,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Welcome ${userName.substringBefore(" ")} !",
+                text = stringResource(R.string.msg_welcome_user, userName.substringBefore(" ")),
                 color = LocalTextGray,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium
@@ -223,7 +229,7 @@ private fun MatchDashboardHeader(userName: String) {
         Box {
             Icon(
                 imageVector = Icons.Outlined.Notifications,
-                contentDescription = "Notifications",
+                contentDescription = stringResource(R.string.action_notifications),
                 tint = LocalTextDark,
                 modifier = Modifier.size(28.dp)
             )
@@ -263,7 +269,7 @@ private fun ChartCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Games & Revenue Performance",
+                    text = stringResource(R.string.label_games_revenue_performance),
                     color = LocalPrimaryBlue,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
@@ -290,7 +296,7 @@ private fun ChartCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.BarChart,
-                            contentDescription = "Bar Chart",
+                            contentDescription = stringResource(R.string.label_bar_chart),
                             tint = if (!isLineChart) Color.White else LocalPrimaryBlue,
                             modifier = Modifier.size(20.dp)
                         )
@@ -309,7 +315,7 @@ private fun ChartCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.ShowChart,
-                            contentDescription = "Line Chart",
+                            contentDescription = stringResource(R.string.label_line_chart),
                             tint = if (isLineChart) Color.White else LocalPrimaryBlue,
                             modifier = Modifier.size(20.dp)
                         )
@@ -323,13 +329,13 @@ private fun ChartCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.size(8.dp).background(LocalPrimaryBlue, CircleShape))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Games Hosted", fontSize = 12.sp, color = LocalTextDark, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.label_total_games_hosted), fontSize = 12.sp, color = LocalTextDark, fontWeight = FontWeight.Medium)
 
                 Spacer(modifier = Modifier.width(24.dp))
 
                 Box(modifier = Modifier.size(8.dp).background(LocalAccentYellow, CircleShape))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Total Revenue", fontSize = 12.sp, color = LocalTextDark, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.label_total_revenue), fontSize = 12.sp, color = LocalTextDark, fontWeight = FontWeight.Medium)
             }
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -337,6 +343,11 @@ private fun ChartCard(
             // The Chart Canvas
             val textMeasurer = rememberTextMeasurer()
             val scrollState = rememberScrollState()
+            
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val actualXLabels = if (isRtl) xLabels.reversed() else xLabels
+            val actualBlueData = if (isRtl) blueData.reversed() else blueData
+            val actualYellowData = if (isRtl) yellowData.reversed() else yellowData
             
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -352,7 +363,7 @@ private fun ChartCard(
                             .padding(bottom = 30.dp) // Match X-axis label height
                     ) {
                         val canvasHeight = size.height
-                        val maxDataValue = (blueData + yellowData).maxOrNull()?.let { if (it < 10f) 10f else it * 1.2f } ?: 35f
+                        val maxDataValue = (actualBlueData + actualYellowData).maxOrNull()?.let { if (it < 10f) 10f else it * 1.2f } ?: 35f
                         val maxValInt = maxDataValue.toInt()
                         val yLabels = listOf("0", "${maxValInt/3}", "${(maxValInt/3)*2}", "$maxValInt")
                         
@@ -376,7 +387,7 @@ private fun ChartCard(
                             .fillMaxHeight()
                             .horizontalScroll(scrollState)
                     ) {
-                        val totalWidth = (xLabels.size * 60).dp
+                        val totalWidth = (actualXLabels.size * 60).dp
                         
                         Crossfade(targetState = isLineChart, label = "chart_crossfade") { showLine ->
                             Canvas(
@@ -394,12 +405,12 @@ private fun ChartCard(
                                 val horizontalPadding = 25.dp.toPx()
                                 val drawWidth = canvasWidth - (2 * horizontalPadding)
                                 
-                                val maxDataValue = (blueData + yellowData).maxOrNull()?.let { if (it < 10f) 10f else it * 1.2f } ?: 35f
+                                val maxDataValue = (actualBlueData + actualYellowData).maxOrNull()?.let { if (it < 10f) 10f else it * 1.2f } ?: 35f
                                 
-                                val xStep = if (xLabels.size > 1) drawWidth / (xLabels.size - 1) else drawWidth
+                                val xStep = if (actualXLabels.size > 1) drawWidth / (actualXLabels.size - 1) else drawWidth
 
                                 // Draw X-Axis Labels
-                                xLabels.forEachIndexed { index, label ->
+                                actualXLabels.forEachIndexed { index, label ->
                                     val xPos = horizontalPadding + (index * xStep)
                                     val textLayoutResult = textMeasurer.measure(
                                         text = label,
@@ -422,8 +433,8 @@ private fun ChartCard(
                                     }
                                 }
 
-                                val bluePoints = getCoordinates(blueData)
-                                val yellowPoints = getCoordinates(yellowData)
+                                val bluePoints = getCoordinates(actualBlueData)
+                                val yellowPoints = getCoordinates(actualYellowData)
 
                                 if (showLine) {
                                     // --- DRAW LINE CHART ---
@@ -503,7 +514,7 @@ private fun ChartCard(
                         imageVector = Icons.Default.ArrowForwardIos,
                         contentDescription = null,
                         tint = LocalPrimaryBlue,
-                        modifier = Modifier.size(12.dp)
+                        modifier = Modifier.size(12.dp).graphicsLayer { scaleX = if (isRtl) -1f else 1f }
                     )
                 }
             }
@@ -520,7 +531,7 @@ private fun TabsSection(selectedTab: Int, onTabSelected: (Int) -> Unit) {
             .padding(bottom = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        val tabs = listOf("Upcoming", "History")
+        val tabs = listOf(stringResource(R.string.matches_upcoming), stringResource(R.string.tab_history))
         
         tabs.forEachIndexed { index, title ->
             val isSelected = selectedTab == index
@@ -566,13 +577,13 @@ private fun InsightsSection(totalGames: Int, totalRevenue: Double, currency: Str
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         InsightCard(
-            title = "Total Games\nHosted",
+            title = stringResource(R.string.label_total_games_hosted),
             value = totalGames.toString(),
             icon = Icons.Outlined.SportsEsports,
             modifier = Modifier.weight(1f)
         )
         InsightCard(
-            title = "Total Revenue\n($currency)",
+            title = stringResource(R.string.label_revenue_currency, currency),
             value = totalRevenue.toInt().toString(),
             icon = Icons.Outlined.AccountBalanceWallet,
             modifier = Modifier.weight(1f)
@@ -639,7 +650,7 @@ private fun InsightCard(
 private fun MatchCard(match: com.moveup.semicolonltd.domain.model.Match, onClickDetails: () -> Unit) {
     val statusClean = match.status.trim().lowercase()
     val isCanceled = statusClean == "canceled" || statusClean == "cancelled"
-    val displayStatus = if (isCanceled) "Canceled" else "Upcoming"
+    val displayStatus = if (isCanceled) stringResource(R.string.label_status_canceled) else stringResource(R.string.label_status_upcoming)
     
     Card(
         modifier = Modifier
@@ -693,13 +704,22 @@ private fun MatchCard(match: com.moveup.semicolonltd.domain.model.Match, onClick
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Schedule, contentDescription = null, tint = LocalTextGray, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "${match.date} , ${match.startTime}", color = LocalTextGray, fontSize = 13.sp)
+                        val formattedDate = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchDate(match.date)
+                        val formattedStart = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchTime(match.startTime)
+                        val formattedDateTime = stringResource(R.string.format_match_date_time, formattedDate, formattedStart)
+                        Text(text = formattedDateTime, color = LocalTextGray, fontSize = 13.sp)
                     }
                     // Organizer
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Person, contentDescription = null, tint = LocalTextGray, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        val organizerLabel = "${match.playersPerSide} a side @${match.organizer?.firstName ?: "Organizer"}"
+                        val playersSideTxt = stringResource(R.string.format_players_side, match.playersPerSide)
+                        val organizerName = "${match.organizer?.firstName ?: ""} ${match.organizer?.lastName ?: ""}".trim()
+                        val finalOrganizerName = if(organizerName.isEmpty()) stringResource(R.string.role_match_organizer) else organizerName
+                        
+                        // Using a similar format as Player flow, but handled through mapped string resources is safer for RTL
+                        // So we use stringResource to combine them, or string interpolation
+                        val organizerLabel = "$playersSideTxt • @$finalOrganizerName"
                         Text(text = organizerLabel, color = LocalTextGray, fontSize = 13.sp)
                     }
                 }
@@ -707,14 +727,14 @@ private fun MatchCard(match: com.moveup.semicolonltd.domain.model.Match, onClick
                 // Pricing
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "${match.currency} ${match.price}",
+                        text = stringResource(R.string.format_price, match.currency, match.price),
                         color = LocalAccentYellow,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
                     if (match.totalPrice != null && match.totalPrice > 0) {
                         Text(
-                            text = "Total: ${match.currency} ${match.totalPrice}",
+                            text = stringResource(R.string.format_total_price_label, match.currency, match.totalPrice),
                             color = LocalTextGray,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
@@ -735,7 +755,7 @@ private fun MatchCard(match: com.moveup.semicolonltd.domain.model.Match, onClick
                 border = BorderStroke(1.dp, Color(0xFFE5E5EA)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalTextDark)
             ) {
-                Text("View Details", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.match_card_view_details), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -743,13 +763,33 @@ private fun MatchCard(match: com.moveup.semicolonltd.domain.model.Match, onClick
 
 @Preview(showBackground = true)
 @Composable
-fun PreviewPlaygroundMasterMatchDashboardScreen() {
+fun PreviewMatchDashboard() {
     PlaygroundMasterMatchDashboardScreen(
         playgroundId = "1",
         onNavigateBack = {},
         onNavigateHome = {},
+        onNavigateMatchDetails = {},
         onNavigateMatches = {},
         onNavigateWallet = {},
         onNavigateProfile = {}
     )
+}
+
+private fun getLocalizedMonth(month: String, isRtl: Boolean): String {
+    if (!isRtl) return month
+    return when(month.lowercase().take(3)) {
+        "jan" -> "يناير"
+        "feb" -> "فبراير"
+        "mar" -> "مارس"
+        "apr" -> "أبريل"
+        "may" -> "مايو"
+        "jun" -> "يونيو"
+        "jul" -> "يوليو"
+        "aug" -> "أغسطس"
+        "sep" -> "سبتمبر"
+        "oct" -> "أكتوبر"
+        "nov" -> "نوفمبر"
+        "dec" -> "ديسمبر"
+        else -> month
+    }
 }

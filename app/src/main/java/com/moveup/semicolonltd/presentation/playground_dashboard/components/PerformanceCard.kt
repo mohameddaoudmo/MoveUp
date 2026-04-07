@@ -21,6 +21,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -46,6 +49,7 @@ fun PerformanceCard() {
     val scrollState = rememberScrollState()
     val textMeasurer = rememberTextMeasurer()
     var isLineChart by remember { mutableStateOf(true) }
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     Card(
         modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
@@ -231,7 +235,7 @@ fun PerformanceCard() {
                     imageVector = Icons.Default.ArrowForwardIos,
                     contentDescription = null,
                     tint = Color(0xFF007AFF),
-                    modifier = Modifier.size(12.dp)
+                    modifier = Modifier.size(12.dp).graphicsLayer { scaleX = if (isRtl) -1f else 1f }
                 )
             }
         }

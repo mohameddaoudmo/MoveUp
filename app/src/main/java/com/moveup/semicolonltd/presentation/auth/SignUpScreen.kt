@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.auth
+package com.moveup.semicolonltd.presentation.auth
 
 
 import android.widget.Toast
@@ -219,7 +219,7 @@ val context = LocalContext.current
                     val firstError = errors.entries.first()
                     val fieldName = firstError.key
                     val rawValue = firstError.value
-                    val msgUnknownError = context.getString(R.string.msg_unknown_error)
+                    val msgUnknownError = context.getString(R.string.msg_error_generic_unknown)
                     val errorMsg = when (rawValue) {
                         is List<*> -> rawValue.firstOrNull()?.toString() ?: msgUnknownError
                         else -> rawValue.toString()

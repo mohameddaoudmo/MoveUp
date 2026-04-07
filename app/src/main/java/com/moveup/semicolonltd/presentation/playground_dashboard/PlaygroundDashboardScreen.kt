@@ -21,10 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import com.moveup.semicolonltd.R
 import com.moveup.semicolonltd.presentation.common.PremiumBottomNavigation
 
 // --- Colors ---
@@ -74,10 +76,10 @@ fun PlaygroundDashboardScreen(
                         modifier = Modifier.align(Alignment.Center).padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(text = state.message ?: "Unknown Error", color = Color.Red)
+                        Text(text = state.message ?: stringResource(R.string.msg_error_generic_unknown), color = Color.Red)
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = { viewModel.loadData() }) {
-                            Text("Retry")
+                            Text(stringResource(R.string.action_retry))
                         }
                     }
                 }
@@ -102,7 +104,7 @@ fun PlaygroundDashboardScreen(
                         // 3. Playgrounds List Title
                         item {
                             Text(
-                                text = "Playgrounds",
+                                text = stringResource(R.string.title_playgrounds),
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextBlack,
@@ -125,7 +127,7 @@ fun PlaygroundDashboardScreen(
                                     modifier = Modifier.fillMaxWidth().height(200.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(text = "No playgrounds found", color = TextGray)
+                                    Text(text = stringResource(R.string.no_playgrounds_found), color = TextGray)
                                 }
                             }
                         }
@@ -149,14 +151,14 @@ fun HeaderSection(userName: String) {
     ) {
         Column {
             Text(
-                text = "My Dashboard",
+                text = stringResource(R.string.title_my_dashboard),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = PrimaryBlue
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Welcome ${userName.substringBefore(" ")} !",
+                text = stringResource(R.string.msg_welcome_user, userName.substringBefore(" ")),
                 fontSize = 16.sp,
                 color = TextGray
             )
@@ -168,7 +170,7 @@ fun HeaderSection(userName: String) {
         ) {
             Icon(
                 imageVector = Icons.Outlined.Notifications,
-                contentDescription = "Notifications",
+                contentDescription = stringResource(R.string.action_notifications),
                 modifier = Modifier.size(28.dp),
                 tint = TextBlack
             )
@@ -188,7 +190,7 @@ fun HeaderSection(userName: String) {
 fun InsightsSection(insights: com.moveup.semicolonltd.domain.model.OrganizerInsights) {
     Column(modifier = Modifier.padding(horizontal = 20.dp)) {
         Text(
-            text = "Insights",
+            text = stringResource(R.string.title_insights),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = TextBlack,
@@ -201,7 +203,7 @@ fun InsightsSection(insights: com.moveup.semicolonltd.domain.model.OrganizerInsi
         ) {
             // Card 1: Total Games Hosted
             InsightCard(
-                title = "Total Games\nHosted",
+                title = stringResource(R.string.label_total_games_hosted),
                 value = insights.totalGamesHosted.toString(),
                 icon = Icons.Outlined.SportsEsports,
                 bottomText = null, // Can be refined if API provides monthly stats
@@ -210,7 +212,7 @@ fun InsightsSection(insights: com.moveup.semicolonltd.domain.model.OrganizerInsi
 
             // Card 2: Total Revenue
             InsightCard(
-                title = "Total Revenue\n(EGP)",
+                title = stringResource(R.string.label_total_revenue),
                 value = insights.totalRevenue.toInt().toString(), // Using Int for cleaner UI
                 icon = Icons.Outlined.AccountBalanceWallet,
                 bottomText = null,
@@ -230,7 +232,7 @@ fun InsightsSection(insights: com.moveup.semicolonltd.domain.model.OrganizerInsi
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = "Revenue in EGP",
+                text = stringResource(R.string.label_revenue_in_egp),
                 fontSize = 14.sp,
                 color = TextGray
             )
@@ -329,9 +331,9 @@ fun PlaygroundCard(
             )
 
             // Info Rows
-            InfoRow(label = "Total Revenue", value = "${playground.revenue} EGP")
-            InfoRow(label = "Total Fees", value = "${playground.fees} EGP")
-            InfoRow(label = "Total Games Hosted", value = playground.gamesHosted.toString())
+            InfoRow(label = stringResource(R.string.label_total_revenue), value = "${playground.revenue} EGP")
+            InfoRow(label = stringResource(R.string.label_total_fees), value = "${playground.fees} EGP")
+            InfoRow(label = stringResource(R.string.label_total_games_hosted), value = playground.gamesHosted.toString())
 
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -348,7 +350,7 @@ fun PlaygroundCard(
                 )
             ) {
                 Text(
-                    text = "View Dashboard Details", // Improved label
+                    text = stringResource(R.string.action_view_dashboard_details), // Improved label
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )

@@ -47,7 +47,7 @@ fun MyPlaygroundsScreen(
     val state by viewModel.state.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
     var playgroundToDelete by remember { mutableStateOf<com.moveup.semicolonltd.domain.model.Playground?>(null) }
-    val tabs = listOf("Active", "Inactive")
+    val tabs = listOf(stringResource(R.string.tab_active), stringResource(R.string.tab_inactive))
     val snackbarHostState = remember { SnackbarHostState() }
 
     Scaffold(
@@ -55,15 +55,15 @@ fun MyPlaygroundsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("My Playgrounds", fontWeight = FontWeight.Bold, fontSize = 20.sp) },
+                title = { Text(stringResource(R.string.title_my_playgrounds), fontWeight = FontWeight.Bold, fontSize = 20.sp) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     IconButton(onClick = onNavigateAddPlayground) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Playground", modifier = Modifier.size(28.dp)
+                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.action_add_playground), modifier = Modifier.size(28.dp)
                             .border(1.dp, Color.Black, RoundedCornerShape(50)))
                     }
                 },
@@ -147,7 +147,7 @@ fun MyPlaygroundsScreen(
                 } else if (items.isEmpty()) {
                     item {
                         Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Text("No playgrounds found.", color = Color.Gray)
+                            Text(stringResource(R.string.no_playgrounds_found), color = Color.Gray)
                         }
                     }
                 } else {
@@ -169,7 +169,7 @@ fun MyPlaygroundsScreen(
     // Delete Confirmation Dialog
     if (playgroundToDelete != null) {
         DeletePlaygroundDialog(
-            onConfirm = { playgroundToDelete = null }, // TODO: implement delete
+            onConfirm = { playgroundToDelete = null },
             onDismiss = { playgroundToDelete = null }
         )
     }
@@ -192,9 +192,9 @@ fun PlaygroundCard(
         Column(modifier = Modifier.padding(12.dp)) {
             val imageUrl = playground.image.ifEmpty { null }
             if (imageUrl != null) {
-                coil.compose.AsyncImage(
+                AsyncImage(
                     model = imageUrl,
-                    contentDescription = "Playground Image",
+                    contentDescription = stringResource(R.string.label_playground_image),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(170.dp)
@@ -204,7 +204,7 @@ fun PlaygroundCard(
             } else {
                 Image(
                     painter = painterResource(id = R.drawable.staduim2),
-                    contentDescription = "Playground Image",
+                    contentDescription = stringResource(R.string.label_playground_image),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(170.dp)
@@ -241,14 +241,14 @@ fun PlaygroundCard(
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.bluecorrect), // Placeholder warning
-                        contentDescription = "Warning",
+                        painter = painterResource(R.drawable.bluecorrect),
+                        contentDescription = stringResource(R.string.label_warning),
                         tint = Color(0xFFF57C00),
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Some Information Is Missing",
+                        text = stringResource(R.string.msg_missing_info),
                         color = Color(0xFFF57C00),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
@@ -269,9 +269,7 @@ fun PlaygroundCard(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF007AFF)),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF007AFF))
                     ) {
-                        Icon(painter = painterResource(R.drawable.wifi), contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text("Deactivate", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.action_deactivate), fontWeight = FontWeight.SemiBold)
                     }
 
                     Button(
@@ -282,7 +280,7 @@ fun PlaygroundCard(
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
                     ) {
-                        Text("Edit", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.action_edit), fontWeight = FontWeight.SemiBold)
                     }
                 } else {
                     OutlinedButton(
@@ -294,7 +292,7 @@ fun PlaygroundCard(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF3B30)),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF3B30))
                     ) {
-                        Text("Delete", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.action_delete), fontWeight = FontWeight.SemiBold)
                     }
 
                     Button(
@@ -305,7 +303,7 @@ fun PlaygroundCard(
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
                     ) {
-                        Text("Activate", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.action_activate), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -315,62 +313,36 @@ fun PlaygroundCard(
 
 @Composable
 fun DeletePlaygroundDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.title_delete_playground),
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.msg_delete_playground_confirm),
+                fontSize = 14.sp
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF3B30))
             ) {
-                Box(modifier = Modifier.size(100.dp).background(Color(0xFFFFCCCC), CircleShape), contentAlignment = Alignment.Center) {
-                     Icon(Icons.Outlined.Delete, contentDescription = null, tint = Color.Red, modifier = Modifier.size(48.dp))
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = "Delete Playground",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    color = Color.Black
-                )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Are you sure you want to delete this playground.\nThis action will be permanently.",
-                    textAlign = TextAlign.Center,
-                    color = Color.Gray,
-                    fontSize = 14.sp
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Button(
-                    onClick = onConfirm,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    shape = RoundedCornerShape(25.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF3B30))
-                ) {
-                    Text("Delete", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    shape = RoundedCornerShape(25.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF3B30)),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF3B30))
-                ) {
-                    Text("Cancel", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                }
+                Text(stringResource(R.string.action_delete), fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Gray)
+            ) {
+                Text(stringResource(R.string.action_cancel), fontWeight = FontWeight.Bold)
             }
         }
-    }
+    )
 }
