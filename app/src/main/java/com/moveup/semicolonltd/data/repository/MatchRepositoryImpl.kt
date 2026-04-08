@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.repository
+package com.moveup.semicolonltd.data.repository
 
 import com.moveup.semicolonltd.data.local.dao.MatchDao
 import com.moveup.semicolonltd.data.local.entity.MatchEntity
@@ -314,6 +314,22 @@ class MatchRepositoryImpl @Inject constructor(
         }
     }
 
+
+    override fun cancelMatch(matchId: Int): Flow<Result<Unit>> = flow {
+        emit(Result.Loading)
+        try {
+            val token = userPreferencesManager.authToken.first() ?: throw Exception("No authentication token found")
+            val response = apiService.cancelMatch(token = "Bearer $token", matchId = matchId)
+            
+            if (response.status == 200) {
+                emit(Result.Success(Unit))
+            } else {
+                emit(Result.Error(Exception(response.message.ifEmpty { "Failed to cancel match" })))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
 
     private fun parseErrorBody(e: retrofit2.HttpException): String {
         return try {

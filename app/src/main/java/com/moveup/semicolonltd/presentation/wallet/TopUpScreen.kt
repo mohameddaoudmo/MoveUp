@@ -69,8 +69,8 @@ fun TopUpScreen(
         when (paymentResult) {
             is PaymentSheetResult.Completed -> {
                 isResultSuccess = true
-                resultTitle = "Top-Up Confirmed"
-                resultSubtitle = "Congratulations! Your Payment Process Confirmed."
+                resultTitle = context.getString(R.string.top_up_confirmed_title)
+                resultSubtitle = context.getString(R.string.top_up_confirmed_subtitle)
                 showResultScreen = true
                 
                 viewModel.resetPaymentState()
@@ -83,8 +83,8 @@ fun TopUpScreen(
             }
             is PaymentSheetResult.Failed -> {
                 isResultSuccess = false
-                resultTitle = "Oops! Something didn't work"
-                resultSubtitle = "An unexpected issue occurred while processing your request.\\n${paymentResult.error.message ?: ""}"
+                resultTitle = context.getString(R.string.payment_error_title)
+                resultSubtitle = context.getString(R.string.payment_error_subtitle_generic) + "\\n${paymentResult.error.message ?: ""}"
                 showResultScreen = true
                 viewModel.resetPaymentState()
             }
@@ -122,7 +122,7 @@ fun TopUpScreen(
             }
             is PaymentSheetState.Error -> {
                 isResultSuccess = false
-                resultTitle = "Oops! Something didn't work"
+                resultTitle = context.getString(R.string.payment_error_title)
                 resultSubtitle = state.message
                 showResultScreen = true
                 viewModel.resetPaymentState()
@@ -145,7 +145,7 @@ fun TopUpScreen(
             isSuccess = isResultSuccess,
             title = resultTitle,
             subtitle = resultSubtitle,
-            buttonText = if (isResultSuccess) "Back to Wallet" else "Retry",
+            buttonText = if (isResultSuccess) stringResource(R.string.action_back_to_wallet) else stringResource(R.string.action_retry),
             onButtonClick = {
                 if (isResultSuccess) {
                     onBackClick() // navigate back to wallet

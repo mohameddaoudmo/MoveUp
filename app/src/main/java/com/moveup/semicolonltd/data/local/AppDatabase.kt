@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.local
+package com.moveup.semicolonltd.data.local
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
@@ -10,7 +10,7 @@ import com.moveup.semicolonltd.data.local.entity.UserEntity
 
 @Database(
     entities = [UserEntity::class, MatchEntity::class],
-    version = 5,  // Incremented to include UserEntity location fields
+    version = 6,  // Incremented to resolve Room schema integrity error
     exportSchema = false
 )
 @TypeConverters(Converters::class)

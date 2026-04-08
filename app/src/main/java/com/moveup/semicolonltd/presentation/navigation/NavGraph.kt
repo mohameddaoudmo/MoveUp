@@ -432,6 +432,9 @@ fun NavGraph(
                     onNavigateProfile = {
                         navController.navigate(Screen.Settings.route)
                     },
+                    onNavigateNotifications = {
+                        navController.navigate(Screen.Notifications.route)
+                    },
                     onNavigateAddPlayground = {
                         navController.navigate(Screen.AddPlaygroundMaster.route)
                     }
@@ -463,6 +466,9 @@ fun NavGraph(
                     onNavigateProfile = {
                         navController.navigate(Screen.Settings.route)
                     },
+                    onNavigateNotifications = {
+                        navController.navigate(Screen.Notifications.route)
+                    },
                     onNavigateToPlaygroundDashboard = { playgroundId ->
                         navController.navigate(Screen.PlaygroundMasterDashboard.createRoute(playgroundId))
                     }
@@ -487,6 +493,9 @@ fun NavGraph(
                     },
                     onNavigateProfile = {
                         navController.navigate(Screen.Settings.route)
+                    },
+                    onNavigateNotifications = {
+                        navController.navigate(Screen.Notifications.route)
                     },
                     onNavigateMatchDetails = { gameId ->
                         navController.navigate(Screen.MatchDetails.createRoute(gameId, isGuest = false))
@@ -652,6 +661,9 @@ fun NavGraph(
                     },
                     onProfileClick = {
                         navController.navigate(Screen.Settings.route)
+                    },
+                    onNavigateNotifications = {
+                        navController.navigate(Screen.Notifications.route)
                     },
                     onAddMatchClick = {
                         navController.navigate(Screen.AddMatch.route)

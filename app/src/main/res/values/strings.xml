@@ -21,7 +21,6 @@
     <string name="games_nearby_title">Games Nearby</string>
     <string name="see_more">See More</string>
     <string name="error_load_nearby_games">Failed to load nearby games</string>
-    <string name="action_retry">Retry</string>
     <string name="featured_playgrounds_title">Featured Playgrounds</string>
     <string name="title_all_playgrounds">All Playgrounds</string>
     <string name="no_playgrounds_found">No playgrounds found</string>
@@ -120,6 +119,25 @@
     <string name="payment_success">Payment completed successfully!</string>
     <string name="payment_canceled">Payment canceled</string>
     <string name="payment_failed">Payment failed: %s</string>
+    <string name="label_view_balance_details">View Balance Details</string>
+    <string name="label_stripe_lowercase">stripe</string>
+    <string name="label_connect_account">Connect Account</string>
+    <string name="label_balance_breakdown">Balance Breakdown</string>
+    <string name="label_available_payout">Available for payout</string>
+    <string name="label_pending_matches">Pending from matches</string>
+    <string name="action_done">Done</string>
+    <string name="top_up_confirmed_title">Top-Up Confirmed</string>
+    <string name="top_up_confirmed_subtitle">Congratulations! Your Payment Process Confirmed.</string>
+    <string name="withdraw_confirmed_title">Withdraw Confirmed</string>
+    <string name="withdraw_confirmed_subtitle">Congratulations! Your Withdraw Process Confirmed.</string>
+    <string name="payment_error_title">Oops! Something didn\'t work</string>
+    <string name="payment_error_subtitle_generic">An unexpected issue occurred while processing your request.</string>
+    <string name="action_back_to_wallet">Back to Wallet</string>
+    <string name="action_retry">Retry</string>
+    <string name="dialog_top_up_desc">Enter the amount you want to add to your wallet</string>
+    <string name="error_enter_amount">Please enter an amount</string>
+    <string name="error_invalid_number">Please enter a valid number</string>
+    <string name="error_amount_greater_zero">Amount must be greater than 0</string>
 
     <!-- Pick Sport Screen -->
     <string name="pick_sport_title">Pick Your Sport to\nContinue</string>
@@ -191,6 +209,10 @@
     <string name="matches_title">Matches</string>
     <string name="matches_upcoming">Upcoming</string>
     <string name="matches_played">Played</string>
+    <string name="matches_organized">Organized</string>
+    <string name="status_in_progress">in progress</string>
+    <string name="status_done">Done</string>
+    <string name="status_canceled">Canceled</string>
     <string name="matches_empty">No matches found</string>
     <!-- Group 1: Profile & Settings -->
     <string name="skill_level_casual">Casual</string>
@@ -295,6 +317,7 @@
     <string name="action_next">Next</string>
     <string name="format_page_pagination">Page %1$d of %2$d</string>
     <string name="action_view_match">View Match</string>
+    <string name="action_invite_player">Invite Player</string>
     <string name="msg_no_reviews">No reviews yet.</string>
     <!-- Group 3: Matches -->
     <string name="title_all_matches">All Matches</string>
@@ -561,4 +584,22 @@
     <string name="format_organizer_label">%1$d a side @%2$s</string>
     <string name="format_total_price_label">Total: %1$s %2$s</string>
     <string name="format_match_date_time">%1$s , %2$s</string>
+    <string name="view_line_up">"View Line Up ! "</string>
+    
+    <!-- Line Up Screen -->
+    <string name="title_line_up">Line-Up</string>
+    <string name="label_preview">Preview</string>
+    <string name="label_no_set">No Set</string>
+    <string name="action_cancel_match_exclamation">Cancel Match !</string>
+    <string name="action_join_match_exclamation">Join Match !</string>
+    <string name="action_joined_match_exclamation">Joined Match !</string>
+    <string name="dialog_cancel_match_title">Cancel Match?</string>
+    <string name="dialog_cancel_match_desc">Are you sure you want to cancel this match?\nThis action may affect other players.</string>
+    <string name="dialog_cancel_match_primary">Cancel</string>
+    <string name="dialog_cancel_match_secondary">Back</string>
+    <string name="msg_join_success">You have successfully joined the match!</string>
+    <string name="msg_cancel_success">Match successfully cancelled!</string>
+    <string name="msg_error_load_lineup">Failed to load lineup</string>
+    <string name="label_white_team">White Team</string>
+    <string name="label_black_team">Black Team</string>
 </resources>

@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.common
+package com.moveup.semicolonltd.presentation.common
 
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -18,7 +18,7 @@ object DateFormatter {
             val cleanDate = if (dateString.length >= 10) dateString.substring(0, 10) else dateString
             
             val date = parser.parse(cleanDate) ?: return dateString
-            val formatter = SimpleDateFormat("EEE, d MMM yyyy", Locale.ENGLISH)
+            val formatter = SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault())
             formatter.format(date)
         } catch (e: Exception) {
             dateString
@@ -31,7 +31,7 @@ object DateFormatter {
             // Input: "06:00:00"
             val parser = SimpleDateFormat("HH:mm:ss", Locale.ENGLISH)
             val date = parser.parse(timeString) ?: return timeString
-            val formatter = SimpleDateFormat("h:mm a", Locale.ENGLISH)
+            val formatter = SimpleDateFormat("h:mm a", Locale.getDefault())
             formatter.format(date)
         } catch (e: Exception) {
             timeString

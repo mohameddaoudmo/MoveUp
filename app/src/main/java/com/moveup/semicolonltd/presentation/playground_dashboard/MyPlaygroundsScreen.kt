@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,6 +42,7 @@ fun MyPlaygroundsScreen(
     onNavigateMatches: () -> Unit,
     onNavigateWallet: () -> Unit,
     onNavigateProfile: () -> Unit,
+    onNavigateNotifications: () -> Unit = {},
     onNavigateAddPlayground: () -> Unit = {},
     viewModel: MyPlaygroundsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
@@ -62,6 +64,13 @@ fun MyPlaygroundsScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onNavigateNotifications) {
+                        Icon(
+                            imageVector = Icons.Outlined.Notifications,
+                            contentDescription = stringResource(R.string.action_notifications),
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
                     IconButton(onClick = onNavigateAddPlayground) {
                         Icon(Icons.Default.Add, contentDescription = stringResource(R.string.action_add_playground), modifier = Modifier.size(28.dp)
                             .border(1.dp, Color.Black, RoundedCornerShape(50)))

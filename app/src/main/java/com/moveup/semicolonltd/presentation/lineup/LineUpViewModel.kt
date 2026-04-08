@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.lineup
+package com.moveup.semicolonltd.presentation.lineup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,6 +29,13 @@ sealed class JoinMatchState {
     data class Error(val message: String) : JoinMatchState()
 }
 
+sealed class CancelMatchState {
+    object Idle : CancelMatchState()
+    object Loading : CancelMatchState()
+    object Success : CancelMatchState()
+    data class Error(val message: String) : CancelMatchState()
+}
+
 data class UserProfile(
     val id: Int,
     val firstName: String,
@@ -51,6 +58,9 @@ class LineUpViewModel @Inject constructor(
     
     private val _joinMatchState = MutableStateFlow<JoinMatchState>(JoinMatchState.Idle)
     val joinMatchState: StateFlow<JoinMatchState> = _joinMatchState.asStateFlow()
+    
+    private val _cancelMatchState = MutableStateFlow<CancelMatchState>(CancelMatchState.Idle)
+    val cancelMatchState: StateFlow<CancelMatchState> = _cancelMatchState.asStateFlow()
     
     private val _userProfile = MutableStateFlow<UserProfile?>(null)
     val userProfile: StateFlow<UserProfile?> = _userProfile.asStateFlow()
@@ -123,5 +133,22 @@ class LineUpViewModel @Inject constructor(
     
     fun resetJoinState() {
         _joinMatchState.value = JoinMatchState.Idle
+    }
+    
+    fun cancelMatch(matchId: Int) {
+        viewModelScope.launch {
+            _cancelMatchState.value = CancelMatchState.Loading
+            matchRepository.cancelMatch(matchId).collect { result ->
+                _cancelMatchState.value = when (result) {
+                    is Result.Loading -> CancelMatchState.Loading
+                    is Result.Success -> CancelMatchState.Success
+                    is Result.Error -> CancelMatchState.Error(result.exception.message ?: "Failed to cancel match")
+                }
+            }
+        }
+    }
+    
+    fun resetCancelState() {
+        _cancelMatchState.value = CancelMatchState.Idle
     }
 }

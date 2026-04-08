@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.wallet
+package com.moveup.semicolonltd.presentation.wallet
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -8,18 +8,22 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.moveup.semicolonltd.R
 
 @Composable
 fun TopUpDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
+    val context = LocalContext.current
     var amount by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -39,7 +43,7 @@ fun TopUpDialog(
             ) {
                 // Title
                 Text(
-                    text = "Top Up Wallet",
+                    text = stringResource(R.string.wallet_txn_top_up),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1A2238),
@@ -50,7 +54,7 @@ fun TopUpDialog(
 
                 // Description
                 Text(
-                    text = "Enter the amount you want to add to your wallet",
+                    text = stringResource(R.string.dialog_top_up_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.Gray,
                     textAlign = TextAlign.Center
@@ -65,8 +69,8 @@ fun TopUpDialog(
                         amount = it
                         errorMessage = null
                     },
-                    label = { Text("Amount") },
-                    placeholder = { Text("Enter amount") },
+                    label = { Text(stringResource(R.string.top_up_amount)) },
+                    placeholder = { Text(stringResource(R.string.top_up_enter_amount)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = errorMessage != null,
                     supportingText = {
@@ -89,13 +93,13 @@ fun TopUpDialog(
                     onClick = {
                         when {
                             amount.isBlank() -> {
-                                errorMessage = "Please enter an amount"
+                                errorMessage = context.getString(R.string.error_enter_amount)
                             }
                             amount.toDoubleOrNull() == null -> {
-                                errorMessage = "Please enter a valid number"
+                                errorMessage = context.getString(R.string.error_invalid_number)
                             }
                             amount.toDouble() <= 0 -> {
-                                errorMessage = "Amount must be greater than 0"
+                                errorMessage = context.getString(R.string.error_amount_greater_zero)
                             }
                             else -> {
                                 onConfirm(amount)
@@ -108,7 +112,7 @@ fun TopUpDialog(
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
                 ) {
-                    Text("Continue", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(stringResource(R.string.action_continue), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -118,7 +122,7 @@ fun TopUpDialog(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Cancel", fontSize = 16.sp, color = Color.Gray)
+                    Text(stringResource(R.string.action_back), fontSize = 16.sp, color = Color.Gray)
                 }
             }
         }

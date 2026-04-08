@@ -21,7 +21,6 @@
     <string name="games_nearby_title">مباريات قريبة منك</string>
     <string name="see_more">عرض المزيد</string>
     <string name="error_load_nearby_games">فشل تحميل المباريات القريبة</string>
-    <string name="action_retry">إعادة المحاولة</string>
     <string name="featured_playgrounds_title">الملاعب المميزة</string>
     <string name="title_all_playgrounds">كل الملاعب</string>
     <string name="no_playgrounds_found">لا توجد ملاعب</string>
@@ -120,6 +119,25 @@
     <string name="payment_success">تمت عملية الدفع بنجاح!</string>
     <string name="payment_canceled">تم إلغاء الدفع</string>
     <string name="payment_failed">فشل الدفع: %s</string>
+    <string name="label_view_balance_details">عرض تفاصيل الرصيد</string>
+    <string name="label_stripe_lowercase">سترايب</string>
+    <string name="label_connect_account">ربط الحساب</string>
+    <string name="label_balance_breakdown">تفاصيل الرصيد</string>
+    <string name="label_available_payout">متاح للسحب</string>
+    <string name="label_pending_matches">قيد الانتظار من المباريات</string>
+    <string name="action_done">تم</string>
+    <string name="top_up_confirmed_title">تم تأكيد الشحن</string>
+    <string name="top_up_confirmed_subtitle">تهانينا! تم تأكيد عملية الدفع الخاصة بك.</string>
+    <string name="withdraw_confirmed_title">تم تأكيد السحب</string>
+    <string name="withdraw_confirmed_subtitle">تهانينا! تم تأكيد عملية السحب الخاصة بك.</string>
+    <string name="payment_error_title">عذراً! حدث خطأ ما</string>
+    <string name="payment_error_subtitle_generic">حدث خطأ غير متوقع أثناء معالجة طلبك.</string>
+    <string name="action_back_to_wallet">العودة إلى المحفظة</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="dialog_top_up_desc">أدخل المبلغ الذي تريد إضافته إلى محفظتك</string>
+    <string name="error_enter_amount">يرجى إدخال المبلغ</string>
+    <string name="error_invalid_number">يرجى إدخال رقم صالح</string>
+    <string name="error_amount_greater_zero">يجب أن يكون المبلغ أكبر من 0</string>
 
     <!-- Pick Sport Screen -->
     <string name="pick_sport_title">اختر رياضتك\nللمتابعة</string>
@@ -191,6 +209,10 @@
     <string name="matches_title">المباريات</string>
     <string name="matches_upcoming">القادمة</string>
     <string name="matches_played">السابقة</string>
+    <string name="matches_organized">المنظمة</string>
+    <string name="status_in_progress">قيد التنفيذ</string>
+    <string name="status_done">تم</string>
+    <string name="status_canceled">ملغي</string>
     <string name="matches_empty">لا توجد مباريات</string>
     <!-- Group 1: Profile & Settings -->
     <string name="skill_level_casual">هاو</string>
@@ -295,6 +317,7 @@
     <string name="action_next">التالي</string>
     <string name="format_page_pagination">صفحة %1$d من %2$d</string>
     <string name="action_view_match">عرض المباراة</string>
+    <string name="action_invite_player">دعوة لاعب</string>
     <string name="msg_no_reviews">لا توجد تقييمات بعد.</string>
     <!-- Group 3: Matches -->
     <string name="title_all_matches">كل المباريات</string>
@@ -561,4 +584,22 @@
     <string name="format_organizer_label">%1$d للملعب @%2$s</string>
     <string name="format_total_price_label">الإجمالي: %1$s %2$s</string>
     <string name="format_match_date_time">%1$s ، %2$s</string>
+    <string name="view_line_up">"عرض التشكيلة ! "</string>
+    
+    <!-- Line Up Screen -->
+    <string name="title_line_up">التشكيلة</string>
+    <string name="label_preview">معاينة</string>
+    <string name="label_no_set">غير محدد</string>
+    <string name="action_cancel_match_exclamation">إلغاء المباراة !</string>
+    <string name="action_join_match_exclamation">انضم للمباراة !</string>
+    <string name="action_joined_match_exclamation">تم الانضمام !</string>
+    <string name="dialog_cancel_match_title">إلغاء المباراة؟</string>
+    <string name="dialog_cancel_match_desc">هل أنت متأكد من إلغاء هذه المباراة؟\nقد يؤثر هذا الإجراء على اللاعبين الآخرين.</string>
+    <string name="dialog_cancel_match_primary">إلغاء</string>
+    <string name="dialog_cancel_match_secondary">رجوع</string>
+    <string name="msg_join_success">لقد انضممت بنجاح للمباراة!</string>
+    <string name="msg_cancel_success">تم إلغاء المباراة بنجاح!</string>
+    <string name="msg_error_load_lineup">فشل تحميل التشكيلة</string>
+    <string name="label_white_team">الفريق الأبيض</string>
+    <string name="label_black_team">الفريق الأسود</string>
 </resources>

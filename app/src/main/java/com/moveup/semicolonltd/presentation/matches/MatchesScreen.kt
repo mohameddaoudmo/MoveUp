@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.matches
+package com.moveup.semicolonltd.presentation.matches
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -135,11 +135,23 @@ fun MatchesScreen(
                         ) {
                             selectedOption = "Played"
                         }
+                        TabButton(
+                            text = stringResource(R.string.matches_organized),
+                            isSelected = selectedOption == "Organized", 
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            selectedOption = "Organized"
+                        }
                     }
                 }
 
                 // Match List
-                val matches = if (selectedOption == "Upcoming") uiState.upcomingMatches else uiState.playedMatches
+                val matches = when (selectedOption) {
+                    "Upcoming" -> uiState.upcomingMatches
+                    "Played" -> uiState.playedMatches
+                    "Organized" -> uiState.organizedMatches
+                    else -> emptyList()
+                }
 
                 if (uiState.isLoading && matches.isEmpty()) {
                      // Loading State
@@ -163,9 +175,9 @@ fun MatchesScreen(
                     }
                 } else {
                     items(matches) { match ->
-                        MatchItemCard(
+                        PlayerMatchCard(
                              match = match,
-                             onClick = { onNavigateToMatchDetails(match.id.toString()) }
+                             onViewDetails = { onNavigateToMatchDetails(match.id.toString()) }
                         )
                     }
                 }

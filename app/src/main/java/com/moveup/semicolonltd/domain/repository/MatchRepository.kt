@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.domain.repository
+package com.moveup.semicolonltd.domain.repository
 
 import com.moveup.semicolonltd.domain.model.Match
 import com.moveup.semicolonltd.domain.model.PaginatedMatches
@@ -66,4 +66,8 @@ interface MatchRepository {
         playgroundId: String,
         limit: Int = 1
     ): Flow<Result<List<Match>>>
+    
+    fun cancelMatch(
+        matchId: Int
+    ): Flow<Result<Unit>>
 }

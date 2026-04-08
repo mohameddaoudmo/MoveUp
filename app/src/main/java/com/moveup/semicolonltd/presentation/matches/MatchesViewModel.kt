@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.matches
+package com.moveup.semicolonltd.presentation.matches
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,6 +20,7 @@ data class MatchesUiState(
     val isLoading: Boolean = false,
     val upcomingMatches: List<Match> = emptyList(),
     val playedMatches: List<Match> = emptyList(),
+    val organizedMatches: List<Match> = emptyList(),
     val error: String? = null,
     val currency: String = "EGP"
 )
@@ -88,9 +89,19 @@ class MatchesViewModel @Inject constructor(
                                         }
                                     }
                                 }
+
+                                // Fetch Organized Matches
+                                val organizedJob = launch {
+                                    userRepository.getOrganizerMatches(user.id).collect { matchResult ->
+                                        if (matchResult is Resource.Success) {
+                                            val matches = matchResult.data?.data?.data?.map { it.toDomain() } ?: emptyList()
+                                            _uiState.update { it.copy(organizedMatches = matches) }
+                                        }
+                                    }
+                                }
                                 
-                                // Wait for both requests to complete
-                                kotlinx.coroutines.joinAll(upcomingJob, playedJob)
+                                // Wait for all requests to complete
+                                kotlinx.coroutines.joinAll(upcomingJob, playedJob, organizedJob)
                                 _uiState.update { it.copy(isLoading = false) }
                             } else {
                                 _uiState.update { it.copy(isLoading = false, error = "User not found") }

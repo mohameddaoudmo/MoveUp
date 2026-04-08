@@ -17,6 +17,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -54,6 +57,7 @@ fun PlaygroundMasterMatchesScreen(
     onPlaygroundsClick: () -> Unit = {},
     onWalletClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    onNavigateNotifications: () -> Unit = {},
     onAddMatchClick: () -> Unit = {},
     onMatchClick: (String) -> Unit = {},
     onDuplicateClick: (String) -> Unit = {},
@@ -64,7 +68,7 @@ fun PlaygroundMasterMatchesScreen(
     Scaffold(
         modifier = Modifier.safeDrawingPadding(),
         containerColor = MatchesBackgroundGray,
-        topBar = { TopHeader(onBackClick, onAddMatchClick) },
+        topBar = { TopHeader(onBackClick, onAddMatchClick, onNavigateNotifications) },
         bottomBar = {
             com.moveup.semicolonltd.presentation.common.PremiumBottomNavigation(
                 currentRoute = "matches_screen",
@@ -158,7 +162,11 @@ fun PlaygroundMasterMatchesScreen(
 // --- Components ---
 
 @Composable
-private fun TopHeader(onBackClick: () -> Unit, onAddMatchClick: () -> Unit) {
+private fun TopHeader(
+    onBackClick: () -> Unit,
+    onAddMatchClick: () -> Unit,
+    onNavigateNotifications: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -186,8 +194,18 @@ private fun TopHeader(onBackClick: () -> Unit, onAddMatchClick: () -> Unit) {
             )
         }
 
-        // Right Actions (Add & Filter)
+        // Right Actions (Add & Filter & Notification)
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // Notification Icon
+            Icon(
+                imageVector = Icons.Outlined.Notifications,
+                contentDescription = stringResource(R.string.action_notifications),
+                tint = MatchesTextDark,
+                modifier = Modifier
+                    .size(28.dp)
+                    .clickable { onNavigateNotifications() }
+            )
+            Spacer(modifier = Modifier.width(12.dp))
             // Add Button (Circle Outline)
             Box(
                 modifier = Modifier
@@ -275,153 +293,112 @@ private fun SearchBar(
 
 @Composable
 private fun MatchCard(match: Match, onMatchClick: () -> Unit, onDuplicateClick: () -> Unit) {
+    // Custom Colors based on the user's snippet
+    val PriceGold = Color(0xFFFFC400) // Gold/Yellow for price
+    val TextGrey = Color(0xFF9E9E9E) // Standard grey for secondary text
+    val CardBackground = Color.White
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onMatchClick() },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = CardBackground),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column {
-            // --- Image & Ribbon Area ---
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
+        Column(
+            modifier = Modifier
+                .padding(16.dp)
+        ) {
+            // --- Top Row: Title ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Stadium Image
-                AsyncImage(
-                    model = match.playground?.image?.takeIf { it.isNotBlank() } ?: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=800&q=80",
-                    contentDescription = "Stadium",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                Text(
+                    text = match.name,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
                 )
-
-                // Yellow Ribbon Badge (Top Left)
-                Box(
-                    modifier = Modifier
-                        .padding(start = 16.dp)
-                        .width(70.dp)
-                        .height(85.dp)
-                        .background(MatchesRibbonYellow, RibbonShape()),
-                    contentAlignment = Alignment.TopCenter
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(top = 8.dp)
-                    ) {
-                        Text(
-                            text = match.date.substringBefore(" ").take(6), // Simplistic date formatting
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp,
-                            color = MatchesTextDark
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = match.startTime.take(5), // E.g. "17:00"
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            color = MatchesTextDark
-                        )
-                    }
-                }
             }
 
-            // --- Details Area ---
-            Column(
-                modifier = Modifier.padding(16.dp)
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // --- Middle Row 1: Date and Price ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = match.name,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MatchesTextDark
-                    )
-                    Text(
-                        text = "${match.currency} ${match.price}",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MatchesPrimaryBlue
-                    )
-                }
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Outlined.Schedule,
+                    contentDescription = "Time",
+                    tint = TextGrey,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                // Format: Apr 5, 2024 , 2:00 PM : 3:00 PM
+                val formattedDate = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchDate(match.date)
+                val formattedStart = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchTime(match.startTime)
+                val formattedEnd = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchTime(match.endTime)
+                Text(
+                    text = "$formattedDate , $formattedStart : $formattedEnd",
+                    fontSize = 13.sp,
+                    color = TextGrey,
+                    modifier = Modifier.weight(1f) // Push price to the end
+                )
+                // Pricing
+                Text(
+                    text = "${match.currency}${match.price}",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PriceGold
+                )
+            }
 
-                Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Location
-                    Icon(
-                        imageVector = Icons.Outlined.LocationOn,
-                        contentDescription = stringResource(R.string.content_desc_location),
-                        tint = MatchesTextGray,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = match.playground?.city.takeIf { !it.isNullOrBlank() } ?: stringResource(R.string.msg_unknown),
-                        fontSize = 14.sp,
-                        color = MatchesTextGray
-                    )
+            // --- Middle Row 2: Organizer Info ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Outlined.Person,
+                    contentDescription = "Person",
+                    tint = TextGrey,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                // "5 a side @OrganizerName"
+                val organizerName = "${match.organizer?.firstName ?: ""} ${match.organizer?.lastName ?: ""}".trim()
+                val finalOrganizerName = if(organizerName.isEmpty()) stringResource(R.string.role_match_organizer) else organizerName
+                Text(
+                    text = "${match.playersPerSide} a side @$finalOrganizerName",
+                    fontSize = 13.sp,
+                    color = TextGrey
+                )
+            }
 
-                    Spacer(modifier = Modifier.width(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-                    // People
-                    Icon(
-                        imageVector = Icons.Outlined.People,
-                        contentDescription = stringResource(R.string.content_desc_user),
-                        tint = MatchesTextGray,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "${match.playersCount ?: 0}/${match.playersPerSide * 2}",
-                        fontSize = 14.sp,
-                        color = MatchesTextGray
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // --- Buttons Area ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    // View Details Button (Outlined)
-                    OutlinedButton(
-                        onClick = onMatchClick,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, MatchesPrimaryBlue),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MatchesPrimaryBlue
-                        )
-                    ) {
-                        Text(stringResource(R.string.match_card_view_details), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    }
-
-                    // Duplicate Button (Filled)
-                    Button(
-                        onClick = onDuplicateClick,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MatchesPrimaryBlue,
-                            contentColor = Color.White
-                        )
-                    ) {
-                        Text(stringResource(R.string.action_duplicate), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    }
-                }
+            // --- Bottom Row: Button ---
+            OutlinedButton(
+                onClick = onMatchClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, Color(0xFFE0E0E0)), // Light grey border
+                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color.Black
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.action_view_match),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }

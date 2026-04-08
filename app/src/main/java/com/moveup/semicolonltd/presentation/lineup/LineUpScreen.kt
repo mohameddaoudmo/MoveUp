@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.lineup
+package com.moveup.semicolonltd.presentation.lineup
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -40,8 +40,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TopAppBar
+import com.moveup.semicolonltd.presentation.settings.ConfirmationDialog
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material.icons.filled.SentimentVeryDissatisfied
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -60,6 +63,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -138,6 +142,9 @@ fun LineUpScreen(
     var showErrorDialog by remember { mutableStateOf(false) }
     var showInsufficientFundsDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
+    var showCancelConfirmation by remember { mutableStateOf(false) }
+    var showCancelSuccess by remember { mutableStateOf(false) }
+    var showCancelError by remember { mutableStateOf(false) }
     
     // Selected slot info (preview before join)
     var selectedTeam by remember { mutableStateOf<TeamColor?>(null) }
@@ -171,6 +178,23 @@ fun LineUpScreen(
             else -> {}
         }
     }
+    
+    // Monitor cancel match state
+    val cancelMatchState by viewModel.cancelMatchState.collectAsState()
+    LaunchedEffect(cancelMatchState) {
+        when (cancelMatchState) {
+            is CancelMatchState.Success -> {
+                showCancelSuccess = true
+                viewModel.resetCancelState()
+            }
+            is CancelMatchState.Error -> {
+                errorMessage = (cancelMatchState as CancelMatchState.Error).message
+                showCancelError = true
+                viewModel.resetCancelState()
+            }
+            else -> {}
+        }
+    }
 
     if (showLoginDialog) {
         com.moveup.semicolonltd.presentation.common.LoginDialog(
@@ -199,7 +223,7 @@ fun LineUpScreen(
         LineupResultDialog(
             onDismiss = { showSuccessDialog = false },
             isSuccess = true,
-            message = "You have successfully joined the match!"
+            message = stringResource(R.string.msg_join_success)
         )
     }
     
@@ -216,8 +240,8 @@ fun LineUpScreen(
     if (showInsufficientFundsDialog) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showInsufficientFundsDialog = false },
-            title = { Text("Insufficient Funds", fontWeight = FontWeight.Bold) },
-            text = { Text("You don't have enough money in your wallet. Please charge to continue.") },
+            title = { Text(stringResource(R.string.title_insufficient_funds), fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.msg_insufficient_funds)) },
             confirmButton = {
                 androidx.compose.material3.TextButton(
                     onClick = {
@@ -225,17 +249,49 @@ fun LineUpScreen(
                         onNavigateToWallet()
                     }
                 ) {
-                    Text("Charge Wallet", color = PrimaryBlue, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_charge_wallet), color = PrimaryBlue, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(
                     onClick = { showInsufficientFundsDialog = false }
                 ) {
-                    Text("Cancel", color = TextGray)
+                    Text(stringResource(R.string.action_cancel), color = TextGray)
                 }
             },
             containerColor = Color.White
+        )
+    }
+    
+    if (showCancelConfirmation) {
+        CancelMatchConfirmationDialog(
+            onDismiss = { showCancelConfirmation = false },
+            onConfirm = {
+                showCancelConfirmation = false
+                val match = (lineUpState as? LineUpUiState.Success)?.match
+                if (match != null) {
+                    viewModel.cancelMatch(match.id)
+                }
+            }
+        )
+    }
+    
+    if (showCancelSuccess) {
+        LineupResultDialog(
+            onDismiss = { 
+                showCancelSuccess = false
+                onBackClick() // Navigate back after cancellation
+            },
+            isSuccess = true,
+            message = stringResource(R.string.msg_cancel_success)
+        )
+    }
+    
+    if (showCancelError) {
+        LineupResultDialog(
+            onDismiss = { showCancelError = false },
+            isSuccess = false,
+            message = errorMessage
         )
     }
 
@@ -259,24 +315,29 @@ fun LineUpScreen(
              val price = (lineUpState as? LineUpUiState.Success)?.match?.price?.toString() ?: "0"
             val currentMatch = (lineUpState as? LineUpUiState.Success)?.match
             val currentUserId = userProfile?.id
+            val organizerId = currentMatch?.organizer?.id
+            val isOrganizer = currentUserId != null && organizerId != null && currentUserId == organizerId
             val isUserJoined = currentMatch?.players?.any { it.id == currentUserId } == true
             val hasSlotSelected = selectedTeam != null && selectedSlotIndex != null
             
-            JoinMatchBottomBar(
+            LineUpBottomBar(
                 price = "$$price",
                 isJoined = isUserJoined,
-                isEnabled = !isUserJoined && hasSlotSelected,
-                isLoading = joinMatchState is JoinMatchState.Loading,
+                isOrganizer = isOrganizer,
+                isJoinEnabled = !isUserJoined && hasSlotSelected,
+                isLoading = joinMatchState is JoinMatchState.Loading || cancelMatchState is CancelMatchState.Loading,
                 onJoinClick = {
                     if (isGuest) {
                         showLoginDialog = true
                     } else if (!isUserJoined && selectedTeam != null) {
-                        // Join match with selected team
                         if (currentMatch != null) {
                             val teamSide = if (selectedTeam == TeamColor.RED) "White" else "Dark"
                             viewModel.joinMatch(currentMatch.id, teamSide)
                         }
                     }
+                },
+                onCancelClick = {
+                    showCancelConfirmation = true
                 }
             )
         },
@@ -291,7 +352,7 @@ fun LineUpScreen(
                 }
                 is LineUpUiState.Error -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = state.message, color = Color.Red)
+                        Text(text = stringResource(R.string.msg_error_load_lineup), color = Color.Red)
                     }
                 }
                 is LineUpUiState.Success -> {
@@ -351,7 +412,14 @@ fun LineUpScreen(
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp)
                     ) {
-                        MatchHeader(match.name) // Update header data if needed
+                        val formattedDate = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchDate(match.date)
+                        val formattedTime = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchTime(match.startTime)
+                        val organizerNick = match.organizer.nickName ?: "${match.organizer.firstName} ${match.organizer.lastName}"
+                        
+                        MatchHeader(
+                            matchName = match.name,
+                            dateTime = "$formattedDate $formattedTime @$organizerNick"
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
             
                         // --- THE FIELD CARD ---
@@ -438,7 +506,7 @@ fun SportsFieldCard(
         Row(modifier = Modifier.fillMaxSize()) {
             TeamColumn(
                 modifier = Modifier.weight(1f),
-                teamName = "White Team",
+                teamName = stringResource(R.string.label_white_team),
                 teamColor = TeamColor.RED, // Logical Red -> Visual White
                 teamSize = teamSize,
                 playersMap = redTeamPlayers,
@@ -449,7 +517,7 @@ fun SportsFieldCard(
             )
             TeamColumn(
                 modifier = Modifier.weight(1f),
-                teamName = "Black Team",
+                teamName = stringResource(R.string.label_black_team),
                 teamColor = TeamColor.BLUE, // Logical Blue -> Visual Black
                 teamSize = teamSize,
                 playersMap = blueTeamPlayers,
@@ -644,7 +712,7 @@ fun TopLineUpBar(
                     modifier = Modifier.clickable { expanded = true }
                 ) {
                     Text(
-                        text = "Line-Up",
+                        text = stringResource(R.string.title_line_up),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -665,12 +733,12 @@ fun TopLineUpBar(
         },
         navigationIcon = {
             IconButton(onClick = onBackClick) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
             }
         },
         actions = {
             IconButton(onClick = {}) {
-                Icon(Icons.Default.Share, contentDescription = "Share", modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.Share, contentDescription = stringResource(R.string.action_share), modifier = Modifier.size(20.dp))
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
@@ -678,7 +746,7 @@ fun TopLineUpBar(
 }
 
 @Composable
-fun MatchHeader(matchName: String) {
+fun MatchHeader(matchName: String, dateTime: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
@@ -686,15 +754,16 @@ fun MatchHeader(matchName: String) {
         Column {
             Text(
                 text = matchName,
-                style = MaterialTheme.typography.headlineSmall.copy(
+                style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold,
                     color = PrimaryBlue
                 )
             )
             Spacer(modifier = Modifier.height(4.dp))
+            // The user's image shows "Wednesday 4:00 PM @Mohamed Alaa"
             Text(
-                text = "Wednesday 4:00 PM @Stadium",
-                style = MaterialTheme.typography.bodySmall.copy(color = TextGrey)
+                text = dateTime,
+                style = MaterialTheme.typography.bodySmall.copy(color = TextGray)
             )
         }
         Image(
@@ -833,7 +902,7 @@ fun PreviewPlayerSlot(
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "Preview",
+            text = stringResource(R.string.label_preview),
             style = MaterialTheme.typography.labelMedium.copy(
                 color = Color.White,
                 fontWeight = FontWeight.Bold
@@ -862,14 +931,14 @@ fun EmptyPlayerSlot( teamColor: TeamColor,index:Int   ,onSlotClick: (TeamColor, 
             // Add Icon Key
             Image(
                 painter = painterResource(id = R.drawable.addplayer),
-                contentDescription = "Add",
+                contentDescription = stringResource(R.string.action_add),
                 modifier = Modifier.size(24.dp), // Adjust size relative to background
                 contentScale = ContentScale.Fit
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "No Set",
+            text = stringResource(R.string.label_no_set),
             style = MaterialTheme.typography.labelMedium.copy(
                 color = Color.White.copy(alpha = 0.8f),
                 fontWeight = FontWeight.Bold
@@ -879,12 +948,14 @@ fun EmptyPlayerSlot( teamColor: TeamColor,index:Int   ,onSlotClick: (TeamColor, 
 }
 
 @Composable
-fun JoinMatchBottomBar(
+fun LineUpBottomBar(
     price: String,
     isJoined: Boolean,
-    isEnabled: Boolean,
+    isOrganizer: Boolean,
+    isJoinEnabled: Boolean,
     isLoading: Boolean = false,
-    onJoinClick: () -> Unit
+    onJoinClick: () -> Unit,
+    onCancelClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier
@@ -896,26 +967,41 @@ fun JoinMatchBottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column {
-                Text("Price", fontSize = 12.sp, color = TextGrey)
-                Text(price, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextDark)
+            if (isOrganizer) {
+                // Cancel Match Button
+                OutlinedButton(
+                    onClick = onCancelClick,
+                    modifier = Modifier.weight(1f).height(56.dp),
+                    enabled = !isLoading,
+                    border = BorderStroke(1.dp, Color(0xFFFF5252)),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF5252))
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_cancel_match_exclamation),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = Color(0xFFFF5252)
+                    )
+                }
             }
-            
+
+            // Join Match Button
             Button(
                 onClick = onJoinClick,
-                modifier = Modifier.width(160.dp),
-                enabled = isEnabled && !isJoined && !isLoading,
+                modifier = Modifier.weight(1f).height(56.dp),
+                enabled = isJoinEnabled && !isJoined && !isLoading,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isJoined) Color.Gray else PrimaryBlue,
-                    disabledContainerColor = Color.Gray
+                    containerColor = if (isJoined) Color.Gray else Color(0xFF8E8E93).copy(alpha = 0.8f), // Matching design image gray
+                    disabledContainerColor = if (isJoined) Color.Gray else Color(0xFF8E8E93).copy(alpha = 0.8f)
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                if (isLoading) {
+                if (isLoading && !isOrganizer) { // Only show loader here if not organizer, simplified
                     CircularProgressIndicator(
                         color = Color.White,
                         modifier = Modifier.size(24.dp),
@@ -923,14 +1009,32 @@ fun JoinMatchBottomBar(
                     )
                 } else {
                     Text(
-                        text = if (isJoined) "Joined Match" else "Join Match",
+                        text = if (isJoined) stringResource(R.string.action_joined_match_exclamation) else stringResource(R.string.action_join_match_exclamation),
                         fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
+                        fontSize = 16.sp,
+                        color = if (isJoined) Color.White else Color.White
                     )
                 }
             }
         }
     }
+}
+
+@Composable
+fun CancelMatchConfirmationDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    ConfirmationDialog(
+        onDismissRequest = onDismiss,
+        imageRes = R.drawable.facelogout,
+        title = stringResource(R.string.dialog_cancel_match_title),
+        description = stringResource(R.string.dialog_cancel_match_desc),
+        primaryButtonText = stringResource(R.string.dialog_cancel_match_primary),
+        onPrimaryClick = onConfirm,
+        secondaryButtonText = stringResource(R.string.dialog_cancel_match_secondary),
+        onSecondaryClick = onDismiss
+    )
 }
 
 //@Preview(showBackground = true)

@@ -66,8 +66,8 @@ fun WithdrawScreen(
         when (val state = withdrawState) {
             is WithdrawState.Success -> {
                 isResultSuccess = true
-                resultTitle = "Withdraw Confirmed"
-                resultSubtitle = state.data.message ?: "Congratulations! Your Withdraw Process Confirmed."
+                resultTitle = context.getString(R.string.withdraw_confirmed_title)
+                resultSubtitle = state.data.message ?: context.getString(R.string.withdraw_confirmed_subtitle)
                 showResultScreen = true
                 viewModel.resetWithdrawState()
                 viewModel.loadBalance()
@@ -75,7 +75,7 @@ fun WithdrawScreen(
             }
             is WithdrawState.Error -> {
                 isResultSuccess = false
-                resultTitle = "Oops! Something didn't work"
+                resultTitle = context.getString(R.string.payment_error_title)
                 resultSubtitle = state.message
                 showResultScreen = true
                 viewModel.resetWithdrawState()
@@ -100,7 +100,7 @@ fun WithdrawScreen(
             isSuccess = isResultSuccess,
             title = resultTitle,
             subtitle = resultSubtitle,
-            buttonText = if (isResultSuccess) "Back to Wallet" else "Retry",
+            buttonText = if (isResultSuccess) stringResource(R.string.action_back_to_wallet) else stringResource(R.string.action_retry),
             onButtonClick = {
                 if (isResultSuccess) {
                     onBackClick() // navigate back to wallet

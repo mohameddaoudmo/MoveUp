@@ -44,6 +44,7 @@ fun PlaygroundDashboardScreen(
     onNavigatePlaygrounds: () -> Unit = {},
     onNavigateWallet: () -> Unit = {},
     onNavigateProfile: () -> Unit = {},
+    onNavigateNotifications: () -> Unit = {},
     onNavigateToPlaygroundDashboard: (String) -> Unit = {},
     viewModel: PlaygroundDashboardViewModel = hiltViewModel()
 ) {
@@ -91,7 +92,10 @@ fun PlaygroundDashboardScreen(
                     ) {
                         // 1. Header
                         item {
-                            HeaderSection(userName = userName)
+                            HeaderSection(
+                                userName = userName,
+                                onNavigateNotifications = onNavigateNotifications
+                            )
                             Spacer(modifier = Modifier.height(24.dp))
                         }
 
@@ -141,7 +145,10 @@ fun PlaygroundDashboardScreen(
 // --- Components ---
 
 @Composable
-fun HeaderSection(userName: String) {
+fun HeaderSection(
+    userName: String,
+    onNavigateNotifications: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -166,7 +173,9 @@ fun HeaderSection(userName: String) {
 
         // Notification Icon with Badge
         Box(
-            modifier = Modifier.padding(top = 8.dp)
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .clickable { onNavigateNotifications() }
         ) {
             Icon(
                 imageVector = Icons.Outlined.Notifications,

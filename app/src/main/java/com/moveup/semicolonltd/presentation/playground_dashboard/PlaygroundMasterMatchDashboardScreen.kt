@@ -85,6 +85,7 @@ fun PlaygroundMasterMatchDashboardScreen(
     onNavigateMatches: () -> Unit,
     onNavigateWallet: () -> Unit,
     onNavigateProfile: () -> Unit,
+    onNavigateNotifications: () -> Unit = {},
     onNavigateMatchDetails: (String) -> Unit = {},
     viewModel: PlaygroundMasterMatchDashboardViewModel = hiltViewModel()
 ) {
@@ -119,7 +120,10 @@ fun PlaygroundMasterMatchDashboardScreen(
         ) {
             // Header
             item {
-                MatchDashboardHeader(userName = userName)
+                MatchDashboardHeader(
+                    userName = userName,
+                    onNavigateNotifications = onNavigateNotifications
+                )
             }
 
             if (state.isLoading) {
@@ -201,7 +205,10 @@ fun PlaygroundMasterMatchDashboardScreen(
 }
 
 @Composable
-private fun MatchDashboardHeader(userName: String) {
+private fun MatchDashboardHeader(
+    userName: String,
+    onNavigateNotifications: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -226,7 +233,9 @@ private fun MatchDashboardHeader(userName: String) {
         }
 
         // Bell Icon with Notification Dot
-        Box {
+        Box(
+            modifier = Modifier.clickable { onNavigateNotifications() }
+        ) {
             Icon(
                 imageVector = Icons.Outlined.Notifications,
                 contentDescription = stringResource(R.string.action_notifications),
@@ -648,114 +657,113 @@ private fun InsightCard(
 
 @Composable
 private fun MatchCard(match: com.moveup.semicolonltd.domain.model.Match, onClickDetails: () -> Unit) {
-    val statusClean = match.status.trim().lowercase()
-    val isCanceled = statusClean == "canceled" || statusClean == "cancelled"
-    val displayStatus = if (isCanceled) stringResource(R.string.label_status_canceled) else stringResource(R.string.label_status_upcoming)
-    
+    // Custom Colors based on the user's snippet
+    val PriceGold = Color(0xFFFFC400) // Gold/Yellow for price
+    val TextGrey = Color(0xFF9E9E9E) // Standard grey for secondary text
+    val CardBackground = Color.White
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .clickable { onClickDetails() },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        colors = CardDefaults.cardColors(containerColor = CardBackground),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Top Row: Title and Status Badge
+        Column(
+            modifier = Modifier
+                .padding(16.dp)
+        ) {
+            // --- Top Row: Title ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = match.name,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = LocalTextDark
+                    color = Color.Black
                 )
+            }
 
-                Box(
-                    modifier = Modifier
-                        .background(
-                            color = if (isCanceled) CanceledBg else UpcomingBg,
-                            shape = RoundedCornerShape(50)
-                        )
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = displayStatus,
-                        color = if (isCanceled) CanceledText else UpcomingText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // --- Middle Row 1: Date and Price ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Schedule,
+                    contentDescription = "Time",
+                    tint = TextGrey,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                // Format: Apr 5, 2024 , 2:00 PM : 3:00 PM
+                val formattedDate = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchDate(match.date)
+                val formattedStart = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchTime(match.startTime)
+                val formattedEnd = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchTime(match.endTime)
+                Text(
+                    text = "$formattedDate , $formattedStart : $formattedEnd",
+                    fontSize = 13.sp,
+                    color = TextGrey,
+                    modifier = Modifier.weight(1f) // Push price to the end
+                )
+                // Pricing
+                Text(
+                    text = "${match.currency}${match.price}",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PriceGold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // --- Middle Row 2: Organizer Info ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Person,
+                    contentDescription = "Person",
+                    tint = TextGrey,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                // Organizer: "5 a side @OrganizerName"
+                val organizerName = "${match.organizer?.firstName ?: ""} ${match.organizer?.lastName ?: ""}".trim()
+                val finalOrganizerName = if(organizerName.isEmpty()) stringResource(R.string.role_match_organizer) else organizerName
+                Text(
+                    text = "${match.playersPerSide} a side @$finalOrganizerName",
+                    fontSize = 13.sp,
+                    color = TextGrey
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Info Rows & Pricing
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Date/Time
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Schedule, contentDescription = null, tint = LocalTextGray, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        val formattedDate = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchDate(match.date)
-                        val formattedStart = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchTime(match.startTime)
-                        val formattedDateTime = stringResource(R.string.format_match_date_time, formattedDate, formattedStart)
-                        Text(text = formattedDateTime, color = LocalTextGray, fontSize = 13.sp)
-                    }
-                    // Organizer
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Person, contentDescription = null, tint = LocalTextGray, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        val playersSideTxt = stringResource(R.string.format_players_side, match.playersPerSide)
-                        val organizerName = "${match.organizer?.firstName ?: ""} ${match.organizer?.lastName ?: ""}".trim()
-                        val finalOrganizerName = if(organizerName.isEmpty()) stringResource(R.string.role_match_organizer) else organizerName
-                        
-                        // Using a similar format as Player flow, but handled through mapped string resources is safer for RTL
-                        // So we use stringResource to combine them, or string interpolation
-                        val organizerLabel = "$playersSideTxt • @$finalOrganizerName"
-                        Text(text = organizerLabel, color = LocalTextGray, fontSize = 13.sp)
-                    }
-                }
-                
-                // Pricing
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = stringResource(R.string.format_price, match.currency, match.price),
-                        color = LocalAccentYellow,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (match.totalPrice != null && match.totalPrice > 0) {
-                        Text(
-                            text = stringResource(R.string.format_total_price_label, match.currency, match.totalPrice),
-                            color = LocalTextGray,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Action Button
+            // --- Bottom Row: Button ---
             OutlinedButton(
                 onClick = onClickDetails,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, Color(0xFFE5E5EA)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalTextDark)
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, Color(0xFFE0E0E0)), // Light grey border
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color.Black
+                )
             ) {
-                Text(stringResource(R.string.match_card_view_details), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = stringResource(R.string.action_view_match),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }

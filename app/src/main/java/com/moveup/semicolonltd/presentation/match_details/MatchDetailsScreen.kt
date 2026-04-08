@@ -251,7 +251,9 @@ fun MatchDetailsScreen(
                  if (state.message == "INSUFFICIENT_FUNDS") {
                     LaunchedEffect(Unit) { showInsufficientFundsDialog = true }
                  }
-                 Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
+                 Box(modifier = Modifier
+                     .fillMaxSize()
+                     .padding(paddingValues), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(text = state.message, color = DangerRed)
                          Button(onClick = { viewModel.loadMatchDetails(gameId) }) {
@@ -577,7 +579,9 @@ fun ChatTabContent(
         Spacer(modifier = Modifier.height(16.dp))
 
         if (uiState.isCommentsLoading && uiState.comments.isEmpty()) {
-            Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier
+                .fillMaxWidth()
+                .height(100.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = BluePrimary)
             }
         } else if (uiState.commentsError != null && uiState.comments.isEmpty()) {
@@ -649,7 +653,9 @@ fun ChatBottomBar(
             
             Button(
                 onClick = onSubmitComment,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BluePrimary),
                 shape = RoundedCornerShape(8.dp),
                 enabled = !uiState.isSubmittingComment && uiState.commentText.isNotBlank()
@@ -862,9 +868,9 @@ fun ImageGallerySection(
                             .size(80.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color.LightGray)
-                            .clickable { 
+                            .clickable {
                                 currentImage = imageUrl
-                                onThumbnailClick(index, imageUrl) 
+                                onThumbnailClick(index, imageUrl)
                             }
                     ) {
                         AsyncImage(
@@ -990,7 +996,10 @@ fun AttendeesSection(match: Match, onClick: () -> Unit) {
 @Composable
 fun DetailItem(icon: ImageVector, title: String, subtitle: String, hasArrow: Boolean = false, onClick: () -> Unit = {}) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clickable { onClick() },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .clickable { onClick() },
         verticalAlignment = Alignment.CenterVertically
     ) {
         CircleAvatar(LightBlueBg, icon, BluePrimary)
@@ -1035,7 +1044,9 @@ fun CommentItem(name: String, role: String, comment: String, imageUrl: String? =
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(name, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Box(modifier = Modifier.size(6.dp).background(Color.Red, CircleShape)) // Red dot
+                    Box(modifier = Modifier
+                        .size(6.dp)
+                        .background(Color.Red, CircleShape)) // Red dot
                 }
                 Text(role, fontSize = 12.sp, color = TextGray)
             }
@@ -1058,7 +1069,9 @@ fun ReviewRowItem(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(1.dp),
         shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -1122,11 +1135,13 @@ fun BottomJoinButton(price: String, onJoinClick: () -> Unit) {
             Spacer(modifier = Modifier.width(24.dp))
             Button(
                 onClick = onJoinClick,
-                modifier = Modifier.weight(1f).height(50.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = BluePrimary),
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Text(stringResource(R.string.action_join_match), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(stringResource(R.string.view_line_up), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }

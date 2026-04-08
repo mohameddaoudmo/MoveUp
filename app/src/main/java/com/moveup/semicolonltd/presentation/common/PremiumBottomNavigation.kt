@@ -16,6 +16,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+import androidx.compose.ui.res.stringResource
+import com.moveup.semicolonltd.R
+
 // --- Colors from Premium Design ---
 val PremiumPrimaryBlue = Color(0xFF007AFF)
 val PremiumSurfaceWhite = Color(0xFFFFFFFF)
@@ -45,31 +48,31 @@ fun PremiumBottomNavigation(
         ) {
             PremiumBottomNavItem(
                 icon = Icons.Outlined.Home,
-                label = "Home",
+                label = stringResource(R.string.tab_home),
                 isSelected = currentRoute == "home_screen",
                 onClick = onHomeClick
             )
             PremiumBottomNavItem(
                 icon = Icons.Outlined.SportsSoccer,
-                label = "Matches",
+                label = stringResource(R.string.tab_matches),
                 isSelected = currentRoute == "matches_screen",
                 onClick = onMatchesClick
             )
             PremiumBottomNavItem(
                 icon = Icons.Outlined.Stadium,
-                label = "Playgrounds",
+                label = stringResource(R.string.tab_playgrounds),
                 isSelected = currentRoute == "my_playgrounds_screen",
                 onClick = onPlaygroundsClick
             )
             PremiumBottomNavItem(
                 icon = Icons.Outlined.AccountBalanceWallet,
-                label = "Wallet",
+                label = stringResource(R.string.tab_wallet),
                 isSelected = currentRoute == "wallet_screen",
                 onClick = onWalletClick
             )
             PremiumBottomNavItem(
                 icon = Icons.Outlined.PersonOutline,
-                label = "Profile",
+                label = stringResource(R.string.tab_profile),
                 isSelected = currentRoute == "settings_screen",
                 onClick = onProfileClick
             )

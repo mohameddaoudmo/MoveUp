@@ -374,6 +374,12 @@ interface ApiService {
         @retrofit2.http.Header("Authorization") token: String
     ): com.moveup.semicolonltd.data.remote.dto.ConnectBalanceResponseDto
 
+    @retrofit2.http.GET("matches/cancel_match/{id}")
+    suspend fun cancelMatch(
+        @retrofit2.http.Header("Authorization") token: String,
+        @retrofit2.http.Path("id") matchId: Int
+    ): com.moveup.semicolonltd.data.remote.dto.MatchListResponseDto // Reusing response if status/message is same
+
     companion object {
         const val BASE_URL = "http://move-up.gostcode.com/public/api/"
     }

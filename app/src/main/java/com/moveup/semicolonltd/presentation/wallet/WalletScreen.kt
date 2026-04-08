@@ -394,7 +394,7 @@ fun ManagerWalletContent(
                     )
                 }
                 Text(
-                    text = "My Wallet",
+                    text = stringResource(R.string.wallet_title),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextBlack,
@@ -430,7 +430,7 @@ fun ManagerWalletContent(
                 item {
                     Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                         Text(
-                            text = "My Balance",
+                            text = stringResource(R.string.wallet_balance_title),
                             color = TextGray,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
@@ -468,7 +468,7 @@ fun ManagerWalletContent(
                                 .padding(vertical = 4.dp)
                         ) {
                             Text(
-                                text = "View Balance Details",
+                                text = stringResource(R.string.label_view_balance_details),
                                 color = PrimaryWalletBlue,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
@@ -509,7 +509,7 @@ fun ManagerWalletContent(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "stripe",
+                                            text = stringResource(R.string.label_stripe_lowercase),
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp
@@ -519,13 +519,13 @@ fun ManagerWalletContent(
                                     Spacer(modifier = Modifier.width(12.dp))
                                     
                                     val (statusText, statusColor) = when (status) {
-                                        StripeStatus.Connected -> "Connected" to StatusGreen
-                                        StripeStatus.Pending -> "Pending" to StatusRed
-                                        StripeStatus.Incomplete -> "Incomplete" to StatusYellow
-                                        StripeStatus.NotConnected -> "Not Connected" to TextGray
+                                        StripeStatus.Connected -> stringResource(R.string.stripe_status_connected) to StatusGreen
+                                        StripeStatus.Pending -> stringResource(R.string.stripe_status_pending) to StatusRed
+                                        StripeStatus.Incomplete -> stringResource(R.string.stripe_status_incomplete) to StatusYellow
+                                        StripeStatus.NotConnected -> stringResource(R.string.stripe_status_not_connected) to TextGray
                                     }
 
-                                    Text(text = "Stripe ", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = TextBlack)
+                                    Text(text = stringResource(R.string.stripe_prefix) + " ", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = TextBlack)
                                     Text(text = statusText, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = statusColor)
                                 }
 
@@ -555,7 +555,7 @@ fun ManagerWalletContent(
                                 if (stripeLoginUrl == "") {
                                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                                 } else {
-                                    val btnText = if (status == StripeStatus.NotConnected) "Connect Account" else "Manage Account"
+                                    val btnText = if (status == StripeStatus.NotConnected) stringResource(R.string.label_connect_account) else stringResource(R.string.stripe_manage_account)
                                     Text(text = btnText, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                 }
                             }
@@ -566,7 +566,7 @@ fun ManagerWalletContent(
                 // 3. Transactions Header
                 item {
                     Text(
-                        text = "Transactions",
+                        text = stringResource(R.string.wallet_transactions_title),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextBlack,
@@ -582,10 +582,10 @@ fun ManagerWalletContent(
                     is TransactionHistoryState.Success -> {
                         itemsIndexed(state.transactions) { index, transaction ->
                             val label = when (transaction.type) {
-                                "deposit"      -> "Top Up"
-                                "payment"      -> "Joined Match"
-                                "wallet_refund"-> "Withdraw"
-                                "match_refund" -> "Match Refund"
+                                "deposit"      -> stringResource(R.string.wallet_txn_top_up)
+                                "payment"      -> stringResource(R.string.wallet_txn_joined_match)
+                                "wallet_refund"-> stringResource(R.string.wallet_txn_withdraw)
+                                "match_refund" -> stringResource(R.string.wallet_txn_match_refund)
                                 else           -> transaction.description.ifEmpty { transaction.type }
                             }
                             
@@ -607,7 +607,7 @@ fun ManagerWalletContent(
                         }
                     }
                     else -> {
-                        item { Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { Text("No transactions") } }
+                        item { Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { Text(stringResource(R.string.wallet_no_transactions)) } }
                     }
                 }
             }
@@ -731,7 +731,7 @@ fun BalanceDetailsSheetContent(
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
         Text(
-            text = "Balance Breakdown",
+            text = stringResource(R.string.label_balance_breakdown),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = TextBlack,
@@ -739,7 +739,7 @@ fun BalanceDetailsSheetContent(
         )
         
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Available for payout", color = TextGray, fontSize = 16.sp)
+            Text(stringResource(R.string.label_available_payout), color = TextGray, fontSize = 16.sp)
             Text("${"%,.2f".format(balance)} $currency", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = TextBlack)
         }
         
@@ -748,7 +748,7 @@ fun BalanceDetailsSheetContent(
         Spacer(modifier = Modifier.height(16.dp))
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Pending from matches", color = TextGray, fontSize = 16.sp)
+            Text(stringResource(R.string.label_pending_matches), color = TextGray, fontSize = 16.sp)
             Text("${"%,.2f".format(pendingBalance)} $currency", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = TextBlack)
         }
         
@@ -760,7 +760,7 @@ fun BalanceDetailsSheetContent(
             colors = ButtonDefaults.buttonColors(containerColor = PrimaryWalletBlue),
             shape = RoundedCornerShape(8.dp)
         ) {
-             Text("Done", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+             Text(stringResource(R.string.action_done), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         Spacer(modifier = Modifier.height(16.dp))
     }
