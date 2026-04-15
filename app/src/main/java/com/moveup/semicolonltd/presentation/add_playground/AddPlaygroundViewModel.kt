@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.add_playground
+package com.moveup.semicolonltd.presentation.add_playground
 
 import android.app.Application
 import android.net.Uri
@@ -39,8 +39,76 @@ class AddPlaygroundViewModel @Inject constructor(
     private val _mediaItems = MutableStateFlow<List<MediaItem>>(emptyList())
     val mediaItems = _mediaItems.asStateFlow()
 
+    private val _playgroundId = MutableStateFlow<String?>(null)
+    val playgroundId = _playgroundId.asStateFlow()
+
     private val _formData = MutableStateFlow(PlaygroundFormData())
     val formData = _formData.asStateFlow()
+
+    fun setPlaygroundId(id: String?) {
+        _playgroundId.value = id
+        if (id != null) {
+            loadPlaygroundDetails(id)
+        }
+    }
+
+    private fun loadPlaygroundDetails(id: String) = viewModelScope.launch {
+        repository.getPlaygroundDetails(id).collect { result ->
+            if (result is Result.Success) {
+                val p = result.data
+                val playersStr = p.slots.map { 
+                    when(it) {
+                        "5" -> "5 a side"
+                        "7" -> "7 a side"
+                        "9" -> "9 a side"
+                        "11" -> "11 a side"
+                        "13" -> "13 a side"
+                        else -> "$it a side"
+                    }
+                }.toSet()
+                
+                val accessibilityFeatures = mutableMapOf<String, Boolean>()
+                accessibilityFeatures["Parking"] = p.disabilityParking
+                accessibilityFeatures["Finding & Reaching Entrance"] = p.disabilityFindingAndReachingTheEntrance
+                accessibilityFeatures["Activity Areas"] = p.disabilityActivityAreas
+                accessibilityFeatures["Social Areas"] = p.disabilitySocialAreas
+                accessibilityFeatures["Spectator Areas"] = p.disabilitySpectatorAreas
+                accessibilityFeatures["Reception Area"] = p.disabilityReceptionArea
+                accessibilityFeatures["Changing Facilities"] = p.disabilityChangingFacilities
+                accessibilityFeatures["Toilets"] = p.disabilityToilets
+                accessibilityFeatures["Doorways"] = p.disabilityDoorways
+                accessibilityFeatures["Emergency Exits"] = p.disabilityEmergencyExits
+
+                _formData.value = PlaygroundFormData(
+                    name = p.name,
+                    owner = p.owner,
+                    address = p.address,
+                    city = p.city,
+                    phone = p.telephone,
+                    email = p.email,
+                    selectedPlayers = playersStr,
+                    grassType = p.grassType,
+                    accessType = if (p.accessibility == 0) "Public" else "Private", 
+                    accessibilityFeatures = accessibilityFeatures,
+                    locationName = p.address,
+                    locationAddress = p.address,
+                    locationLatitude = p.latitude.toDoubleOrNull(),
+                    locationLongitude = p.longitude.toDoubleOrNull(),
+                    notes = p.about ?: ""
+                )
+                
+                // Add existing media
+                val existingMedia = p.media.map { 
+                    MediaItem(
+                        id = it.id.toString(),
+                        remoteUrl = it.url,
+                        isLoading = false
+                    )
+                }
+                _mediaItems.value = existingMedia
+            }
+        }
+    }
 
     fun updateFormData(newData: PlaygroundFormData) {
         _formData.value = newData
@@ -219,7 +287,7 @@ class AddPlaygroundViewModel @Inject constructor(
         _submissionState.value = null
     }
 
-    fun submitPlayground(data: com.moveup.semicolonltd.presentation.add_playground.PlaygroundFormData) {
+    fun submitPlayground(data: PlaygroundFormData) {
         viewModelScope.launch {
             _submissionState.value = Result.Loading
             try {
@@ -242,66 +310,64 @@ class AddPlaygroundViewModel @Inject constructor(
                 params["telephone"] = createPart(data.phone)
                 params["email"] = createPart(data.email)
                 params["grass_type"] = createPart(data.grassType)
-                params["access_type"] = createPart(data.accessType) // "Public" or "Private"
+                // params["access_type"] = createPart(data.accessType) // "Public" or "Private"
                 // Assuming accessType maps to accessibility field in API or vice versa?
                 // API screenshot shows 'accessibility' -> "Public access". 
                 // data.accessType has "Public" or "Private".
-                params["accessibility"] = createPart(if (data.accessType == "Public") "Public access" else "Private access")
+                params["accessibility"] = createPart(if (data.accessType == "Public") "0" else "1")
                 
                 // Hardcoded or inferred fields
-                params["category_id"] = createPart("3") // As per screenshot
+                params["Category_ID"] = createPart("3") // As per screenshot
                 params["status"] = createPart("active")
-                params["About"] = createPart(data.name) // Using name as description for now if no about field
+                params["About"] = createPart(if (data.notes.isNotBlank()) data.notes else data.name)
                 
                 // Disability Features
-                // data.accessibilityFeatures keys: "Parking", "Finding Entrance", etc.
-                // Map to API keys: disability_parking, etc.
                 val disabilityMap = mapOf(
                     "Parking" to "disability_parking",
-                    "Finding Entrance" to "disability_finding_and_reaching_the_entrance",
+                    "Finding & Reaching Entrance" to "disability_finding_and_reaching_the_entrance",
                     "Activity Areas" to "disability_activity_areas",
                     "Social Areas" to "disability_social_areas",
                     "Spectator Areas" to "disability_spectator_areas",
                     "Reception Area" to "disability_reception_area",
                     "Changing Facilities" to "disability_changing_facilities",
-                    "Toilets" to "disability_toilets"
-                    // Add others if needed
+                    "Toilets" to "disability_toilets",
+                    "Doorways" to "disability_doorways",
+                    "Emergency Exits" to "disability_emergency_exits"
                 )
                 
                 disabilityMap.forEach { (uiKey, apiKey) ->
                     val isChecked = data.accessibilityFeatures[uiKey] == true
                     params[apiKey] = createPart(if (isChecked) "1" else "0")
                 }
-                // Fill missing disability keys with 0
-                val allDisabilityKeys = listOf(
-                    "disability_parking", "disability_activity_areas", "disability_social_areas",
-                    "disability_spectator_areas", "disability_changing_facilities", "disability_toilets",
-                    "disability_finding_and_reaching_the_entrance", "disability_reception_area",
-                    "disability_doorways", "disability_emergency_exits"
-                )
-                allDisabilityKeys.forEach { key ->
-                    if (!params.containsKey(key)) {
-                        params[key] = createPart("0")
-                    }
-                }
-
+                
                 // Slots
                 data.selectedPlayers.forEachIndexed { index, playerStr ->
                      val num = playerStr.split(" ").firstOrNull() ?: "5"
                      params["slots[$index]"] = createPart(num)
                 }
                 
-                // Lat/Lng (Hardcoded or Mocked as we don't have map picker yet)
-                params["latitude"] = createPart("46.14") 
-                params["longitude"] = createPart("40.55")
+                // Lat/Lng
+                params["latitude"] = createPart(data.locationLatitude?.toString() ?: "46.14") 
+                params["longitude"] = createPart(data.locationLongitude?.toString() ?: "40.55")
 
-                // Temp Files
-                val uploadedHelperPaths = _mediaItems.value.mapNotNull { it.tempPath }
-                uploadedHelperPaths.forEachIndexed { index, path ->
+                // Retained IDs (Existing images to keep)
+                val existingImages = _mediaItems.value.filter { it.remoteUrl != null && it.tempPath == null }
+                existingImages.forEachIndexed { index, item ->
+                    params["retained_id[$index]"] = createPart(item.id)
+                }
+
+                // Temp Files (New uploads)
+                val newUploads = _mediaItems.value.mapNotNull { it.tempPath }
+                newUploads.forEachIndexed { index, path ->
                     params["temp_files[$index]"] = createPart(path)
                 }
                 
-                val result = repository.createPlayground(token, params)
+                val result = if (_playgroundId.value == null) {
+                    repository.createPlayground(token, params)
+                } else {
+                    repository.updatePlayground(token, _playgroundId.value!!, params)
+                }
+                
                 if (result is Result.Success) {
                     _submissionState.value = Result.Success(Unit)
                 } else if (result is Result.Error) {

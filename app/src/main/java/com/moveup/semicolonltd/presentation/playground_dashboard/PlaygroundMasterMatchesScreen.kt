@@ -12,8 +12,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Tune
@@ -61,9 +64,21 @@ fun PlaygroundMasterMatchesScreen(
     onAddMatchClick: () -> Unit = {},
     onMatchClick: (String) -> Unit = {},
     onDuplicateClick: (String) -> Unit = {},
+    onCancelClick: (Int) -> Unit = {},
     viewModel: PlaygroundMasterMatchesViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    var showCancelDialog by remember { mutableStateOf<com.moveup.semicolonltd.domain.model.Match?>(null) }
+
+    if (showCancelDialog != null) {
+        CancelMatchDialog(
+            onConfirm = {
+                showCancelDialog?.let { viewModel.cancelMatch(it.id) }
+                showCancelDialog = null
+            },
+            onDismiss = { showCancelDialog = null }
+        )
+    }
 
     Scaffold(
         modifier = Modifier.safeDrawingPadding(),
@@ -86,13 +101,13 @@ fun PlaygroundMasterMatchesScreen(
                 .padding(paddingValues)
         ) {
             when {
-                state.isLoading -> {
+                state.isLoading && state.matches.isEmpty() -> {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.Center),
                         color = MatchesPrimaryBlue
                     )
                 }
-                state.error != null -> {
+                state.error != null && state.matches.isEmpty() -> {
                     Column(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -140,11 +155,12 @@ fun PlaygroundMasterMatchesScreen(
                                 MatchCard(
                                     match = state.matches[index],
                                     onMatchClick = { onMatchClick(state.matches[index].id.toString()) },
-                                    onDuplicateClick = { onDuplicateClick(state.matches[index].id.toString()) }
+                                    onDuplicateClick = { onDuplicateClick(state.matches[index].id.toString()) },
+                                    onCancelClick = { showCancelDialog = state.matches[index] }
                                 )
                             }
                             
-                            if (state.isLoading && state.matches.isNotEmpty()) {
+                            if (state.isLoading) {
                                 item {
                                     Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                                         CircularProgressIndicator(color = MatchesPrimaryBlue, modifier = Modifier.size(24.dp))
@@ -292,116 +308,239 @@ private fun SearchBar(
 }
 
 @Composable
-private fun MatchCard(match: Match, onMatchClick: () -> Unit, onDuplicateClick: () -> Unit) {
-    // Custom Colors based on the user's snippet
-    val PriceGold = Color(0xFFFFC400) // Gold/Yellow for price
-    val TextGrey = Color(0xFF9E9E9E) // Standard grey for secondary text
+private fun MatchCard(
+    match: Match, 
+    onMatchClick: () -> Unit, 
+    onDuplicateClick: () -> Unit,
+    onCancelClick: () -> Unit
+) {
     val CardBackground = Color.White
-
+    
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onMatchClick() },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = CardBackground),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, Color(0xFFEEEEEE))
     ) {
-        Column(
-            modifier = Modifier
-                .padding(16.dp)
-        ) {
-            // --- Top Row: Title ---
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = match.name,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // --- Middle Row 1: Date and Price ---
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Outlined.Schedule,
-                    contentDescription = "Time",
-                    tint = TextGrey,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                // Format: Apr 5, 2024 , 2:00 PM : 3:00 PM
-                val formattedDate = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchDate(match.date)
-                val formattedStart = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchTime(match.startTime)
-                val formattedEnd = com.moveup.semicolonltd.presentation.common.DateFormatter.formatMatchTime(match.endTime)
-                Text(
-                    text = "$formattedDate , $formattedStart : $formattedEnd",
-                    fontSize = 13.sp,
-                    color = TextGrey,
-                    modifier = Modifier.weight(1f) // Push price to the end
-                )
-                // Pricing
-                Text(
-                    text = "${match.currency}${match.price}",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = PriceGold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // --- Middle Row 2: Organizer Info ---
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Outlined.Person,
-                    contentDescription = "Person",
-                    tint = TextGrey,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                // "5 a side @OrganizerName"
-                val organizerName = "${match.organizer?.firstName ?: ""} ${match.organizer?.lastName ?: ""}".trim()
-                val finalOrganizerName = if(organizerName.isEmpty()) stringResource(R.string.role_match_organizer) else organizerName
-                Text(
-                    text = "${match.playersPerSide} a side @$finalOrganizerName",
-                    fontSize = 13.sp,
-                    color = TextGrey
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // --- Bottom Row: Button ---
-            OutlinedButton(
-                onClick = onMatchClick,
+        Column {
+            // 1. Header with Image
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, Color(0xFFE0E0E0)), // Light grey border
-                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color.Black
-                )
+                    .height(180.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.action_view_match),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
+                AsyncImage(
+                    model = match.playground.image.ifEmpty { R.drawable.playgroundplaceholder },
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
                 )
+                
+                // Status Badge Overlay (Optional: Top-Right)
+                if (match.status.lowercase() != "active" && match.status.lowercase() != "open") {
+                    Box(
+                        modifier = Modifier
+                            .padding(12.dp)
+                            .align(Alignment.TopEnd)
+                    ) {
+                        StatusBadge(status = match.status)
+                    }
+                }
+
+                // Ribbon Date Plate
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 24.dp)
+                        .width(64.dp)
+                        .height(72.dp)
+                        .background(MatchesRibbonYellow, RibbonShape()),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(top = 8.dp)
+                    ) {
+                        val parsedDate = runCatching { java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).parse(match.date) }.getOrNull()
+                        val parsedTime = runCatching { java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).parse(match.startTime) }.getOrNull()
+                        
+                        val dayStr = parsedDate?.let { java.text.SimpleDateFormat("dd MMM", java.util.Locale.getDefault()).format(it).uppercase() } ?: "TBD"
+                        val timeStr = parsedTime?.let { java.text.SimpleDateFormat("h:mma", java.util.Locale.getDefault()).format(it).uppercase() } ?: "TBD"
+
+                        Text(
+                            text = dayStr,
+                            color = Color.Black,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                        Text(
+                            text = timeStr,
+                            color = Color.Black,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+                }
+            }
+
+            // 2. Info Section
+            Column(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .fillMaxWidth()
+            ) {
+                // Row 1: Title and Price
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = match.name,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    // Pricing (Total)
+                    val displayPrice = match.totalPrice ?: match.price.toDoubleOrNull() ?: 0.0
+                    Text(
+                        text = "$${"%.0f".format(displayPrice)}", // Using $ based on screenshot
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MatchesPrimaryBlue
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Row 2: Location and Players
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Location
+                    Icon(
+                        imageVector = Icons.Outlined.LocationOn,
+                        contentDescription = null,
+                        tint = MatchesTextGray,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = match.playground.city.ifEmpty { match.playground.address.ifEmpty { "Location" } },
+                        fontSize = 14.sp,
+                        color = MatchesTextGray
+                    )
+                    
+                    Spacer(modifier = Modifier.width(24.dp))
+                    
+                    // Players
+                    Icon(
+                        imageVector = Icons.Outlined.People,
+                        contentDescription = null,
+                        tint = MatchesTextGray,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "${match.playersCount ?: 0}/${match.playersPerSide * 2}",
+                        fontSize = 14.sp,
+                        color = MatchesTextGray
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // 3. Action Buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // View Details
+                    OutlinedButton(
+                        onClick = onMatchClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, MatchesPrimaryBlue),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MatchesPrimaryBlue)
+                    ) {
+                        Text(text = stringResource(R.string.action_view_match), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    // Duplicate
+                    Button(
+                        onClick = onDuplicateClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MatchesPrimaryBlue, contentColor = Color.White)
+                    ) {
+                        Text(text = stringResource(R.string.action_duplicate), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun StatusBadge(status: String) {
+    val (backgroundColor, textColor, labelId) = when (status.lowercase()) {
+        "completed", "done" -> Triple(Color(0xFFE8F5E9), Color(0xFF4CAF50), R.string.status_done)
+        "cancelled", "canceled" -> Triple(Color(0xFFFFEBEE), Color(0xFFF44336), R.string.status_canceled)
+        "open", "active" -> Triple(Color(0xFFE3F2FD), Color(0xFF2196F3), R.string.status_in_progress)
+        else -> Triple(Color(0xFFEEEEEE), Color(0xFF666666), R.string.status_pending) // Default
+    }
+
+    Surface(
+        color = backgroundColor,
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Text(
+            text = stringResource(id = labelId),
+            color = textColor,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+fun CancelMatchDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_cancel_match_title), fontWeight = FontWeight.Bold) },
+        text = { Text(stringResource(R.string.dialog_cancel_match_desc)) },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFFF3B30))
+            ) {
+                Text(stringResource(R.string.dialog_cancel_match_primary), fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_back))
+            }
+        },
+        containerColor = Color.White,
+        shape = RoundedCornerShape(16.dp)
+    )
 }
 
 // --- Custom Ribbon Shape ---

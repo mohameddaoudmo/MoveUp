@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.role_selection
+package com.moveup.semicolonltd.presentation.role_selection
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
@@ -43,6 +43,7 @@ fun RoleSelectionScreen(
     val backgroundColor = Color(0xFFF9F9F9) // Off-white background
 
     Scaffold(
+        modifier = Modifier.systemBarsPadding(),
         containerColor = backgroundColor,
         bottomBar = {
             // 3. The Sticky Bottom Button

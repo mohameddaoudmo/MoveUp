@@ -119,7 +119,14 @@
     <string name="payment_success">Payment completed successfully!</string>
     <string name="payment_canceled">Payment canceled</string>
     <string name="payment_failed">Payment failed: %s</string>
-    <string name="label_view_balance_details">View Balance Details</string>
+    <string name="label_view_balance_details">View Stripe Balance Details</string>
+    <string name="label_balance_details">Balance Details</string>
+    <string name="label_total_balance">Total Balance</string>
+    <string name="label_all_accounts_combined">All accounts combined</string>
+    <string name="label_available_balance">Available Balance</string>
+    <string name="label_pending_balance">Pending Balance</string>
+    <string name="label_ready_to_use">Ready to use</string>
+    <string name="label_processing">Processing</string>
     <string name="label_stripe_lowercase">stripe</string>
     <string name="label_connect_account">Connect Account</string>
     <string name="label_balance_breakdown">Balance Breakdown</string>
@@ -536,7 +543,7 @@
     <string name="label_bar_chart">Bar Chart</string>
     <string name="label_line_chart">Line Chart</string>
     <string name="tab_history">History</string>
-    <string name="action_view_dashboard_details">View Dashboard Details</string>
+    <string name="action_view_dashboard_details">View Playground Details</string>
     <string name="label_total_fees">Total Fees</string>
 
     <string name="title_my_playgrounds">My Playgrounds</string>
@@ -549,10 +556,16 @@
     <string name="action_activate">Activate</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
-    <string name="title_delete_playground">Delete Playground</string>
-    <string name="msg_delete_playground_confirm">Are you sure you want to delete this playground.\nThis action will be permanent.</string>
+    <string name="title_delete_playground">Delete Playground?</string>
+    <string name="msg_delete_playground_confirm">Are you sure you want to delete this playground? This action cannot be undone.</string>
+    <string name="dialog_delete_playground_title">Delete Playground?</string>
+    <string name="dialog_delete_playground_desc">Are you sure you want to delete this playground? This action cannot be undone.</string>
+    <string name="dialog_delete_playground_primary">Delete</string>
+    <string name="dialog_delete_playground_secondary">Cancel</string>
 
     <string name="title_add_new_playground">Add New Playground</string>
+    <string name="title_edit_playground">Edit Playground</string>
+    <string name="action_update">Update</string>
     <string name="msg_error_submission">Error: %1$s</string>
     <string name="msg_check_errors">Please check the errors</string>
     <string name="msg_select_player_grass">Please select player count and grass type</string>
@@ -602,4 +615,8 @@
     <string name="msg_error_load_lineup">Failed to load lineup</string>
     <string name="label_white_team">White Team</string>
     <string name="label_black_team">Black Team</string>
+    <string name="msg_add_playground_intro">Follow a simple step-by-step process to enter playground details, facilities, accessibility, and location.</string>
+    <string name="msg_edit_playground_intro">Edit your playground details, facilities, accessibility, and location.</string>
+    <string name="title_role_mismatch">Role Mismatch</string>
+    <string name="msg_role_mismatch_desc">You selected %1$s, but this account is registered as a %2$s. Please use an account with the correct role or change your selection.</string>
 </resources>

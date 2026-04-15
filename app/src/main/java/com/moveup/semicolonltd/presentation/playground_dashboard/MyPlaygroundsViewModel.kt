@@ -113,6 +113,25 @@ class MyPlaygroundsViewModel @Inject constructor(
         }
     }
 
+    fun deletePlayground(id: Int) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true, error = null, successMessage = null)
+            val token = userPreferencesManager.authToken.firstOrNull() ?: ""
+            playgroundRepository.deletePlayground(token, id.toString()).collect { result ->
+                when (result) {
+                    is Result.Success -> {
+                        _state.value = _state.value.copy(successMessage = "Playground deleted successfully")
+                        loadPlaygrounds()
+                    }
+                    is Result.Error -> {
+                        _state.value = _state.value.copy(error = result.exception.message, isLoading = false)
+                    }
+                    is Result.Loading -> {}
+                }
+            }
+        }
+    }
+
     fun clearMessages() {
         _state.value = _state.value.copy(error = null, successMessage = null)
     }

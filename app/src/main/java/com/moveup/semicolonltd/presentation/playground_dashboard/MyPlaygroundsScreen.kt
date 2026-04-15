@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.moveup.semicolonltd.R
 import com.moveup.semicolonltd.presentation.common.PremiumBottomNavigation
+import com.moveup.semicolonltd.presentation.settings.ConfirmationDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,7 +44,7 @@ fun MyPlaygroundsScreen(
     onNavigateWallet: () -> Unit,
     onNavigateProfile: () -> Unit,
     onNavigateNotifications: () -> Unit = {},
-    onNavigateAddPlayground: () -> Unit = {},
+    onNavigateAddPlayground: (String?) -> Unit = {},
     viewModel: MyPlaygroundsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -71,7 +72,7 @@ fun MyPlaygroundsScreen(
                             modifier = Modifier.size(28.dp)
                         )
                     }
-                    IconButton(onClick = onNavigateAddPlayground) {
+                    IconButton(onClick = { onNavigateAddPlayground(null) }) {
                         Icon(Icons.Default.Add, contentDescription = stringResource(R.string.action_add_playground), modifier = Modifier.size(28.dp)
                             .border(1.dp, Color.Black, RoundedCornerShape(50)))
                     }
@@ -166,7 +167,8 @@ fun MyPlaygroundsScreen(
                             isActive = selectedTab == 0,
                             onDeleteClick = { playgroundToDelete = playground },
                             onActivateClick = { viewModel.activatePlayground(playground.id) },
-                            onDeactivateClick = { viewModel.deactivatePlayground(playground.id) }
+                            onDeactivateClick = { viewModel.deactivatePlayground(playground.id) },
+                            onEditClick = { onNavigateAddPlayground(playground.id.toString()) }
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                     }
@@ -177,9 +179,18 @@ fun MyPlaygroundsScreen(
 
     // Delete Confirmation Dialog
     if (playgroundToDelete != null) {
-        DeletePlaygroundDialog(
-            onConfirm = { playgroundToDelete = null },
-            onDismiss = { playgroundToDelete = null }
+        ConfirmationDialog(
+            onDismissRequest = { playgroundToDelete = null },
+            imageRes = R.drawable.facelogout,
+            title = stringResource(R.string.dialog_delete_playground_title),
+            description = stringResource(R.string.dialog_delete_playground_desc),
+            primaryButtonText = stringResource(R.string.dialog_delete_playground_primary),
+            onPrimaryClick = {
+                playgroundToDelete?.let { viewModel.deletePlayground(it.id) }
+                playgroundToDelete = null
+            },
+            secondaryButtonText = stringResource(R.string.dialog_delete_playground_secondary),
+            onSecondaryClick = { playgroundToDelete = null }
         )
     }
 }
@@ -190,7 +201,8 @@ fun PlaygroundCard(
     isActive: Boolean,
     onDeleteClick: () -> Unit,
     onActivateClick: () -> Unit,
-    onDeactivateClick: () -> Unit
+    onDeactivateClick: () -> Unit,
+    onEditClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -282,7 +294,7 @@ fun PlaygroundCard(
                     }
 
                     Button(
-                        onClick = { /* Edit */ },
+                        onClick = onEditClick,
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
@@ -320,38 +332,4 @@ fun PlaygroundCard(
     }
 }
 
-@Composable
-fun DeletePlaygroundDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.title_delete_playground),
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp
-            )
-        },
-        text = {
-            Text(
-                text = stringResource(R.string.msg_delete_playground_confirm),
-                fontSize = 14.sp
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF3B30))
-            ) {
-                Text(stringResource(R.string.action_delete), fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onDismiss,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Gray)
-            ) {
-                Text(stringResource(R.string.action_cancel), fontWeight = FontWeight.Bold)
-            }
-        }
-    )
-}
+// DeletePlaygroundDialog removed in favor of using the global ConfirmationDialog

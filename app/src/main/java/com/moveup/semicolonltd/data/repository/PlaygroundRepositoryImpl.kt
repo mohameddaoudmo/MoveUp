@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.repository
+package com.moveup.semicolonltd.data.repository
 
 import com.moveup.semicolonltd.data.remote.api.ApiService
 import com.moveup.semicolonltd.data.remote.dto.toDomain
@@ -272,6 +272,20 @@ class PlaygroundRepositoryImpl @Inject constructor(
         }
     }
 
+    override fun deletePlayground(token: String, id: String): Flow<Result<Playground>> = flow {
+        emit(Result.Loading)
+        try {
+            val response = apiService.deletePlayground("Bearer $token", id)
+            if (response.status == 200) {
+                emit(Result.Success(response.data.toDomain()))
+            } else {
+                emit(Result.Error(Exception("Failed to delete playground: ${response.message}")))
+            }
+        } catch (e: Exception) {
+            emit(Result.Error(e))
+        }
+    }
+
     override suspend fun uploadMedia(file: java.io.File): Result<com.moveup.semicolonltd.data.remote.dto.MediaUploadResponseDto> {
         return try {
             val requestFile = okhttp3.RequestBody.create(
@@ -297,6 +311,19 @@ class PlaygroundRepositoryImpl @Inject constructor(
                 Result.Success(response)
             } else {
                 Result.Error(Exception("Create playground failed: ${response.message}"))
+            }
+        } catch (e: Exception) {
+            Result.Error(e)
+        }
+    }
+
+    override suspend fun updatePlayground(token: String, id: String, params: Map<String, okhttp3.RequestBody>): Result<com.moveup.semicolonltd.data.remote.dto.MediaUploadResponseDto> {
+        return try {
+            val response = apiService.updatePlayground("Bearer $token", id, params)
+            if (response.status == 200) {
+                Result.Success(response)
+            } else {
+                Result.Error(Exception("Update playground failed: ${response.message}"))
             }
         } catch (e: Exception) {
             Result.Error(e)

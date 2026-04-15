@@ -8,6 +8,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.vector.ImageVector
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -163,12 +167,18 @@ fun PlayerWalletContent(
     connectBalanceState: ConnectBalanceState,
     snackbarHostState: SnackbarHostState
 ) {
+    var showBottomSheet by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val pullRefreshState = rememberPullToRefreshState()
     
+    // UI Colors
+    val BackgroundColor = Color(0xFFF9F9F9)
+    val PrimaryWalletBlue = Color(0xFF007AFF)
+
     Scaffold(
         modifier = Modifier.systemBarsPadding(),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        containerColor = Color.White,
+        containerColor = BackgroundColor,
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -188,7 +198,7 @@ fun PlayerWalletContent(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = BackgroundColor)
             )
         },
         bottomBar = {
@@ -214,30 +224,46 @@ fun PlayerWalletContent(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 // 1. Balance Section
                 item {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    when (val state = connectBalanceState) {
-                        is ConnectBalanceState.Success -> {
-                            val available = state.data.data.available.firstOrNull()?.amount ?: 0.0
-                            val currency = state.data.data.available.firstOrNull()?.currency ?: "GBP"
-                            val displayBalance = if (available % 1.0 == 0.0) available.toInt().toString() else "%,.2f".format(available)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Column {
+                        Text(
+                            text = stringResource(R.string.wallet_balance_title),
+                            color = TextGray,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
 
-                            WalletBalanceHeader(
-                                balance = displayBalance,
-                                currency = currency.uppercase()
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                        ) {
+                            val balanceValue = (balanceState as? WalletBalanceState.Success)?.data?.data?.balance ?: 0.0
+                            val currency = (balanceState as? WalletBalanceState.Success)?.data?.data?.currency ?: "GBP"
+                            val displayBalance = if (balanceValue % 1.0 == 0.0) balanceValue.toInt().toString() else "%,.2f".format(balanceValue)
+
+                            Text(
+                                text = displayBalance,
+                                fontSize = 40.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextBlack,
+                                modifier = Modifier.alignByBaseline()
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = currency.uppercase(),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryWalletBlue,
+                                modifier = Modifier.alignByBaseline()
                             )
                         }
-                        is ConnectBalanceState.Loading -> {
-                            WalletBalanceShimmer()
-                        }
-                        is ConnectBalanceState.Error -> {
-                            WalletBalanceHeader(balance = "--", currency = "")
-                        }
-                        else -> WalletBalanceHeader(balance = "--", currency = "")
+
+
                     }
                 }
 
@@ -251,22 +277,37 @@ fun PlayerWalletContent(
 
                 // 3. Stripe Status Card
                 item {
-                    when (val s = stripeConnectStatus) {
-                        is StripeConnectStatusState.Loading -> {
-                            LinearProgressIndicator(
+                    val status = (stripeConnectStatus as? StripeConnectStatusState.Success)?.status ?: StripeStatus.NotConnected
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        StripeStatusCard(
+                            status = status,
+                            isLoginLoading = stripeLoginUrl == "",
+                            onRefresh = onRefresh,
+                            onManageAccountClick = onManageAccountClick
+                        )
+                        
+                        if (status == StripeStatus.Connected) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(4.dp),
-                                color = AppBlue
+                                    .align(Alignment.Start)
+                                    .clickable { showBottomSheet = true }
+                                    .padding(vertical = 8.dp)
                             )
-                        }
-                        is StripeConnectStatusState.Success -> {
-                            StripeStatusCard(
-                                status = s.status,
-                                isLoginLoading = stripeLoginUrl == "",
-                                onRefresh = onRefresh,
-                                onManageAccountClick = onManageAccountClick
-                            )
+                            {
+                                Text(
+                                    text = stringResource(R.string.label_view_balance_details),
+                                    color = PrimaryWalletBlue,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = PrimaryWalletBlue,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -343,6 +384,26 @@ fun PlayerWalletContent(
                 item { Spacer(modifier = Modifier.height(8.dp)) }
             }
         }
+
+        if (showBottomSheet) {
+            ModalBottomSheet(
+                onDismissRequest = { showBottomSheet = false },
+                sheetState = sheetState,
+                containerColor = Color.White,
+                dragHandle = { BottomSheetDefaults.DragHandle() }
+            ) {
+                val available = (connectBalanceState as? ConnectBalanceState.Success)?.data?.data?.available?.firstOrNull()?.amount ?: 0.0
+                val pending = (connectBalanceState as? ConnectBalanceState.Success)?.data?.data?.pending?.firstOrNull()?.amount ?: 0.0
+                val currency = (connectBalanceState as? ConnectBalanceState.Success)?.data?.data?.available?.firstOrNull()?.currency ?: "GBP"
+
+                BalanceDetailsSheetContent(
+                    balance = available,
+                    pendingBalance = pending,
+                    currency = currency.uppercase(),
+                    onDone = { showBottomSheet = false }
+                )
+            }
+        }
     }
 }
 
@@ -404,7 +465,7 @@ fun ManagerWalletContent(
         },
         bottomBar = {
             PremiumBottomNavigation(
-                currentRoute = "wallet",
+                currentRoute = "wallet_screen",
                 onHomeClick = onHomeClick,
                 onMatchesClick = onMatchesClick,
                 onPlaygroundsClick = onPlaygroundsClick,
@@ -461,25 +522,7 @@ fun ManagerWalletContent(
                             )
                         }
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clickable { showBottomSheet = true }
-                                .padding(vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.label_view_balance_details),
-                                color = PrimaryWalletBlue,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = PrimaryWalletBlue,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                        // View Balance Details link was moved below the Stripe status card.
                     }
                 }
 
@@ -559,6 +602,31 @@ fun ManagerWalletContent(
                                     Text(text = btnText, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                 }
                             }
+                        }
+                    }
+                    
+                    if (status == StripeStatus.Connected) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp)
+                                .wrapContentWidth(Alignment.Start)
+                                .clickable { showBottomSheet = true }
+                                .padding(vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.label_view_balance_details),
+                                color = PrimaryWalletBlue,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = PrimaryWalletBlue,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
                 }
@@ -722,47 +790,168 @@ fun BalanceDetailsSheetContent(
     currency: String,
     onDone: () -> Unit
 ) {
+    val totalBalance = balance + pendingBalance
     val PrimaryWalletBlue = Color(0xFF007AFF)
-    val DividerColor = Color(0xFFE5E5EA)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .padding(horizontal = 24.dp, vertical = 8.dp)
     ) {
-        Text(
-            text = stringResource(R.string.label_balance_breakdown),
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextBlack,
-            modifier = Modifier.padding(bottom = 24.dp)
-        )
-        
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.label_available_payout), color = TextGray, fontSize = 16.sp)
-            Text("${"%,.2f".format(balance)} $currency", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = TextBlack)
-        }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        HorizontalDivider(color = DividerColor)
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.label_pending_matches), color = TextGray, fontSize = 16.sp)
-            Text("${"%,.2f".format(pendingBalance)} $currency", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = TextBlack)
-        }
-        
-        Spacer(modifier = Modifier.height(32.dp))
-        
-        Button(
-            onClick = onDone,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryWalletBlue),
-            shape = RoundedCornerShape(8.dp)
+        // Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-             Text(stringResource(R.string.action_done), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(
+                text = stringResource(R.string.label_balance_details),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextBlack
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Send,
+                contentDescription = null,
+                tint = TextBlack,
+                modifier = Modifier.size(24.dp)
+            )
         }
-        Spacer(modifier = Modifier.height(16.dp))
+
+        // Cards Section
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            border = BorderStroke(0.5.dp, Color(0xFFF2F2F7))
+        ) {
+            Column {
+                // Total Balance Row
+                BalanceDetailRow(
+                    title = stringResource(R.string.label_total_balance),
+                    subtitle = stringResource(R.string.label_all_accounts_combined),
+                    amount = "${"%,.2f".format(totalBalance)}",
+                    currency = currency,
+                    icon = Icons.Default.AccountBalanceWallet,
+                    iconTint = PrimaryWalletBlue,
+                    iconBg = PrimaryWalletBlue.copy(alpha = 0.1f),
+                    amountColor = TextBlack
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFFF2F2F7), thickness = 0.5.dp)
+
+                // Available Balance Row
+                BalanceDetailRow(
+                    title = stringResource(R.string.label_available_balance),
+                    subtitle = stringResource(R.string.label_ready_to_use),
+                    amount = "${"%,.2f".format(balance)}",
+                    currency = currency,
+                    icon = Icons.Default.CheckCircle,
+                    iconTint = Color(0xFF34C759),
+                    iconBg = Color(0xFF34C759).copy(alpha = 0.1f),
+                    amountColor = Color(0xFF34C759)
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFFF2F2F7), thickness = 0.5.dp)
+
+                // Pending Balance Row
+                BalanceDetailRow(
+                    title = stringResource(R.string.label_pending_balance),
+                    subtitle = stringResource(R.string.label_processing),
+                    amount = "${"%,.2f".format(pendingBalance)}",
+                    currency = currency,
+                    icon = Icons.Outlined.Schedule,
+                    iconTint = Color(0xFFFF9500),
+                    iconBg = Color(0xFFFF9500).copy(alpha = 0.1f),
+                    amountColor = Color(0xFFFF9500)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        // Close Button
+        OutlinedButton(
+            onClick = onDone,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, PrimaryWalletBlue),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFF8F9FF))
+        ) {
+            Text(
+                stringResource(R.string.action_cancel), // Reusing Cancel for "Close" as per design
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = PrimaryWalletBlue
+            )
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+@Composable
+fun BalanceDetailRow(
+    title: String,
+    subtitle: String,
+    amount: String,
+    currency: String,
+    icon: ImageVector,
+    iconTint: Color,
+    iconBg: Color,
+    amountColor: Color
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .background(iconBg, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextBlack
+            )
+            Text(
+                text = subtitle,
+                fontSize = 13.sp,
+                color = TextGray
+            )
+        }
+
+        Text(
+            text = buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.Black)) {
+                    append("$") // The design uses $ prefix but we can use currency if needed. User image shows $ prepended.
+                }
+                withStyle(SpanStyle(fontWeight = FontWeight.Black)) {
+                    append(amount)
+                }
+            },
+            fontSize = 18.sp,
+            color = amountColor
+        )
     }
 }
 

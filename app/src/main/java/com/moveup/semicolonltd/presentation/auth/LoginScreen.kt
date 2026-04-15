@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.auth
+package com.moveup.semicolonltd.presentation.auth
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -57,6 +57,8 @@ fun LoginScreen(
     val selectedRole by viewModel.selectedRole.collectAsState()
     
     val loginState by viewModel.loginState.collectAsState()
+    val showRoleMismatchDialog by viewModel.showRoleMismatchDialog.collectAsState()
+    val actualRoleName by viewModel.actualRole.collectAsState()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     
@@ -73,10 +75,21 @@ fun LoginScreen(
                     u.role?.name?.uppercase() ?: when (u.roleId) { 1 -> "PLAYGROUNDMASTER"; else -> "PLAYER" }
                 } ?: "PLAYER"
                 
+                // --- ROLE VALIDATION LOGIC ---
+                val normalizedSelectedRole = selectedRole?.uppercase() ?: "PLAYER"
+                val normalizedApiRole = if (apiRole == "PLAYGROUNDMASTER") "MANAGER" else apiRole
+                
+                val isRoleMismatch = normalizedSelectedRole != normalizedApiRole
+                // -----------------------------
+
                 // If user status is false, navigate to OTP verification
                 if (userDto?.status == false) {
                     viewModel.resetLoginState()
                     onNavigateToVerifyOtp(email)
+                } else if (isRoleMismatch) {
+                    // Trigger role mismatch dialog
+                    viewModel.triggerRoleMismatch(apiRole)
+                    viewModel.resetLoginState()
                 } else {
                     // Save role and navigate to Home
                     viewModel.saveRole(apiRole)
@@ -122,7 +135,8 @@ fun LoginScreen(
 
     Scaffold(
         containerColor = backgroundColor,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        modifier = Modifier.systemBarsPadding()
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -321,31 +335,33 @@ fun LoginScreen(
             // --- Bottom Footer (Push to bottom) ---
             Spacer(modifier = Modifier.weight(1f))
 
-            val msgExploreAs = stringResource(R.string.msg_explore_as)
-            val roleGuest = stringResource(R.string.role_guest)
-            val guestText = buildAnnotatedString {
-                withStyle(style = SpanStyle(color = primaryBlue)) {
-                    append(msgExploreAs)
-                }
-                withStyle(style = SpanStyle(color = primaryBlue, fontWeight = FontWeight.Bold)) {
-                    append(roleGuest)
-                }
-            }
-            
-            Text(
-                text = guestText,
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() }
-                    ) { 
-                        val roleToUse = selectedRole ?: "PLAYER"
-                        viewModel.saveRole(roleToUse)
-                        onNavigateAsGuest(roleToUse)
+            if (selectedRole != "MANAGER") {
+                val msgExploreAs = stringResource(R.string.msg_explore_as)
+                val roleGuest = stringResource(R.string.role_guest)
+                val guestText = buildAnnotatedString {
+                    withStyle(style = SpanStyle(color = primaryBlue)) {
+                        append(msgExploreAs)
                     }
-                    .padding(bottom = 16.dp)
-            )
+                    withStyle(style = SpanStyle(color = primaryBlue, fontWeight = FontWeight.Bold)) {
+                        append(roleGuest)
+                    }
+                }
+                
+                Text(
+                    text = guestText,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier
+                        .clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() }
+                        ) { 
+                            val roleToUse = selectedRole ?: "PLAYER"
+                            viewModel.saveRole(roleToUse)
+                            onNavigateAsGuest(roleToUse)
+                        }
+                        .padding(bottom = 16.dp)
+                )
+            }
             
             
             // Loading Indicator - Removed as it is now in the button
@@ -359,6 +375,43 @@ fun LoginScreen(
             }
             */
         }
+    }
+
+    // --- ROLE MISMATCH DIALOG ---
+    if (showRoleMismatchDialog) {
+        AlertDialog(
+            onDismissRequest = { viewModel.resetRoleMismatch() },
+            title = {
+                Text(
+                    text = stringResource(R.string.title_role_mismatch),
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
+                )
+            },
+            text = {
+                val selectedDisplay = if (selectedRole == "MANAGER") "Playground Master" else "Player"
+                val actualDisplay = if (actualRoleName == "PLAYGROUNDMASTER") "Playground Master" else "Player"
+                
+                Text(
+                    text = stringResource(
+                        R.string.msg_role_mismatch_desc,
+                        selectedDisplay,
+                        actualDisplay
+                    ),
+                    color = Color.DarkGray
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.resetRoleMismatch() },
+                    colors = ButtonDefaults.buttonColors(containerColor = primaryBlue)
+                ) {
+                    Text(text = stringResource(R.string.action_ok), color = Color.White)
+                }
+            },
+            shape = RoundedCornerShape(16.dp),
+            containerColor = Color.White
+        )
     }
 }
 

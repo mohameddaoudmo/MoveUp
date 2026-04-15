@@ -42,8 +42,15 @@ fun AddPlaygroundMasterScreen(
     onNavigateBack: () -> Unit,
     navController: NavController? = null,
     onNavigateToMap: () -> Unit = {},
-    viewModel: AddPlaygroundViewModel = hiltViewModel()
+    viewModel: AddPlaygroundViewModel = hiltViewModel(),
+    playgroundId: String? = null
 ) {
+    LaunchedEffect(playgroundId) {
+        viewModel.setPlaygroundId(playgroundId)
+    }
+
+    val isEditMode = playgroundId != null
+
     val context = LocalContext.current
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
     val formData by viewModel.formData.collectAsState()
@@ -90,7 +97,7 @@ fun AddPlaygroundMasterScreen(
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
                     title = {
-                        Text(stringResource(R.string.title_add_new_playground), color = Color.Black, style = MaterialTheme.typography.titleMedium)
+                        Text(if (isEditMode) stringResource(R.string.title_edit_playground) else stringResource(R.string.title_add_new_playground), color = Color.Black, style = MaterialTheme.typography.titleMedium)
                     },
                     navigationIcon = {
                         IconButton(onClick = {
@@ -153,7 +160,9 @@ fun AddPlaygroundMasterScreen(
                         if (submissionState is Result.Loading) {
                             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                         } else {
-                            val text = if (currentStep == 4) stringResource(R.string.action_create_match) else stringResource(R.string.action_next)
+                            val text = if (currentStep == 4) {
+                                if (isEditMode) stringResource(R.string.action_update) else stringResource(R.string.action_create_match)
+                            } else stringResource(R.string.action_next)
                             Text(text, style = MaterialTheme.typography.titleMedium)
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
@@ -178,7 +187,7 @@ fun AddPlaygroundMasterScreen(
 
             Box(modifier = Modifier.weight(1f)) {
                 when (currentStep) {
-                    0 -> IntroStep(onStart = { currentStep = 1 })
+                    0 -> IntroStep(isEditMode = isEditMode, onStart = { currentStep = 1 })
                     1 -> Step1BasicInfo(data = formData, onUpdate = { viewModel.updateFormData(it) })
                     2 -> Step2Facilities(data = formData, onUpdate = { viewModel.updateFormData(it) })
                     3 -> Step3Accessibility(data = formData, onUpdate = { viewModel.updateFormData(it) })
@@ -188,7 +197,7 @@ fun AddPlaygroundMasterScreen(
                         mediaItems = mediaItems,
                         onAddImage = { viewModel.addImage(it) },
                         onRemoveImage = { viewModel.removeImage(it) },
-                        onNavigateToMap = onNavigateToMap,
+                        onNavigateToMap = if (isEditMode) null else onNavigateToMap,
                         notes = formData.notes,
                         onNotesChange = { viewModel.updateFormData(formData.copy(notes = it)) }
                     )

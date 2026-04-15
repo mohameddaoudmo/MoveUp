@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.auth
+package com.moveup.semicolonltd.presentation.auth
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -33,6 +33,12 @@ class LoginViewModel @Inject constructor(
     private val _selectedRole = MutableStateFlow<String?>(null)
     val selectedRole: StateFlow<String?> = _selectedRole.asStateFlow()
 
+    private val _showRoleMismatchDialog = MutableStateFlow(false)
+    val showRoleMismatchDialog: StateFlow<Boolean> = _showRoleMismatchDialog.asStateFlow()
+
+    private val _actualRole = MutableStateFlow<String?>(null)
+    val actualRole: StateFlow<String?> = _actualRole.asStateFlow()
+
     init {
         // Load the saved role immediately
         viewModelScope.launch {
@@ -46,6 +52,20 @@ class LoginViewModel @Inject constructor(
 
     fun resetLoginState() {
         _loginState.value = null
+    }
+
+    fun resetRoleMismatch() {
+        _showRoleMismatchDialog.value = false
+        _actualRole.value = null
+    }
+
+    fun triggerRoleMismatch(actualRole: String) {
+        _showRoleMismatchDialog.value = true
+        _actualRole.value = actualRole
+        // Clean up any token that might have been saved prematurely in some flows
+        viewModelScope.launch {
+            userPreferencesManager.clearAuthToken()
+        }
     }
 
     @SuppressLint("HardwareIds")

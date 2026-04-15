@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.domain.repository
+package com.moveup.semicolonltd.domain.repository
 
 import com.moveup.semicolonltd.domain.model.PaginatedPlaygrounds
 import com.moveup.semicolonltd.domain.model.Playground
@@ -49,10 +49,14 @@ interface PlaygroundRepository {
     fun deactivatePlayground(token: String, id: String): Flow<Result<Playground>>
     
     fun activatePlayground(token: String, id: String): Flow<Result<Playground>>
+    
+    fun deletePlayground(token: String, id: String): Flow<Result<Playground>>
 
     suspend fun uploadMedia(file: java.io.File): Result<com.moveup.semicolonltd.data.remote.dto.MediaUploadResponseDto>
 
     suspend fun createPlayground(token: String, params: Map<String, okhttp3.RequestBody>): Result<com.moveup.semicolonltd.data.remote.dto.MediaUploadResponseDto>
+
+    suspend fun updatePlayground(token: String, id: String, params: Map<String, okhttp3.RequestBody>): Result<com.moveup.semicolonltd.data.remote.dto.MediaUploadResponseDto>
 
     fun getReviews(
         page: Int,

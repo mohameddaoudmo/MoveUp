@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
 
 import com.google.gson.annotations.SerializedName
 
@@ -11,6 +11,10 @@ data class WalletTransactionDto(
     @SerializedName("credit_palyer") val creditPlayer: String?,
     // API uses "debit_player" for outgoing funds
     @SerializedName("debit_player") val debitPlayer: String?,
+    @SerializedName("debit_system") val debitSystem: String?,
+    @SerializedName("credit_system") val creditSystem: String?,
+    @SerializedName("fees_credit") val feesCredit: String?,
+    @SerializedName("fees_debit") val feesDebit: String?,
     @SerializedName("date") val date: String?,
     @SerializedName("created_at_human") val createdAtHuman: String?,
     @SerializedName("status") val status: String?,

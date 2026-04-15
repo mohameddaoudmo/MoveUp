@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,8 +59,8 @@ fun PremiumBottomNavigation(
                 isSelected = currentRoute == "matches_screen",
                 onClick = onMatchesClick
             )
-            PremiumBottomNavItem(
-                icon = Icons.Outlined.Stadium,
+            PremiumBottomNavItemRes(
+                resId = R.drawable.playgroundicon,
                 label = stringResource(R.string.tab_playgrounds),
                 isSelected = currentRoute == "my_playgrounds_screen",
                 onClick = onPlaygroundsClick
@@ -79,12 +80,42 @@ fun PremiumBottomNavigation(
         }
     }
 }
+@Composable
+private fun PremiumBottomNavItemRes(
+    label: String,
+    isSelected: Boolean,
+    resId:Int=0,
 
+    onClick: () -> Unit
+) {
+    val color = if (isSelected) PremiumPrimaryBlue else PremiumTextGray
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clickable { onClick() }
+            .padding(8.dp)
+    ) {
+        Icon(
+            painter = painterResource(resId) ,
+            contentDescription = label,
+            tint = color,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            color = color,
+            fontSize = 12.sp,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+        )
+    }
+}
 @Composable
 private fun PremiumBottomNavItem(
     icon: ImageVector,
     label: String,
     isSelected: Boolean,
+
     onClick: () -> Unit
 ) {
     val color = if (isSelected) PremiumPrimaryBlue else PremiumTextGray

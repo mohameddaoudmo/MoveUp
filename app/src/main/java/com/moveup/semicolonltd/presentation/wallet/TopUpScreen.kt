@@ -111,8 +111,17 @@ fun TopUpScreen(
                     allowsDelayedPaymentMethods = true,
                     googlePay = PaymentSheet.GooglePayConfiguration(
                         environment = PaymentSheet.GooglePayConfiguration.Environment.Test,
-                        countryCode = "US",
-                        currencyCode = "USD"
+                        countryCode = when (displayCurrency.uppercase()) {
+                            "EGP" -> "EG"
+                            "GBP" -> "GB"
+                            "EUR" -> "FR"
+                            else -> "US"
+                        },
+                        currencyCode = displayCurrency.ifEmpty { "USD" },
+                        billingAddressConfig = PaymentSheet.GooglePayConfiguration.BillingAddressConfig(
+                            isRequired = true,
+                            format = PaymentSheet.GooglePayConfiguration.BillingAddressConfig.Format.Min
+                        )
                     )
                 )
                 paymentSheet.presentWithPaymentIntent(

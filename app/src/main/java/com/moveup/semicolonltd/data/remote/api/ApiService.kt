@@ -119,6 +119,12 @@ interface ApiService {
         @Path("id") id: String
     ): com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto
 
+    @retrofit2.http.GET("playground/delete/{id}")
+    suspend fun deletePlayground(
+        @retrofit2.http.Header("Authorization") token: String,
+        @Path("id") id: String
+    ): com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto
+
     @GET("categories")
     suspend fun getCategories(
         @Query("sort_order") sortOrder: String = "desc"
@@ -252,6 +258,14 @@ interface ApiService {
         @retrofit2.http.Header("Authorization") token: String,
         @retrofit2.http.PartMap params: Map<String, @JvmSuppressWildcards okhttp3.RequestBody>
     ): com.moveup.semicolonltd.data.remote.dto.MediaUploadResponseDto // Reusing response if similar (status, message) or CreatePlaygroundResponse
+
+    @retrofit2.http.Multipart
+    @retrofit2.http.POST("playground/update/{id}")
+    suspend fun updatePlayground(
+        @retrofit2.http.Header("Authorization") token: String,
+        @retrofit2.http.Path("id") id: String,
+        @retrofit2.http.PartMap params: Map<String, @JvmSuppressWildcards okhttp3.RequestBody>
+    ): com.moveup.semicolonltd.data.remote.dto.MediaUploadResponseDto
 
     @retrofit2.http.POST("reviews/store")
     suspend fun addReview(

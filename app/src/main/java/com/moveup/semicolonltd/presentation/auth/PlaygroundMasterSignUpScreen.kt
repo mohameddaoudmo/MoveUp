@@ -150,7 +150,20 @@ fun PlaygroundMasterWizard(
     }
 
     // Handle Validation Response (Local checks for Manager)
-    // We will bypass remote validateRequest for Manager unless specified, so just move next manually
+    LaunchedEffect(validationState) {
+        when(val state = validationState) {
+            is Resource.Success -> {
+                if (currentStep < totalSteps) {
+                    currentStep++
+                }
+                viewModel.resetValidationState()
+            }
+            is Resource.Error -> {
+                viewModel.resetValidationState()
+            }
+            else -> {}
+        }
+    }
     
     val isNextEnabled = when(currentStep) {
         1 -> true // Image is optional or validated later
@@ -192,35 +205,40 @@ fun PlaygroundMasterWizard(
                     Button(
                         onClick = {
                             if (currentStep < totalSteps) {
-                                // Simple local validation for Manager flow
-                                if (currentStep == 2) {
-                                  // Validate Personal Info
-                                  var isValid = true
-                                  if (email.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) { viewModel.setApiError("email", "Valid Email required"); isValid = false }
-                                  if (firstName.isBlank()) { viewModel.setApiError("firstname", "First name required"); isValid = false }
-                                  if (lastName.isBlank()) { viewModel.setApiError("lastname", "Last name required"); isValid = false }
-                                  if (phoneNumber.isBlank()) { viewModel.setApiError("phone", "Phone required"); isValid = false }
-                                  if (nationality.isBlank()) { viewModel.setApiError("nationality", "Nationality required"); isValid = false }
-                                  if (dob.isBlank()) { viewModel.setApiError("dob", "Date of Birth required"); isValid = false }
-                                  
-                                  if (isValid) currentStep++
-                                } else if (currentStep == 3) {
-                                    if (viewModel.validatePlaygroundStep()) {
-                                        currentStep++
+                                when (currentStep) {
+                                    1 -> {
+                                        // Step 1: Personal Info
+                                        if (viewModel.validateManagerStep1()) { // Local validation for personal info
+                                            viewModel.validateStep(1) // Remote validation
+                                        }
                                     }
-                                } else {
-                                    currentStep++ // Step 1
+                                    2 -> {
+                                        // Step 2: Playground Info
+                                        if (viewModel.validatePlaygroundStep()) {
+                                            currentStep++
+                                        }
+                                    }
+                                    3 -> currentStep++ // Image is optional
+                                    else -> currentStep++
                                 }
                             } else {
                                 viewModel.signUp()
                             }
                         },
-                        enabled = isNextEnabled,
+                        enabled = isNextEnabled && validationState !is Resource.Loading,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = primaryBlue),
                         modifier = Modifier.weight(1f).height(56.dp)
                     ) {
-                        Text(buttonText, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                        if (validationState is Resource.Loading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(buttonText, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                        }
                     }
                 }
             }
@@ -238,8 +256,7 @@ fun PlaygroundMasterWizard(
                         label = "WizardStep"
                     ) { step ->
                         when (step) {
-                            1 -> MasterStep1Content(imageUri, { viewModel.updateImageUri(it) }, imageError)
-                            2 -> MasterStep2Content(
+                            1 -> MasterStep2Content(
                                 email, { viewModel.updateEmail(it) }, emailError,
                                 password, { viewModel.updatePassword(it) }, passwordError,
                                 firstName, { viewModel.updateFirstName(it) }, firstNameError,
@@ -249,13 +266,14 @@ fun PlaygroundMasterWizard(
                                 dob, { viewModel.updateDateOfBirth(it) }, dobError,
                                 onPhoneCountryCodeChange = { viewModel.updatePhoneCountryCode(it) }
                             )
-                            3 -> MasterStep3Content(
+                            2 -> MasterStep3Content(
                                 playgroundName, { viewModel.updatePlaygroundName(it) }, playgroundNameError,
                                 playgroundLocation, { viewModel.updatePlaygroundLocation(it) }, playgroundLocationError,
                                 playgroundPhone, { viewModel.updatePlaygroundPhone(it) }, playgroundPhoneError,
                                 onOpenMap = onNavigateToMap,
                                 onPhoneCountryCodeChange = { viewModel.updatePlaygroundPhoneCountryCode(it) }
                             )
+                            3 -> MasterStep1Content(imageUri, { viewModel.updateImageUri(it) }, imageError)
                             4 -> {
                                 val sports = remember(categories) {
                                     categories.map { category ->

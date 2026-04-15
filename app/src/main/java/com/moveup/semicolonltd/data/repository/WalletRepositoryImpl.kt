@@ -93,22 +93,39 @@ class WalletRepositoryImpl @Inject constructor(
     }
 
     private fun WalletTransactionDto.toDomain(): WalletTransaction {
-        // The API sends credit_palyer (server typo) for incoming money and debit_player for outgoing
-        val credit = creditPlayer?.toDoubleOrNull() ?: 0.0
-        val debit  = debitPlayer?.toDoubleOrNull()  ?: 0.0
-        // Show whichever side is non-zero as the amount
-        val amount = if (credit > 0) credit.toBigDecimal().stripTrailingZeros().toPlainString()
-                     else debit.toBigDecimal().stripTrailingZeros().toPlainString()
+        val typeStr = type.orEmpty()
+        
+        val amountValue = when (typeStr) {
+            "transfer" -> debitSystem?.toDoubleOrNull() ?: 0.0
+            "match_refund" -> creditPlayer?.toDoubleOrNull() ?: 0.0
+            "wallet_refund" -> debitPlayer?.toDoubleOrNull() ?: 0.0
+            "deposit" -> creditPlayer?.toDoubleOrNull() ?: 0.0
+            else -> {
+                // Fallback to existing logic if type is unknown
+                val credit = creditPlayer?.toDoubleOrNull() ?: 0.0
+                val debit = debitPlayer?.toDoubleOrNull() ?: 0.0
+                if (credit > 0) credit else debit
+            }
+        }
+
+        val amountStr = if (amountValue > 0) {
+            amountValue.toBigDecimal().stripTrailingZeros().toPlainString()
+        } else "0.00"
+
+        val isCreditValue = when (typeStr) {
+            "wallet_refund" -> false
+            else -> true // transfers, deposits, match_refunds are credits
+        }
 
         return WalletTransaction(
             id          = id,
-            amount      = amount,
+            amount      = amountStr,
             currency    = currency.orEmpty(),
-            type        = type.orEmpty(),
+            type        = typeStr,
             description = description.orEmpty(),
             date        = createdAtHuman ?: date.orEmpty(),
             status      = status.orEmpty(),
-            isCredit    = credit > 0
+            isCredit    = isCreditValue
         )
     }
 }

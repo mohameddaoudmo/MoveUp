@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.auth
+package com.moveup.semicolonltd.presentation.auth
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -335,6 +335,9 @@ class SignUpViewModel @Inject constructor(
         if (_playgroundPhone.value.isBlank()) {
             _playgroundPhoneError.value = "Playground Phone is required"
             isValid = false
+        } else if (_playgroundPhone.value.length < 8) {
+            _playgroundPhoneError.value = "Invalid phone number"
+            isValid = false
         }
         return isValid
     }
@@ -433,12 +436,12 @@ class SignUpViewModel @Inject constructor(
              _emailError.value = "Invalid email address"
              isValid = false
         }
-        
+
         if (_password.value.isBlank()) {
             _passwordError.value = "Password is required"
             isValid = false
-        } else if (_password.value.length < 6) {
-             _passwordError.value = "Password must be at least 6 characters"
+        } else if (_password.value.length < 8) {
+             _passwordError.value = "Password must be at least 8 characters"
              isValid = false
         }
         
@@ -462,6 +465,59 @@ class SignUpViewModel @Inject constructor(
         if (_location.value.isBlank()) {
             _locationError.value = "Location is required"
             isValid = false
+        }
+        
+        return isValid
+    }
+
+    fun validateManagerStep1(): Boolean {
+        var isValid = true
+        
+        if (_email.value.isBlank()) {
+            _emailError.value = "Email is required"
+            isValid = false
+        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(_email.value).matches()) {
+             _emailError.value = "Invalid email address"
+             isValid = false
+        }
+
+        if (_password.value.isBlank()) {
+            _passwordError.value = "Password is required"
+            isValid = false
+        } else if (_password.value.length < 8) {
+             _passwordError.value = "Password must be at least 8 characters"
+             isValid = false
+        }
+
+        if (_firstName.value.isBlank()) {
+            _firstNameError.value = "First Name is required"
+            isValid = false
+        }
+
+        if (_lastName.value.isBlank()) {
+            _lastNameError.value = "Last Name is required"
+            isValid = false
+        }
+
+        if (_phoneNumber.value.isBlank()) {
+            _phoneError.value = "Phone Number is required"
+            isValid = false
+        }
+
+        if (_nationality.value.isEmpty()) {
+            _nationalityError.value = "Nationality is required"
+            isValid = false
+        }
+
+        if (_dateOfBirth.value.isBlank()) {
+            _dobError.value = "Date of Birth is required"
+            isValid = false
+        } else {
+             val year = _dateOfBirth.value.take(4).toIntOrNull()
+             if (year == null || year !in 1960..2020) {
+                 _dobError.value = "Year must be between 1960 and 2020"
+                 isValid = false
+             }
         }
         
         return isValid
@@ -530,13 +586,18 @@ class SignUpViewModel @Inject constructor(
     fun validateStep(step: Int) {
         viewModelScope.launch {
             clearAllErrors()
-            val request = when (step) {
-                1 -> com.moveup.semicolonltd.data.remote.dto.ValidateRequestDto(
+            val role = _selectedRole.value ?: "PLAYER"
+            val request = when {
+                role == "PLAYER" && step == 1 -> com.moveup.semicolonltd.data.remote.dto.ValidateRequestDto(
                     phone = _phoneNumber.value,
                     nickName = _nickName.value
                 )
-                2 -> com.moveup.semicolonltd.data.remote.dto.ValidateRequestDto(
+                role == "PLAYER" && step == 2 -> com.moveup.semicolonltd.data.remote.dto.ValidateRequestDto(
                     email = _email.value
+                )
+                role == "MANAGER" && step == 1 -> com.moveup.semicolonltd.data.remote.dto.ValidateRequestDto(
+                    email = _email.value,
+                    phone = _phoneNumber.value
                 )
                 else -> null
             }

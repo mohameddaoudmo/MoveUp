@@ -49,6 +49,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import android.Manifest
 import android.os.Build
 import android.util.Log
+import androidx.compose.foundation.layout.systemBarsPadding
 import com.google.android.gms.tasks.OnCompleteListener
 import com.google.firebase.messaging.FirebaseMessaging
 
@@ -186,7 +187,7 @@ class MainActivity : ComponentActivity() {
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     Scaffold(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().systemBarsPadding(),
                         containerColor = Color.White
                         // Removed SnackbarHost
                     ) { paddingValues ->

@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -77,6 +78,7 @@ private val matchList = listOf(
     MatchItem("Friday Night League", "Apr 5, 2024 , 2:00 PM : 3:00 PM", "5 a side @Mohamed alaa", "$90", null, "Canceled")
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaygroundMasterMatchDashboardScreen(
     playgroundId: String,
@@ -101,15 +103,60 @@ fun PlaygroundMasterMatchDashboardScreen(
 
     Scaffold(
         containerColor = LocalBgGray,
+        topBar = {
+            TopAppBar(
+                title = { 
+                    Column {
+                        Text(
+                            text = stringResource(R.string.title_my_dashboard),
+                            color = LocalPrimaryBlue,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = stringResource(R.string.msg_welcome_user, userName.substringBefore(" ")),
+                            color = LocalTextGray,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                            tint = LocalTextDark
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onNavigateNotifications) {
+                        Box {
+                            Icon(
+                                imageVector = Icons.Outlined.Notifications,
+                                contentDescription = stringResource(R.string.action_notifications),
+                                tint = LocalTextDark,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(8.dp)
+                                    .background(Color.Red, CircleShape)
+                                    .border(1.dp, LocalBgGray, CircleShape)
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = LocalBgGray,
+                    scrolledContainerColor = LocalBgGray
+                )
+            )
+        },
         bottomBar = { 
-            PremiumBottomNavigation(
-                currentRoute = "playground_master_dashboard",
-                onHomeClick = onNavigateHome,
-                onMatchesClick = onNavigateMatches,
-                onPlaygroundsClick = { /* Already in a specific playground dashboard */ },
-                onWalletClick = onNavigateWallet,
-                onProfileClick = onNavigateProfile
-            ) 
+
         }
     ) { paddingValues ->
         LazyColumn(
@@ -118,14 +165,6 @@ fun PlaygroundMasterMatchDashboardScreen(
                 .padding(paddingValues),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            // Header
-            item {
-                MatchDashboardHeader(
-                    userName = userName,
-                    onNavigateNotifications = onNavigateNotifications
-                )
-            }
-
             if (state.isLoading) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
@@ -203,55 +242,7 @@ fun PlaygroundMasterMatchDashboardScreen(
         }
     }
 }
-
-@Composable
-private fun MatchDashboardHeader(
-    userName: String,
-    onNavigateNotifications: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 24.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            Text(
-                text = stringResource(R.string.title_my_dashboard),
-                color = LocalPrimaryBlue,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.msg_welcome_user, userName.substringBefore(" ")),
-                color = LocalTextGray,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium
-            )
-        }
-
-        // Bell Icon with Notification Dot
-        Box(
-            modifier = Modifier.clickable { onNavigateNotifications() }
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Notifications,
-                contentDescription = stringResource(R.string.action_notifications),
-                tint = LocalTextDark,
-                modifier = Modifier.size(28.dp)
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(10.dp)
-                    .background(Color.Red, CircleShape)
-                    .border(2.dp, LocalBgGray, CircleShape)
-            )
-        }
-    }
-}
+// --- Components ---
 
 @Composable
 private fun ChartCard(
@@ -537,16 +528,20 @@ private fun TabsSection(selectedTab: Int, onTabSelected: (Int) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
-            .padding(bottom = 16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+            .padding(bottom = 16.dp)
     ) {
-        val tabs = listOf(stringResource(R.string.matches_upcoming), stringResource(R.string.tab_history))
-        
+        val tabs = listOf(
+            stringResource(R.string.matches_upcoming),
+            stringResource(R.string.tab_history)
+        )
+
         tabs.forEachIndexed { index, title ->
             val isSelected = selectedTab == index
+
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
+                    .weight(1f) // 👈 كل Tab ياخد نفس العرض
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
@@ -559,24 +554,31 @@ private fun TabsSection(selectedTab: Int, onTabSelected: (Int) -> Unit) {
                     color = if (isSelected) LocalPrimaryBlue else LocalTextGray,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-                // Custom indicator
+
                 if (isSelected) {
                     Box(
                         modifier = Modifier
                             .height(3.dp)
-                            .width(80.dp) // Specific width to match design
-                            .background(LocalPrimaryBlue, RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                            .fillMaxWidth() // 👈 يخلي الـ indicator بنفس عرض التاب
+                            .padding(horizontal = 16.dp) // optional لو عايزها أقصر شوية
+                            .background(
+                                LocalPrimaryBlue,
+                                RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
+                            )
                     )
                 } else {
-                    Spacer(modifier = Modifier.height(3.dp)) // Maintain layout height
+                    Spacer(modifier = Modifier.height(3.dp))
                 }
             }
         }
     }
-    // Very subtle divider line spanning the width
-    HorizontalDivider(color = Color(0xFFE5E5E5), thickness = 1.dp, modifier = Modifier.padding(bottom = 16.dp))
-}
 
+    HorizontalDivider(
+        color = Color(0xFFE5E5E5),
+        thickness = 1.dp,
+        modifier = Modifier.padding(bottom = 16.dp)
+    )
+}
 @Composable
 private fun InsightsSection(totalGames: Int, totalRevenue: Double, currency: String) {
     Row(
@@ -625,14 +627,16 @@ private fun InsightCard(
                 verticalAlignment = Alignment.Top
             ) {
                 Text(
-                    text = title,
+                    modifier = Modifier.weight(0.7f)
+,
+                            text = title,
                     fontSize = 12.sp,
                     color = LocalTextGray,
                     lineHeight = 18.sp,
                     fontWeight = FontWeight.Medium
                 )
                 Box(
-                    modifier = Modifier
+                    modifier = Modifier.weight(0.3f)
                         .size(30.dp)
                         .background(LocalPrimaryBlue.copy(alpha = 0.1f), CircleShape),
                     contentAlignment = Alignment.Center
@@ -713,14 +717,19 @@ private fun MatchCard(match: com.moveup.semicolonltd.domain.model.Match, onClick
                     modifier = Modifier.weight(1f) // Push price to the end
                 )
                 // Pricing
-                Text(
-                    text = "${match.currency}${match.price}",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = PriceGold
-                )
-            }
 
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+                , horizontalArrangement = Arrangement.End
+            ) {
+            Text(
+                text = "${match.currency}${match.price}",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = PriceGold
+            ) }
             Spacer(modifier = Modifier.height(8.dp))
 
             // --- Middle Row 2: Organizer Info ---

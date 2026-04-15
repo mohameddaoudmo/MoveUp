@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.add_playground
+package com.moveup.semicolonltd.presentation.add_playground
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -99,8 +100,15 @@ fun AddPlaygroundScreen(
     onNavigateHome: () -> Unit,
     viewModel: AddPlaygroundViewModel = hiltViewModel(),
     navController: androidx.navigation.NavController? = null,
-    onNavigateToMap: () -> Unit = {}
+    onNavigateToMap: () -> Unit = {},
+    playgroundId: String? = null
 ) {
+    LaunchedEffect(playgroundId) {
+        viewModel.setPlaygroundId(playgroundId)
+    }
+
+    val isEditMode = playgroundId != null
+
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
     // var currentStep by remember { mutableIntStateOf(0) } // 0: Intro, 1-4: Form, 5: Success
     val formData by viewModel.formData.collectAsState()
@@ -149,7 +157,7 @@ fun AddPlaygroundScreen(
                     ),
                     title = {
                         Text(
-                            "Add Playground",
+                            stringResource(if (isEditMode) R.string.title_edit_playground else R.string.title_add_new_playground),
                             color = Color.Black,
                             style = MaterialTheme.typography.titleMedium
                         )
@@ -240,7 +248,9 @@ fun AddPlaygroundScreen(
                             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                         } else {
                             Text(
-                                if (currentStep == 4) "Create" else "Next",
+                                if (currentStep == 4) {
+                                    if (isEditMode) "Update" else "Create"
+                                } else "Next",
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -271,7 +281,7 @@ fun AddPlaygroundScreen(
             // Content Switcher
             Box(modifier = Modifier.weight(1f)) {
                 when (currentStep) {
-                    0 -> IntroStep(onStart = { currentStep = 1 })
+                    0 -> IntroStep(isEditMode = isEditMode, onStart = { currentStep = 1 })
                     1 -> Step1BasicInfo(
                         data = formData,
                         onUpdate = { viewModel.updateFormData(it) }
@@ -290,7 +300,7 @@ fun AddPlaygroundScreen(
                         mediaItems = mediaItems,
                         onAddImage = { viewModel.addImage(it) },
                         onRemoveImage = { viewModel.removeImage(it) },
-                        onNavigateToMap = onNavigateToMap,
+                        onNavigateToMap = if (isEditMode) null else onNavigateToMap,
                         notes = formData.notes,
                         onNotesChange = { viewModel.updateFormData(formData.copy(notes = it)) }
                     )
@@ -396,7 +406,7 @@ fun Stepper(currentStep: Int, onStepClick: (Int) -> Unit) {
 // --- Steps ---
 
 @Composable
-fun IntroStep(onStart: () -> Unit) {
+fun IntroStep(isEditMode: Boolean, onStart: () -> Unit) {
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.add_new_playground))
     val progress by animateLottieCompositionAsState(composition, iterations = LottieConstants.IterateForever)
 
@@ -415,13 +425,13 @@ fun IntroStep(onStart: () -> Unit) {
 
         Spacer(modifier = Modifier.height(32.dp))
         Text(
-            "Add a New Playground",
+            stringResource(if (isEditMode) R.string.title_edit_playground else R.string.title_add_new_playground),
             style = MaterialTheme.typography.titleLarge,
             color = Color.Black
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            "Follow a simple step-by-step process to enter playground details, facilities, accessibility, and location.",
+            stringResource(if (isEditMode) R.string.msg_edit_playground_intro else R.string.msg_add_playground_intro),
             textAlign = TextAlign.Center,
             color = Color.Gray,
             style = MaterialTheme.typography.bodyMedium
@@ -764,7 +774,7 @@ fun Step4Media(
     mediaItems: List<MediaItem>,
     onAddImage: (Uri) -> Unit,
     onRemoveImage: (MediaItem) -> Unit,
-    onNavigateToMap: () -> Unit,
+    onNavigateToMap: (() -> Unit)?,
     notes: String,
     onNotesChange: (String) -> Unit
 ) {
@@ -782,7 +792,7 @@ fun Step4Media(
             value = locationName.ifEmpty { "Press to select location" },
             trailingContent = { Icon(Icons.Default.LocationOn, null, tint = BrandBlue) },
             error = locationError,
-            onClick = onNavigateToMap
+            onClick = onNavigateToMap ?: {}
         )
 
         Spacer(modifier = Modifier.height(24.dp))

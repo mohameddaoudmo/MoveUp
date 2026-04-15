@@ -276,13 +276,15 @@ fun InsightCard(
                 verticalAlignment = Alignment.Top
             ) {
                 Text(
-                    text = title,
+                    modifier = Modifier.weight(0.7f)
+,
+                            text = title,
                     fontSize = 12.sp,
                     color = TextGray,
                     lineHeight = 20.sp
                 )
                 Box(
-                    modifier = Modifier
+                    modifier = Modifier.weight(0.3f)
                         .size(32.dp)
                         .background(PrimaryBlue.copy(alpha = 0.1f), CircleShape),
                     contentAlignment = Alignment.Center
@@ -353,22 +355,23 @@ fun PlaygroundCard(
                     .fillMaxWidth()
                     .height(48.dp),
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, PrimaryBlue), // Use PrimaryBlue instead of fixed hex
+                border = BorderStroke(1.dp, Color.Black), // Use PrimaryBlue instead of fixed hex
                 colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = PrimaryBlue
+                    contentColor = Color.Black
                 )
             ) {
                 Text(
                     text = stringResource(R.string.action_view_dashboard_details), // Improved label
                     fontSize = 14.sp,
+                    color = Color.Black,
                     fontWeight = FontWeight.SemiBold
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.Default.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
+//                Spacer(modifier = Modifier.width(8.dp))
+//                Icon(
+//                    imageVector = Icons.Default.ArrowForward,
+//                    contentDescription = null,
+//                    modifier = Modifier.size(16.dp)
+//                )
             }
         }
     }

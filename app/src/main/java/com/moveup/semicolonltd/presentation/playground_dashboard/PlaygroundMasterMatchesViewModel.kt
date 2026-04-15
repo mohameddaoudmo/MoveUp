@@ -28,6 +28,7 @@ data class PlaygroundMasterMatchesState(
 @HiltViewModel
 class PlaygroundMasterMatchesViewModel @Inject constructor(
     private val userRepository: UserRepository,
+    private val matchRepository: com.moveup.semicolonltd.domain.repository.MatchRepository,
     private val userPreferencesManager: UserPreferencesManager
 ) : ViewModel() {
 
@@ -110,6 +111,29 @@ class PlaygroundMasterMatchesViewModel @Inject constructor(
                             isLoading = false,
                             error = result.message ?: "Failed to load matches."
                         )
+                    }
+                }
+            }
+        }
+    }
+
+    fun cancelMatch(matchId: Int) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
+            matchRepository.cancelMatch(matchId).collect { result ->
+                when (result) {
+                    is com.moveup.semicolonltd.domain.repository.Result.Success -> {
+                        // Refresh the list after successful cancellation
+                        loadMatches(isNextPage = false)
+                    }
+                    is com.moveup.semicolonltd.domain.repository.Result.Error -> {
+                        _state.value = _state.value.copy(
+                            isLoading = false,
+                            error = result.exception.message ?: "Failed to cancel match"
+                        )
+                    }
+                    is com.moveup.semicolonltd.domain.repository.Result.Loading -> {
+                        // Loading handled by copy above
                     }
                 }
             }

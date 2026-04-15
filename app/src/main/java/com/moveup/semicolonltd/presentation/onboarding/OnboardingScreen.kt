@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.onboarding
+package com.moveup.semicolonltd.presentation.onboarding
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -138,6 +138,7 @@ fun OnboardingScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(animatedBgColor)
+            .systemBarsPadding()
     ) {
 
         // 3. SINGLE PAGER (Combines Image & Text so they sync perfectly)

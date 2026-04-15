@@ -435,20 +435,31 @@ fun NavGraph(
                     onNavigateNotifications = {
                         navController.navigate(Screen.Notifications.route)
                     },
-                    onNavigateAddPlayground = {
-                        navController.navigate(Screen.AddPlaygroundMaster.route)
+                    onNavigateAddPlayground = { playgroundId ->
+                        navController.navigate(Screen.AddPlaygroundMaster.createRoute(playgroundId))
                     }
                 )
             }
 
             // Dedicated Add Playground screen for Playground Masters
-            composable(route = Screen.AddPlaygroundMaster.route) {
+            composable(
+                route = Screen.AddPlaygroundMaster.route,
+                arguments = listOf(
+                    navArgument("playgroundId") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { backStackEntry ->
+                val playgroundId = backStackEntry.arguments?.getString("playgroundId")
                 com.moveup.semicolonltd.presentation.playground_dashboard.AddPlaygroundMasterScreen(
                     onNavigateBack = { navController.popBackStack() },
                     navController = navController,
                     onNavigateToMap = {
                         navController.navigate(Screen.Map.route)
-                    }
+                    },
+                    playgroundId = playgroundId
                 )
             }
 
@@ -584,7 +595,17 @@ fun NavGraph(
                 )
             }
 
-            composable(route = Screen.AddPlayground.route) {
+            composable(
+                route = Screen.AddPlayground.route,
+                arguments = listOf(
+                    navArgument("playgroundId") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { it ->
+                val playgroundId = it.arguments?.getString("playgroundId")
                 com.moveup.semicolonltd.presentation.add_playground.AddPlaygroundScreen(
                     onNavigateBack = {
                         navController.popBackStack()
@@ -597,7 +618,8 @@ fun NavGraph(
                     navController = navController,
                     onNavigateToMap = {
                         navController.navigate(Screen.Map.route)
-                    }
+                    },
+                    playgroundId = playgroundId
                 )
             }
 

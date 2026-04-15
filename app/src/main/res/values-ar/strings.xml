@@ -119,7 +119,14 @@
     <string name="payment_success">تمت عملية الدفع بنجاح!</string>
     <string name="payment_canceled">تم إلغاء الدفع</string>
     <string name="payment_failed">فشل الدفع: %s</string>
-    <string name="label_view_balance_details">عرض تفاصيل الرصيد</string>
+    <string name="label_view_balance_details">عرض تفاصيل رصيد Stripe</string>
+    <string name="label_balance_details">تفاصيل الرصيد</string>
+    <string name="label_total_balance">إجمالي الرصيد</string>
+    <string name="label_all_accounts_combined">جميع الحسابات مجتمعة</string>
+    <string name="label_available_balance">الرصيد المتاح</string>
+    <string name="label_pending_balance">الرصيد المعلق</string>
+    <string name="label_ready_to_use">جاهز للاستخدام</string>
+    <string name="label_processing">قيد المعالجة</string>
     <string name="label_stripe_lowercase">سترايب</string>
     <string name="label_connect_account">ربط الحساب</string>
     <string name="label_balance_breakdown">تفاصيل الرصيد</string>
@@ -549,10 +556,16 @@
     <string name="action_activate">تفعيل</string>
     <string name="action_edit">تعديل</string>
     <string name="action_delete">حذف</string>
-    <string name="title_delete_playground">حذف الملعب</string>
-    <string name="msg_delete_playground_confirm">هل أنت متأكد من حذف هذا الملعب؟\nهذا الإجراء سيكون نهائياً.</string>
+    <string name="title_delete_playground">حذف الملعب؟</string>
+    <string name="msg_delete_playground_confirm">هل أنت متأكد من حذف هذا الملعب؟ هذا الإجراء لا يمكن التراجع عنه.</string>
+    <string name="dialog_delete_playground_title">حذف الملعب؟</string>
+    <string name="dialog_delete_playground_desc">هل أنت متأكد من حذف هذا الملعب؟ هذا الإجراء لا يمكن التراجع عنه.</string>
+    <string name="dialog_delete_playground_primary">حذف</string>
+    <string name="dialog_delete_playground_secondary">إلغاء</string>
 
     <string name="title_add_new_playground">إضافة ملعب جديد</string>
+    <string name="title_edit_playground">تعديل الملعب</string>
+    <string name="action_update">تحديث</string>
     <string name="msg_error_submission">خطأ: %1$s</string>
     <string name="msg_check_errors">يرجى التحقق من الأخطاء</string>
     <string name="msg_select_player_grass">يرجى اختيار عدد اللاعبين ونوع العشب</string>
@@ -602,4 +615,6 @@
     <string name="msg_error_load_lineup">فشل تحميل التشكيلة</string>
     <string name="label_white_team">الفريق الأبيض</string>
     <string name="label_black_team">الفريق الأسود</string>
+    <string name="msg_add_playground_intro">اتبع عملية بسيطة خطوة بخطوة لإدخال تفاصيل الملعب، والمرافق، وسهولة الوصول، والموقع.</string>
+    <string name="msg_edit_playground_intro">قم بتعديل التفاصيل، والمرافق، وسهولة الوصول، وموقع ملعبك.</string>
 </resources>
