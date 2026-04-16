@@ -34,10 +34,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.moveup.semicolonltd.R
 
 @Composable
 fun LoginScreen(
+    onBackClick: () -> Unit,
     onNavigateToSignUp: () -> Unit,
     onNavigateAsGuest: (String) -> Unit,
     onSignIn: (String?) -> Unit, // Changed to accept role
@@ -145,6 +147,19 @@ fun LoginScreen(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // --- Back Button ---
+            Box(modifier = Modifier.fillMaxWidth()) {
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back),
+                        tint = Color.Black
+                    )
+                }
+            }
             
             // --- Header Section ---
             Spacer(modifier = Modifier.height(40.dp))
@@ -316,7 +331,7 @@ fun LoginScreen(
             val actionSignUp = stringResource(R.string.action_sign_up)
             val signUpText = buildAnnotatedString {
                 withStyle(style = SpanStyle(color = Color.Gray)) {
-                    append(msgNoAccount)
+                    append(msgNoAccount +" ")
                 }
                 withStyle(style = SpanStyle(color = primaryBlue, fontWeight = FontWeight.Bold)) {
                     append(actionSignUp)
@@ -336,7 +351,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.weight(1f))
 
             if (selectedRole != "MANAGER") {
-                val msgExploreAs = stringResource(R.string.msg_explore_as)
+                val msgExploreAs = stringResource(R.string.msg_explore_as) +" "
                 val roleGuest = stringResource(R.string.role_guest)
                 val guestText = buildAnnotatedString {
                     withStyle(style = SpanStyle(color = primaryBlue)) {
@@ -479,6 +494,7 @@ fun CustomInputField(
 @Composable
 fun LoginScreenPreview() {
     LoginScreen(
+        onBackClick = {},
         onNavigateToSignUp = {},
         onNavigateAsGuest = { _ -> },
         onSignIn = { _ -> },

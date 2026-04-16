@@ -199,7 +199,7 @@ class WalletViewModel @Inject constructor(
                 val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
                 
                 val currentStatus = _stripeConnectStatus.value
-                val response = if (currentStatus is StripeConnectStatusState.Success && currentStatus.status == StripeStatus.Incomplete) {
+                val response = if (currentStatus is StripeConnectStatusState.Success && (currentStatus.status == StripeStatus.Incomplete || currentStatus.status == StripeStatus.NotConnected)) {
                     apiService.getStripeOnboardingLink(formattedToken)
                 } else {
                     apiService.getStripeLoginLink(formattedToken)

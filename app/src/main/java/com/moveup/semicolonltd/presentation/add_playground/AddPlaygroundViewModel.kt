@@ -352,8 +352,12 @@ class AddPlaygroundViewModel @Inject constructor(
 
                 // Retained IDs (Existing images to keep)
                 val existingImages = _mediaItems.value.filter { it.remoteUrl != null && it.tempPath == null }
-                existingImages.forEachIndexed { index, item ->
-                    params["retained_id[$index]"] = createPart(item.id)
+                if (existingImages.isEmpty()) {
+                    params["retained_id[0]"] = createPart("0")
+                } else {
+                    existingImages.forEachIndexed { index, item ->
+                        params["retained_id[$index]"] = createPart(item.id)
+                    }
                 }
 
                 // Temp Files (New uploads)

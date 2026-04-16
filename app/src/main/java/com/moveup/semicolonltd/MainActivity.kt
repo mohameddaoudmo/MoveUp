@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd
+package com.moveup.semicolonltd
 
 import android.app.Activity
 import android.content.Intent
@@ -52,6 +52,9 @@ import android.util.Log
 import androidx.compose.foundation.layout.systemBarsPadding
 import com.google.android.gms.tasks.OnCompleteListener
 import com.google.firebase.messaging.FirebaseMessaging
+import com.moveup.semicolonltd.util.LocaleHelper
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 /** Data class to carry a pending navigation destination from a notification tap. */
 data class NotificationDestination(val route: String)
@@ -64,6 +67,14 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var userPreferencesManager: com.moveup.semicolonltd.data.local.UserPreferencesManager
+
+    private var currentAppLanguage: String = "en"
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        val userPrefs = com.moveup.semicolonltd.data.local.UserPreferencesManager(newBase)
+        currentAppLanguage = runBlocking { userPrefs.language.first() }
+        super.attachBaseContext(LocaleHelper.wrap(newBase, currentAppLanguage))
+    }
 
     /** Holds a pending notification navigation that Compose will consume once the NavController is ready. */
     private val pendingNotificationDestination = mutableStateOf<NotificationDestination?>(null)
@@ -128,7 +139,7 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             val connectivityObserver = remember { NetworkConnectivityObserver(context) }
             val errorState by globalErrorManager.state.collectAsState()
-            val currentLanguage by userPreferencesManager.language.collectAsState(initial = "en")
+            val currentLanguage by userPreferencesManager.language.collectAsState(initial = currentAppLanguage)
             val layoutDirection = if (currentLanguage == "ar") androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
 
             // Observe network connectivity

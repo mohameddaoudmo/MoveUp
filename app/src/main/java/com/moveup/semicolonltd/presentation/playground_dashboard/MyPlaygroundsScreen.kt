@@ -47,6 +47,8 @@ fun MyPlaygroundsScreen(
     onNavigateAddPlayground: (String?) -> Unit = {},
     viewModel: MyPlaygroundsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
+    LaunchedEffect(Unit) {     viewModel.   loadPlaygrounds()
+    }
     val state by viewModel.state.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
     var playgroundToDelete by remember { mutableStateOf<com.moveup.semicolonltd.domain.model.Playground?>(null) }

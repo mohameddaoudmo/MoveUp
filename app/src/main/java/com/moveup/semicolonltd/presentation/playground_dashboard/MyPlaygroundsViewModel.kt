@@ -33,7 +33,7 @@ class MyPlaygroundsViewModel @Inject constructor(
     val state: StateFlow<MyPlaygroundsState> = _state.asStateFlow()
 
     init {
-        loadPlaygrounds()
+//        loadPlaygrounds()
     }
 
     fun loadPlaygrounds() {

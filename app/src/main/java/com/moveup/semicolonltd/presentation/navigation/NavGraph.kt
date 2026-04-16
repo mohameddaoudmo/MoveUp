@@ -89,15 +89,17 @@ fun NavGraph(
                 RoleSelectionScreen(
                     onNavigateToHome = { _ ->
                         // Just navigate to Login, role is already saved in DataStore
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(Screen.RoleSelection.route) { inclusive = true }
-                        }
+                        // We remove the popUpTo to allow back navigation
+                        navController.navigate(Screen.Login.route)
                     }
                 )
             }
 
             composable(route = Screen.Login.route) {
                 LoginScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
                     onNavigateToSignUp = {
                         navController.navigate(Screen.SignUp.route)
                     },

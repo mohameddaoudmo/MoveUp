@@ -109,9 +109,7 @@ fun PlaygroundMasterWizard(
     LaunchedEffect(savedStateHandle) {
         savedStateHandle?.getLiveData<String>("location_result")?.observeForever { result ->
             if (result.isNotEmpty()) {
-                if (currentStep == 3) {
-                    viewModel.updatePlaygroundLocation(result)
-                }
+                viewModel.updatePlaygroundLocation(result)
                 savedStateHandle.remove<String>("location_result")
             }
         }

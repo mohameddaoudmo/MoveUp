@@ -117,11 +117,7 @@ fun TopUpScreen(
                             "EUR" -> "FR"
                             else -> "US"
                         },
-                        currencyCode = displayCurrency.ifEmpty { "USD" },
-                        billingAddressConfig = PaymentSheet.GooglePayConfiguration.BillingAddressConfig(
-                            isRequired = true,
-                            format = PaymentSheet.GooglePayConfiguration.BillingAddressConfig.Format.Min
-                        )
+                        currencyCode = displayCurrency.ifEmpty { "USD" }
                     )
                 )
                 paymentSheet.presentWithPaymentIntent(
