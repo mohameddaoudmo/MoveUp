@@ -18,11 +18,14 @@ import com.moveup.semicolonltd.domain.model.WalletTransaction
 import com.moveup.semicolonltd.domain.repository.WalletRepository
 import com.moveup.semicolonltd.domain.repository.Result
 
+import com.moveup.semicolonltd.domain.repository.SettingsRepository
+
 @HiltViewModel
 class WalletViewModel @Inject constructor(
     private val apiService: ApiService,
     private val userPreferencesManager: UserPreferencesManager,
-    private val walletRepository: WalletRepository
+    private val walletRepository: WalletRepository,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     private val _paymentSheetState = MutableStateFlow<PaymentSheetState>(PaymentSheetState.Idle)
@@ -43,12 +46,37 @@ class WalletViewModel @Inject constructor(
     private val _connectBalanceState = MutableStateFlow<ConnectBalanceState>(ConnectBalanceState.Idle)
     val connectBalanceState: StateFlow<ConnectBalanceState> = _connectBalanceState.asStateFlow()
 
+    private val _refundFees = MutableStateFlow<String>("2.9%")
+    val refundFees: StateFlow<String> = _refundFees.asStateFlow()
+
     init {
         loadTransactions()
         loadBalance()
         loadStripeConnectStatus()
         loadUserRole()
         checkAndLoadConnectBalance()
+        loadSettings()
+    }
+
+    private fun loadSettings() {
+        viewModelScope.launch {
+            when (val result = settingsRepository.getSettings()) {
+                is com.moveup.semicolonltd.core.util.Resource.Success -> {
+                    val feesSetting = result.data?.data?.data?.find { it.key == "refund_fees" }
+                    if (feesSetting != null && feesSetting.value != null) {
+                        val rawValue = feesSetting.value.toString()
+                        val doubleVal = rawValue.toDoubleOrNull()
+                        if (doubleVal != null) {
+                            val percent = (doubleVal * 100).toBigDecimal().stripTrailingZeros().toPlainString()
+                            _refundFees.value = "$percent%"
+                        } else {
+                            _refundFees.value = rawValue
+                        }
+                    }
+                }
+                else -> {}
+            }
+        }
     }
 
     private fun checkAndLoadConnectBalance() {

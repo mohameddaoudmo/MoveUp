@@ -48,6 +48,7 @@ fun AllReviewsScreen(
     id: String,
     viewModel: ReviewsViewModel = hiltViewModel(),
     onNavigateToProfile: (Int, String, String?) -> Unit = { _, _, _ -> },
+    onNavigateToPlayground: (String) -> Unit = {},
     onBackClick: () -> Unit
 ) {
     // Fetch data on enter
@@ -109,7 +110,14 @@ fun AllReviewsScreen(
                         name = headerData.name,
                         role = headerData.subtitle,
                         image = headerData.imageUrl ?: "",
-                        rating = headerData.rating
+                        rating = headerData.rating,
+                        onNavigate = {
+                            if (type == "player") {
+                                onNavigateToProfile(id.toIntOrNull() ?: 0, headerData.name, headerData.imageUrl)
+                            } else if (type == "playground") {
+                                onNavigateToPlayground(id)
+                            }
+                        }
                     )
                  }
             }
@@ -147,9 +155,9 @@ fun AllReviewsScreen(
 // --- Composable Components ---
 
 @Composable
-fun AllReviewsProfileHeader(name: String, role: String, image: String, rating: Double) {
+fun AllReviewsProfileHeader(name: String, role: String, image: String, rating: Double, onNavigate: () -> Unit = {}) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable { onNavigate() },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Image

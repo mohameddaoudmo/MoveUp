@@ -192,7 +192,7 @@
     <string name="withdraw_button_format">Withdraw %1$s %2$s</string>
     <string name="withdraw_button_default">Enter Amount</string>
     <string name="withdraw_attention">Attention!</string>
-    <string name="withdraw_note">Please note that the charge out fee is fixed to $2 USD plus 2.9%</string>
+    <string name="withdraw_note">Please note that the charge out fee is fixed to $2 USD plus %1$s</string>
     <!-- Wallet Screen Additions -->
     <string name="wallet_txn_top_up">Top Up Wallet</string>
     <string name="wallet_txn_joined_match">Joined Match</string>
@@ -386,6 +386,7 @@
     <string name="title_failed_create_match">Failed to Create Match</string>
     <string name="action_ok">OK</string>
     <string name="title_add_new_match">Add New Match</string>
+    <string name="title_edit_match">Edit Match</string>
     <string name="action_previous">Previous</string>
     <string name="action_manage_account">Manage Account</string>
     <string name="msg_select_playground">Please select a playground</string>
@@ -619,4 +620,38 @@
     <string name="msg_edit_playground_intro">Edit your playground details, facilities, accessibility, and location.</string>
     <string name="title_role_mismatch">Role Mismatch</string>
     <string name="msg_role_mismatch_desc">You selected %1$s, but this account is registered as a %2$s. Please use an account with the correct role or change your selection.</string>
+
+    <!-- Add Playground Screen -->
+    <string name="label_essential_details">Essential details about the playground</string>
+    <string name="label_owner_org">Owner / Organization</string>
+    <string name="hint_enter_owner">Enter owner</string>
+    <string name="label_city">City</string>
+    <string name="hint_enter_city">Enter city</string>
+    <string name="hint_enter_address">Enter address</string>
+    <string name="label_playground_number">Playground Number</string>
+    <string name="title_facilities_surface">Facilities &amp; Surface</string>
+    <string name="label_field_details">Details about the field</string>
+    <string name="hint_select_grass_type">Select Grass Type</string>
+    <string name="label_features_available">Features available for users</string>
+    <string name="title_parking_entrance">Parking &amp; Entrance</string>
+    <string name="title_social_activity">Social &amp; Activity Areas</string>
+    <string name="title_facilities_group">Facilities</string>
+    <string name="title_media_location">Media &amp; Location</string>
+    <string name="label_photos_location">Photos and location details</string>
+    <string name="hint_select_location_map">Press to select location</string>
+    <string name="label_internal_notes">Internal Notes (Optional)</string>
+    <string name="hint_write_notes">Write any notes...</string>
+    <string name="action_start_now">Start Now</string>
+    <string name="action_create">Create</string>
+    <string name="title_great_job">Great Job!</string>
+    <string name="msg_playground_added_success">Playground added successfully</string>
+    <string name="msg_playground_updated_success">Playground updated successfully</string>
+    <string name="action_go_home">Go Home</string>
+    <string name="action_add_another">Add Another</string>
+    <string name="label_basic_info_step">Basic</string>
+    <string name="label_facilities_step">Facilities</string>
+    <string name="label_access_step">Access</string>
+    <string name="label_media_step">Media</string>
+    <string name="label_media">Media</string>
+    <string name="title_accessibility">Accessibility</string>
 </resources>

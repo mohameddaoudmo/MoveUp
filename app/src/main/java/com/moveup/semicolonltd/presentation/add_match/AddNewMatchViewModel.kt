@@ -45,16 +45,30 @@ class AddNewMatchViewModel @Inject constructor(
     private val _loginLinkUrl = MutableStateFlow<String?>(null)
     val loginLinkUrl: StateFlow<String?> = _loginLinkUrl.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     init {
         loadNearbyPlaygrounds()
         loadStripeConnectStatus()
         loadPlatformFees()
     }
 
+    fun refresh() {
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            loadNearbyPlaygrounds()
+            loadStripeConnectStatus()
+            loadPlatformFees()
+            kotlinx.coroutines.delay(1000)
+            _isRefreshing.value = false
+        }
+    }
+
     private val _feeRate = MutableStateFlow(0.037) // Default 3.7% fallback
     val feeRate: StateFlow<Double> = _feeRate.asStateFlow()
 
-    private fun loadPlatformFees() {
+     fun loadPlatformFees() {
         viewModelScope.launch {
             when (val result = settingsRepository.getSettings()) {
                 is com.moveup.semicolonltd.core.util.Resource.Success -> {

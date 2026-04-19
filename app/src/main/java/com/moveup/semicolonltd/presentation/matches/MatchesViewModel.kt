@@ -49,7 +49,7 @@ class MatchesViewModel @Inject constructor(
         }
     }
 
-    private fun loadMatches() {
+     fun loadMatches() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
 

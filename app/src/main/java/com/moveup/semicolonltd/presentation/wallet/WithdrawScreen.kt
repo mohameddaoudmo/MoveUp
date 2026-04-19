@@ -44,6 +44,7 @@ fun WithdrawScreen(
 
     val balanceState by viewModel.balanceState.collectAsState()
     val withdrawState by viewModel.withdrawState.collectAsState()
+    val refundFees by viewModel.refundFees.collectAsState()
 
     var successMessage by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -67,7 +68,7 @@ fun WithdrawScreen(
             is WithdrawState.Success -> {
                 isResultSuccess = true
                 resultTitle = context.getString(R.string.withdraw_confirmed_title)
-                resultSubtitle = state.data.message ?: context.getString(R.string.withdraw_confirmed_subtitle)
+                resultSubtitle = state.data.data?.debitSystem ?: state.data.message ?: context.getString(R.string.withdraw_confirmed_subtitle)
                 showResultScreen = true
                 viewModel.resetWithdrawState()
                 viewModel.loadBalance()
@@ -84,14 +85,19 @@ fun WithdrawScreen(
         }
     }
 
-    val isEnabled = amountText.isNotEmpty() &&
-            amountText.toDoubleOrNull() != null &&
-            (amountText.toDoubleOrNull() ?: 0.0) > 0
+    val rawAmount = amountText.toDoubleOrNull() ?: 0.0
+    val feePercentage = refundFees.removeSuffix("%").toDoubleOrNull() ?: 2.9
+    val fixedFee = 2.0 // as per withdraw_note string
+    val totalFee = (rawAmount * (feePercentage / 100)) + fixedFee
+    val netAmount = (rawAmount - totalFee).coerceAtLeast(0.0)
+    val displayNetAmount = if (netAmount % 1.0 == 0.0) netAmount.toInt().toString() else "%.2f".format(netAmount)
+
+    val isEnabled = amountText.isNotEmpty() && rawAmount > 0
     val isLoading = withdrawState is WithdrawState.Loading
 
     val buttonLabel = when {
         isLoading -> stringResource(R.string.withdraw_button_loading)
-        isEnabled -> stringResource(R.string.withdraw_button_format, amountText, displayCurrency.ifEmpty { "" })
+        isEnabled -> stringResource(R.string.withdraw_button_format, displayNetAmount, displayCurrency.ifEmpty { "" })
         else -> stringResource(R.string.withdraw_button_default)
     }
 
@@ -280,7 +286,7 @@ fun WithdrawScreen(
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = stringResource(R.string.withdraw_note),
+                            text = stringResource(R.string.withdraw_note, refundFees),
                             fontSize = 12.sp,
                             color = Color.White,
                             lineHeight = 18.sp

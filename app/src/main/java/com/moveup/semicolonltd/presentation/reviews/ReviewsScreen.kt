@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.reviews
+package com.moveup.semicolonltd.presentation.reviews
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,6 +39,7 @@ fun ReviewsScreen(
     id: String,
     onNavigateToAllReviews: (String, String) -> Unit = { _, _ -> },
     onNavigateToProfile: (Int, String, String?) -> Unit = { _, _, _ -> },
+    onNavigateToPlayground: (String) -> Unit = {},
     viewModel: ReviewsViewModel = hiltViewModel(),
     onBackClick: () -> Unit
 ) {
@@ -98,12 +99,14 @@ fun ReviewsScreen(
             // Fixed Submit Button at the bottom
             Button(
                 onClick = { 
-                    viewModel.submitReview(
-                        type = type,
-                        id = id,
-                        comment = commentText,
-                        rating = inputRating.toString()
-                    )
+                    if (inputRating > 0) {
+                        viewModel.submitReview(
+                            type = type,
+                            id = id,
+                            comment = commentText,
+                            rating = inputRating.toString()
+                        )
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -122,7 +125,7 @@ fun ReviewsScreen(
                     )
                 } else {
                     Text(
-                        text = "Submit Comment",
+                        text = if (commentText.isNotBlank() && inputRating == 0) "give a star review out of 5" else "Submit Comment",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -165,7 +168,13 @@ fun ReviewsScreen(
                 // 1. Profile Header
                 item {
                     uiState.headerData?.let { headerData ->
-                        ProfileHeaderSection(headerData)
+                        ProfileHeaderSection(headerData) {
+                            if (type == "player") {
+                                onNavigateToProfile(id.toIntOrNull() ?: 0, headerData.name, headerData.imageUrl)
+                            } else if (type == "playground") {
+                                onNavigateToPlayground(id)
+                            }
+                        }
                     }
                 }
 
@@ -213,9 +222,9 @@ fun ReviewsScreen(
 // --- Components ---
 
 @Composable
-fun ProfileHeaderSection(headerData: ReviewHeaderData) {
+fun ProfileHeaderSection(headerData: ReviewHeaderData, onImageClick: () -> Unit = {}) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable { onImageClick() },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Image Placeholder

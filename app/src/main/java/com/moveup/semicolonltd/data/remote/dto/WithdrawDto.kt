@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
 
 import com.google.gson.annotations.SerializedName
 
@@ -22,5 +22,7 @@ data class WithdrawDataDto(
     @SerializedName("refunded_ids")
     val refundedIds: List<String>,
     @SerializedName("amount_refunded")
-    val amountRefunded: Double
+    val amountRefunded: Double,
+    @SerializedName("debit_system")
+    val debitSystem: String? = null
 )

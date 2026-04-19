@@ -30,7 +30,7 @@ class InfoViewModel @Inject constructor(
 
             when (result) {
                 is Resource.Success -> {
-                    val pageData = result.data?.data?.page
+                    val pageData = result.data?.data?.page ?: result.data?.data?.data
                     if (pageData != null) {
                         _contentState.value = InfoContentState.Success(
                             title = pageData.title,

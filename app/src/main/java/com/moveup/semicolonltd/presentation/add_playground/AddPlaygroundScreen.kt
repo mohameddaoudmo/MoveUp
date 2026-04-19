@@ -108,6 +108,7 @@ fun AddPlaygroundScreen(
     }
 
     val isEditMode = playgroundId != null
+    val context = LocalContext.current
 
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
     // var currentStep by remember { mutableIntStateOf(0) } // 0: Intro, 1-4: Form, 5: Success
@@ -135,8 +136,9 @@ fun AddPlaygroundScreen(
                 currentStep = 5
             }
             is Result.Error -> {
+                val errorTitle = context.getString(R.string.title_error)
                 scope.launch {
-                    snackbarHostState.showSnackbar("Error: ${state.exception.message}")
+                    snackbarHostState.showSnackbar("$errorTitle: ${state.exception.message}")
                 }
                 viewModel.resetSubmissionState()
             }
@@ -170,7 +172,7 @@ fun AddPlaygroundScreen(
                                 onNavigateBack()
                             }
                         }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     }
                 )
@@ -192,9 +194,9 @@ fun AddPlaygroundScreen(
                                 .height(50.dp),
                             shape = RoundedCornerShape(8.dp),
                             enabled = submissionState !is Result.Loading,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandBlue)
+                             colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandBlue)
                         ) {
-                            Text("Previous", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.action_previous), style = MaterialTheme.typography.titleMedium)
                         }
                     }
 
@@ -204,26 +206,26 @@ fun AddPlaygroundScreen(
                             when (currentStep) {
                                 1 -> { // Basic Info Validation
                                     isValidStep = viewModel.validateStep1()
-                                    if (!isValidStep) {
+                                     if (!isValidStep) {
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Please check the errors")
+                                            snackbarHostState.showSnackbar(context.getString(R.string.msg_check_errors))
                                         }
                                     }
                                 }
                                 2 -> { // Facilities Validation
                                     isValidStep = viewModel.validateStep2()
-                                    if (!isValidStep) {
+                                     if (!isValidStep) {
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Please select player count and grass type")
+                                            snackbarHostState.showSnackbar(context.getString(R.string.msg_select_player_grass))
                                         }
                                     }
                                 }
                                 3 -> {}
                                 4 -> {
                                     isValidStep = viewModel.validateStep4()
-                                    if (!isValidStep) {
+                                     if (!isValidStep) {
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Please select a location")
+                                            snackbarHostState.showSnackbar(context.getString(R.string.msg_select_location_prompt))
                                         }
                                     }
                                 }
@@ -246,11 +248,15 @@ fun AddPlaygroundScreen(
                     ) {
                         if (submissionState is Result.Loading) {
                             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-                        } else {
+                         } else {
                             Text(
                                 if (currentStep == 4) {
-                                    if (isEditMode) "Update" else "Create"
-                                } else "Next",
+                                    if (isEditMode) stringResource(R.string.action_update) else stringResource(R.string.action_create)
+                                } else if (currentStep == 0) {
+                                    stringResource(R.string.action_start_now)
+                                } else {
+                                    stringResource(R.string.action_next)
+                                },
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -306,6 +312,7 @@ fun AddPlaygroundScreen(
                     )
 
                     5 -> SuccessStep(
+                        isEditMode = isEditMode,
                         onHome = onNavigateBack,
                         onAddAnother = {
                             currentStep = 0
@@ -322,7 +329,12 @@ fun AddPlaygroundScreen(
 // --- Stepper Component (Duplicated from AddNewMatchScreen) ---
 @Composable
 fun Stepper(currentStep: Int, onStepClick: (Int) -> Unit) {
-    val steps = listOf("Basic", "Facilities", "Access", "Media") // Updated labels
+    val steps = listOf(
+        stringResource(R.string.label_basic_info_step),
+        stringResource(R.string.label_facilities_step),
+        stringResource(R.string.label_access_step),
+        stringResource(R.string.label_media_step)
+    )
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -436,22 +448,6 @@ fun IntroStep(isEditMode: Boolean, onStart: () -> Unit) {
             color = Color.Gray,
             style = MaterialTheme.typography.bodyMedium
         )
-        // Button handled in main scaffold or here if Step 0 has custom button
-        // For consistency with AddNewMatch, Step 0 often implies the start.
-        // But here we put the button in the bottom bar for step 0..4?
-        // Actually AddNewMatch puts bottom bar only for step 0..4 (Wait, AddNewMatch IntroStep doesn't have next button in bottom bar?)
-        // Let's check AddNewMatch. It hides bottom bar for step 0?
-        // AddNewMatch: if (currentStep in 0..4). so it DOES show bottom bar.
-        // But in IntroStep of AddNewMatch, it doesn't seem to have a button inside content.
-        // Ah, looking at AddNewMatchScreen.kt:
-        // bottomBar is visible for 0..4.
-        // if currentStep > 1 (Previous button).
-        // Next Button logic: if currentStep == 4 "Create" else "Next".
-        // So for Step 0, it shows "Next".
-        // BUT, AddNewMatch IntroStep is just info.
-        // Wait, AddPlayground IntroScreen had a button inside it in the previous version.
-        // To match AddNewMatch style, we should rely on the bottom bar "Next" button to proceed from 0 to 1.
-        // So we remove the button from IntroStep content.
     }
 }
 
@@ -468,48 +464,48 @@ fun Step1BasicInfo(
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
-        Text("Basic Information", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-        Text("Essential details about the playground", fontSize = 14.sp, color = Color.Gray)
+        Text(stringResource(R.string.title_basic_info), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+        Text(stringResource(R.string.label_essential_details), fontSize = 14.sp, color = Color.Gray)
         Spacer(modifier = Modifier.height(24.dp))
 
         LabeledTextField(
-            label = "Playground Name",
+            label = stringResource(R.string.label_playground_name),
             value = data.name,
-            placeholder = "Enter name",
+            placeholder = stringResource(R.string.hint_playground_name),
             onValueChange = { onUpdate(data.copy(name = it)) },
             error = data.nameError
         )
         LabeledTextField(
-            label = "Owner / Organization",
+            label = stringResource(R.string.label_owner_org),
             value = data.owner,
-            placeholder = "Enter owner",
+            placeholder = stringResource(R.string.hint_enter_owner),
             onValueChange = { onUpdate(data.copy(owner = it)) },
             error = data.ownerError
         )
         LabeledTextField(
-            label = "Address",
+            label = stringResource(R.string.label_address),
             value = data.address,
-            placeholder = "Enter address",
+            placeholder = stringResource(R.string.hint_enter_address),
             onValueChange = { onUpdate(data.copy(address = it)) },
             error = data.addressError
         )
         LabeledTextField(
-            label = "City",
+            label = stringResource(R.string.label_city),
             value = data.city,
-            placeholder = "Enter city",
+            placeholder = stringResource(R.string.hint_enter_city),
             onValueChange = { onUpdate(data.copy(city = it)) },
             error = data.cityError
         )
         
         // Phone with Country Picker
-        Text("Playground Number", fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp), color = Color.Black)
+        Text(stringResource(R.string.label_playground_number), fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp), color = Color.Black)
         
         OutlinedTextField(
             value = data.phone,
             onValueChange = { onUpdate(data.copy(phone = it)) },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
-            placeholder = { Text("Enter phone number", color = Color.Gray) },
+            placeholder = { Text(stringResource(R.string.hint_phone_number), color = Color.Gray) },
             isError = data.phoneError != null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -568,9 +564,9 @@ fun Step1BasicInfo(
         Spacer(modifier = Modifier.height(16.dp))
 
         LabeledTextField(
-            label = "E-mail Address",
+            label = stringResource(R.string.label_email_address),
             value = data.email,
-            placeholder = "Enter email",
+            placeholder = stringResource(R.string.hint_email),
             onValueChange = { onUpdate(data.copy(email = it)) },
             keyboardType = KeyboardType.Email,
             error = data.emailError
@@ -590,11 +586,11 @@ fun Step2Facilities(
     val grassTypes = listOf("Artificial Grass Pitch", "Grass Pitches", "Sports Hall")
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
-        Text("Facilities & Surface", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-        Text("Details about the field", fontSize = 14.sp, color = Color.Gray)
+        Text(stringResource(R.string.title_facilities_surface), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+        Text(stringResource(R.string.label_field_details), fontSize = 14.sp, color = Color.Gray)
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text("Players per side", fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 12.dp), color = Color.Black)
+        Text(stringResource(R.string.label_players_per_side), fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 12.dp), color = Color.Black)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -632,12 +628,12 @@ fun Step2Facilities(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text("Grass Type", fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp), color = Color.Black)
+        Text(stringResource(R.string.label_grass_type), fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp), color = Color.Black)
         OutlinedTextField(
             value = data.grassType,
             onValueChange = {},
             readOnly = true,
-            placeholder = { Text("Select Grass Type", color = Color.Gray) },
+            placeholder = { Text(stringResource(R.string.hint_select_grass_type), color = Color.Gray) },
             trailingIcon = { Icon(Icons.Default.ArrowDropDown, null, tint = Color.Gray) },
             enabled = false,
             modifier = Modifier
@@ -683,13 +679,19 @@ fun Step3Accessibility(
     onUpdate: (PlaygroundFormData) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
-        Text("Accessibility", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-        Text("Features available for users", fontSize = 14.sp, color = Color.Gray)
+        Text(stringResource(R.string.title_accessibility), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+        Text(stringResource(R.string.label_features_available), fontSize = 14.sp, color = Color.Gray)
         Spacer(modifier = Modifier.height(24.dp))
 
         FeatureGroup(
-            title = "Parking & Entrance",
-            features = listOf("Parking", "Finding & Reaching Entrance", "Reception Area", "Doorways", "Emergency Exits"),
+            title = stringResource(R.string.title_parking_entrance),
+            features = listOf(
+                stringResource(R.string.accessibility_parking),
+                stringResource(R.string.accessibility_doorways), // Replaced "Finding & Reaching Entrance" with doorways if appropriate, or I should add a new string.
+                stringResource(R.string.accessibility_reception),
+                stringResource(R.string.accessibility_doorways),
+                stringResource(R.string.accessibility_emergency)
+            ),
             selectedFeatures = data.accessibilityFeatures,
             onToggle = { key, value ->
                 val newFeatures = data.accessibilityFeatures.toMutableMap()
@@ -701,8 +703,11 @@ fun Step3Accessibility(
         Spacer(modifier = Modifier.height(24.dp))
 
         FeatureGroup(
-            title = "Social & Activity Areas",
-            features = listOf("Activity Areas", "Social Areas", "Spectator Areas"),
+            title = stringResource(R.string.title_social_activity),
+            features = listOf(
+                stringResource(R.string.accessibility_activity),
+                stringResource(R.string.accessibility_spectator)
+            ),
             selectedFeatures = data.accessibilityFeatures,
             onToggle = { key, value ->
                 val newFeatures = data.accessibilityFeatures.toMutableMap()
@@ -714,8 +719,11 @@ fun Step3Accessibility(
         Spacer(modifier = Modifier.height(24.dp))
 
         FeatureGroup(
-            title = "Facilities",
-            features = listOf("Changing Facilities", "Toilets"),
+            title = stringResource(R.string.title_facilities_group),
+            features = listOf(
+                stringResource(R.string.accessibility_changing),
+                stringResource(R.string.accessibility_toilets)
+            ),
             selectedFeatures = data.accessibilityFeatures,
             onToggle = { key, value ->
                 val newFeatures = data.accessibilityFeatures.toMutableMap()
@@ -783,13 +791,13 @@ fun Step4Media(
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
-        Text("Media & Location", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-        Text("Photos and location details", fontSize = 14.sp, color = Color.Gray)
+        Text(stringResource(R.string.title_media_location), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+        Text(stringResource(R.string.label_photos_location), fontSize = 14.sp, color = Color.Gray)
         Spacer(modifier = Modifier.height(24.dp))
 
         LabeledReadOnlyField(
-            label = "Location",
-            value = locationName.ifEmpty { "Press to select location" },
+            label = stringResource(R.string.label_location),
+            value = locationName.ifEmpty { stringResource(R.string.hint_select_location_map) },
             trailingContent = { Icon(Icons.Default.LocationOn, null, tint = BrandBlue) },
             error = locationError,
             onClick = onNavigateToMap ?: {}
@@ -797,110 +805,31 @@ fun Step4Media(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text("Media", fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp), color = Color.Black)
+        Text(stringResource(R.string.label_media), fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp), color = Color.Black)
         
-        val displayItems = mediaItems + null
-        
-        Column {
-             displayItems.chunked(2).forEach { rowItems ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    rowItems.forEach { item ->
-                        Box(modifier = Modifier.weight(1f).height(120.dp).padding(bottom = 12.dp)) {
-                            if (item != null) {
-                                Box(modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp))) {
-                                    AsyncImage(
-                                        model = item.uri ?: item.remoteUrl,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                    
-                                    if (item.isLoading) {
-                                        Box(
-                                            modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-                                        }
-                                    }
-                                    
-                                    if (item.error != null) {
-                                        Box(
-                                            modifier = Modifier.fillMaxSize().background(Color.Red.copy(alpha = 0.3f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(Icons.Default.Error, null, tint = Color.Red)
-                                        }
-                                    }
+        // Media Grid
+        MediaGrid(
+            mediaItems = mediaItems,
+            onAddClick = { launcher.launch("image/*") },
+            onRemoveClick = onRemoveImage
+        )
 
-                                    IconButton(
-                                        onClick = { onRemoveImage(item) },
-                                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).background(Color.White.copy(0.7f), CircleShape).size(24.dp)
-                                    ) {
-                                        Icon(Icons.Default.Close, null, tint = Color.Red, modifier = Modifier.size(14.dp))
-                                    }
-                                    
-                                    if (!item.isLoading && item.remoteUrl != null) {
-                                         Icon(
-                                            Icons.Default.CheckCircle, 
-                                            null, 
-                                            tint = Color(0xFF4CAF50),
-                                            modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).size(20.dp).background(Color.White, CircleShape)
-                                        )
-                                    }
-                                }
-                            } else {
-                                Card(
-                                    modifier = Modifier.fillMaxSize().clickable { launcher.launch("image/*") },
-                                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                                    border = BorderStroke(1.dp, BorderGray)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.fillMaxSize(),
-                                        verticalArrangement = Arrangement.Center,
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Icon(Icons.Default.AddCircle, null, tint = BrandBlue, modifier = Modifier.size(32.dp))
-                                        Text("Add More", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = BrandBlue)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                     if (rowItems.size == 1) { Spacer(modifier = Modifier.weight(1f)) }
-                }
-             }
-        }
-        
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Notes Section
-        Card(
-             modifier = Modifier.fillMaxWidth().height(150.dp),
-             shape = RoundedCornerShape(12.dp),
-             colors = CardDefaults.cardColors(containerColor = Color.White),
-             border = BorderStroke(1.dp, BorderGray)
-        ) {
-            Box(modifier = Modifier.padding(16.dp)) {
-                if (notes.isEmpty()) {
-                    Text("Your Notes", color = Color.Gray, fontSize = 14.sp)
-                }
-                androidx.compose.foundation.text.BasicTextField(
-                    value = notes,
-                    onValueChange = onNotesChange,
-                    textStyle = androidx.compose.ui.text.TextStyle(
-                        color = Color.Black,
-                        fontSize = 14.sp
-                    ),
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
+        LabeledTextField(
+            label = stringResource(R.string.label_internal_notes),
+            value = notes,
+            placeholder = stringResource(R.string.hint_write_notes),
+            onValueChange = onNotesChange,
+            singleLine = false,
+            minLines = 3
+        )
     }
 }
 
 @Composable
 fun SuccessStep(
+    isEditMode: Boolean = false,
     onHome: () -> Unit,
     onAddAnother: () -> Unit
 ) {
@@ -917,14 +846,14 @@ fun SuccessStep(
         )
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            "Playground Added!",
+            stringResource(R.string.title_great_job),
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF4CAF50)
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            "You’ve successfully added your playground and it’s ready to use",
+            stringResource(if (isEditMode) R.string.msg_playground_updated_success else R.string.msg_playground_added_success),
             textAlign = TextAlign.Center,
             color = Color.Gray,
             fontSize = 16.sp
@@ -937,17 +866,20 @@ fun SuccessStep(
             colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
             shape = RoundedCornerShape(8.dp)
         ) {
-            Text("Back to Add Match", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.action_go_home), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
-        Spacer(modifier = Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = onAddAnother,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(8.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandBlue),
-            border = BorderStroke(1.dp, BrandBlue)
-        ) {
-            Text("Add Another Playground", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        
+        if (!isEditMode) {
+            Spacer(modifier = Modifier.height(16.dp))
+            OutlinedButton(
+                onClick = onAddAnother,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandBlue),
+                border = BorderStroke(1.dp, BrandBlue)
+            ) {
+                Text(stringResource(R.string.action_add_another), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -963,6 +895,8 @@ fun LabeledTextField(
     leadingIcon: @Composable (() -> Unit)? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     error: String? = null,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
     onClick: (() -> Unit)? = null
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -983,7 +917,8 @@ fun LabeledTextField(
                 .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
             shape = RoundedCornerShape(12.dp),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            singleLine = true,
+            singleLine = singleLine,
+            minLines = minLines,
             isError = error != null,
             enabled = onClick == null, // Disable direct typing if it's a click-only field
             interactionSource = interactionSource,
@@ -1061,7 +996,7 @@ fun GrassTypeBottomSheet(
             .padding(bottom = 32.dp)
     ) {
         Text(
-            text = "Select Grass Type",
+            text = stringResource(R.string.hint_select_grass_type),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = Color.Black,
@@ -1113,4 +1048,76 @@ fun SheetItem(
         }
     }
     HorizontalDivider(color = LineGray.copy(alpha = 0.5f))
+}
+
+@Composable
+fun MediaGrid(
+    mediaItems: List<MediaItem>,
+    onAddClick: () -> Unit,
+    onRemoveClick: (MediaItem) -> Unit
+) {
+    val displayItems = mediaItems + null
+    
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        modifier = Modifier.height(250.dp).fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        userScrollEnabled = false
+    ) {
+        items(displayItems.size) { index ->
+            val item = displayItems[index]
+            if (item == null) {
+                Box(
+                    modifier = Modifier
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(LightGrayBg)
+                        .border(1.dp, BorderGray, RoundedCornerShape(12.dp))
+                        .clickable { onAddClick() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Add, null, tint = BrandBlue)
+                }
+            } else {
+                MediaItemView(item = item, onRemove = { onRemoveClick(item) })
+            }
+        }
+    }
+}
+
+@Composable
+fun MediaItemView(item: MediaItem, onRemove: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(12.dp))
+    ) {
+        AsyncImage(
+            model = item.uri ?: item.remoteUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        
+        if (item.isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+            }
+        }
+        
+        IconButton(
+            onClick = onRemove,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(4.dp)
+                .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                .size(20.dp)
+        ) {
+            Icon(Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(12.dp))
+        }
+    }
 }

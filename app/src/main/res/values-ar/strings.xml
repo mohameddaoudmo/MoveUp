@@ -617,4 +617,38 @@
     <string name="label_black_team">الفريق الأسود</string>
     <string name="msg_add_playground_intro">اتبع عملية بسيطة خطوة بخطوة لإدخال تفاصيل الملعب، والمرافق، وسهولة الوصول، والموقع.</string>
     <string name="msg_edit_playground_intro">قم بتعديل التفاصيل، والمرافق، وسهولة الوصول، وموقع ملعبك.</string>
+
+    <!-- Add Playground Screen -->
+    <string name="label_essential_details">تفاصيل أساسية عن الملعب</string>
+    <string name="label_owner_org">المالك / المنظمة</string>
+    <string name="hint_enter_owner">أدخل المالك</string>
+    <string name="label_city">المدينة</string>
+    <string name="hint_enter_city">أدخل المدينة</string>
+    <string name="hint_enter_address">أدخل العنوان</string>
+    <string name="label_playground_number">رقم الملعب</string>
+    <string name="title_facilities_surface">المرافق والسطح</string>
+    <string name="label_field_details">تفاصيل عن الملعب</string>
+    <string name="hint_select_grass_type">اختر نوع العشب</string>
+    <string name="label_features_available">الميزات المتاحة للمستخدمين</string>
+    <string name="title_parking_entrance">المواقف والمدخل</string>
+    <string name="title_social_activity">مناطق النشاط والاجتماع</string>
+    <string name="title_facilities_group">المرافق</string>
+    <string name="title_media_location">الوسائط والموقع</string>
+    <string name="label_photos_location">الصور وتفاصيل الموقع</string>
+    <string name="hint_select_location_map">اضغط لاختيار الموقع</string>
+    <string name="label_internal_notes">ملاحظات داخلية (اختياري)</string>
+    <string name="hint_write_notes">اكتب أي ملاحظات...</string>
+    <string name="action_start_now">ابدأ الآن</string>
+    <string name="action_create">إنشاء</string>
+    <string name="title_great_job">عمل رائع!</string>
+    <string name="msg_playground_added_success">تم إضافة الملعب بنجاح</string>
+    <string name="msg_playground_updated_success">تم تحديث الملعب بنجاح</string>
+    <string name="action_go_home">الرئيسية</string>
+    <string name="action_add_another">إضافة آخر</string>
+    <string name="label_basic_info_step">الأساسية</string>
+    <string name="label_facilities_step">المرافق</string>
+    <string name="label_access_step">الوصول</string>
+    <string name="label_media_step">الوسائط</string>
+    <string name="label_media">الوسائط</string>
+    <string name="title_accessibility">إمكانية الوصول</string>
 </resources>

@@ -26,8 +26,8 @@ sealed class Screen(val route: String) {
     data object MatchDetails : Screen("match_details_screen/{gameId}?isGuest={isGuest}") {
         fun createRoute(gameId: String, isGuest: Boolean = false) = "match_details_screen/$gameId?isGuest=$isGuest"
     }
-    data object AddMatch : Screen("add_match_screen?duplicateId={duplicateId}") {
-        fun createRoute(duplicateId: String? = null) = "add_match_screen?duplicateId=$duplicateId"
+    data object AddMatch : Screen("add_match_screen?duplicateId={duplicateId}&isEdit={isEdit}") {
+        fun createRoute(duplicateId: String? = null, isEdit: Boolean = false) = "add_match_screen?duplicateId=$duplicateId&isEdit=$isEdit"
     }
     data object AllMatches : Screen("all_matches_screen")
     data object AllPlaygrounds : Screen("all_playgrounds_screen")

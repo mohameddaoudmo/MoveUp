@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.match_details
+package com.moveup.semicolonltd.presentation.match_details
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -119,7 +119,8 @@ fun MatchDetailsScreen(
 
     onNavigateToWallet: () -> Unit = {},
     onNavigateToReviews: (String, String) -> Unit = { _, _ -> },
-    onNavigateToLineup: (String) -> Unit = {}
+    onNavigateToLineup: (String) -> Unit = {},
+    onNavigateToPlayerProfile: (Int, String, String?) -> Unit = { _, _, _ -> }
 ) {
     val matchDetailsState by viewModel.matchDetailsState.collectAsState()
     var showLoginDialog by remember { mutableStateOf(false) }
@@ -244,6 +245,7 @@ fun MatchDetailsScreen(
                     onNavigateToPlayground = onNavigateToPlayground,
                     onNavigateToReviews = onNavigateToReviews,
                     onNavigateToLineup = onNavigateToLineup,
+                    onNavigateToPlayerProfile = onNavigateToPlayerProfile,
                     onLoadMoreComments = { viewModel.loadMoreComments(gameId) }
                 )
             }
@@ -278,6 +280,7 @@ fun MatchDetailsContentNew(
     onNavigateToPlayground: (String) -> Unit,
     onNavigateToReviews: (String, String) -> Unit,
     onNavigateToLineup: (String) -> Unit,
+    onNavigateToPlayerProfile: (Int, String, String?) -> Unit,
     onLoadMoreComments: () -> Unit
 ) {
     val tabs = listOf(
@@ -366,7 +369,8 @@ fun MatchDetailsContentNew(
                 0 -> InfoTabContent(
                     match = match,
                     onNavigateToPlayground = onNavigateToPlayground,
-                    onNavigateToLineup = onNavigateToLineup
+                    onNavigateToLineup = onNavigateToLineup,
+                    onNavigateToPlayerProfile = onNavigateToPlayerProfile
                 )
                 1 -> ChatTabContent(
                     uiState = uiState,
@@ -425,7 +429,12 @@ fun MatchDetailsContentNew(
 // TAB 1: INFO CONTENT
 // -----------------------------------------------------------
 @Composable
-fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit, onNavigateToLineup: (String) -> Unit) {
+fun InfoTabContent(
+    match: Match, 
+    onNavigateToPlayground: (String) -> Unit, 
+    onNavigateToLineup: (String) -> Unit,
+    onNavigateToPlayerProfile: (Int, String, String?) -> Unit
+) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text(match.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextBlack)
         Text(match.playground.name, fontSize = 14.sp, color = TextGray)
@@ -433,7 +442,12 @@ fun InfoTabContent(match: Match, onNavigateToPlayground: (String) -> Unit, onNav
         Spacer(modifier = Modifier.height(16.dp))
 
         // Organizer
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.clickable {
+                onNavigateToPlayerProfile(match.organizer.id, "${match.organizer.firstName} ${match.organizer.lastName}", match.organizer.image)
+            }
+        ) {
             val organizerImage = match.organizer.image
              Box(
                 modifier = Modifier

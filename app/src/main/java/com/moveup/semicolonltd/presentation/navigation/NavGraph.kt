@@ -255,7 +255,7 @@ fun NavGraph(
                             navController.navigate(Screen.MatchDetails.createRoute(gameId, isGuest))
                         },
                         onNavigateToAddMatch = {
-                            navController.navigate(Screen.AddMatch.route)
+                            navController.navigate(Screen.AddMatch.createRoute())
                         },
                         onNavigateToProfile = { _, _ -> // Name/Image ignored
                             navController.navigate(Screen.Settings.route)
@@ -315,7 +315,9 @@ fun NavGraph(
                             }
                             "new_match_nearby",
                             "matches_missing_players",
-                            "player_joined_match" -> {
+                            "player_joined_match",
+                            "match_notification",
+                            "new_comment" -> {
                                 notification.matchId?.let { id ->
                                     navController.navigate(Screen.MatchDetails.createRoute(id.toString(), isGuest = false))
                                 }
@@ -325,7 +327,9 @@ fun NavGraph(
                                     navController.navigate(Screen.Reviews.createRoute("match", id.toString()))
                                 }
                             }
-                            // new_comment or other types can stay on notifications for now
+                            "payout_failed" -> {
+                                navController.navigate(Screen.Wallet.route)
+                            }
                             else -> {}
                         }
                     }
@@ -562,6 +566,15 @@ fun NavGraph(
                         },
                         onNavigateToLineup = { matchId ->
                             navController.navigate(Screen.LineUp.createRoute(matchId, isGuest))
+                        },
+                        onNavigateToPlayerProfile = { userId, name, image ->
+                            navController.navigate(
+                                Screen.PlayerProfile.createRoute(
+                                    name,
+                                    image,
+                                    userId
+                                )
+                            )
                         }
                     )
                 }
@@ -574,12 +587,18 @@ fun NavGraph(
                         type = NavType.StringType
                         nullable = true
                         defaultValue = null
+                    },
+                    navArgument("isEdit") {
+                        type = NavType.BoolType
+                        defaultValue = false
                     }
                 )
             ) { backStackEntry ->
                 val duplicateId = backStackEntry.arguments?.getString("duplicateId")
+                val isEdit = backStackEntry.arguments?.getBoolean("isEdit") ?: false
                 com.moveup.semicolonltd.presentation.add_match.AddNewMatchScreen(
                     duplicateId = duplicateId,
+                    isEdit = isEdit,
                     onBackClick = {
                         navController.popBackStack()
                     },
@@ -587,7 +606,7 @@ fun NavGraph(
                         navController.popBackStack()
                     },
                     onAddPlaygroundClick = {
-                        navController.navigate(Screen.AddPlayground.route)
+                        navController.navigate(Screen.AddPlayground.createRoute())
                     },
                     onViewMatch = { matchId ->
                         navController.navigate(Screen.MatchDetails.createRoute(matchId)) {
@@ -690,7 +709,7 @@ fun NavGraph(
                         navController.navigate(Screen.Notifications.route)
                     },
                     onAddMatchClick = {
-                        navController.navigate(Screen.AddMatch.route)
+                        navController.navigate(Screen.AddMatch.createRoute())
                     },
                     onMatchClick = { matchId ->
                         navController.navigate(Screen.MatchDetails.createRoute(matchId, isGuest = false))
@@ -777,6 +796,9 @@ fun NavGraph(
                     },
                     onNavigateToWallet = {
                         navController.navigate(Screen.Wallet.route)
+                    },
+                    onNavigateToMatches = {
+                        navController.navigate(Screen.Matches.route)
                     }
                 )
             }
@@ -1062,6 +1084,9 @@ fun NavGraph(
                                 userId = userId
                             )
                         )
+                    },
+                    onNavigateToPlayground = { playgroundId ->
+                        navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
                     }
                 )
             }
@@ -1089,6 +1114,9 @@ fun NavGraph(
                                 userId = userId
                             )
                         )
+                    },
+                    onNavigateToPlayground = { playgroundId ->
+                        navController.navigate(Screen.PlaygroundDetails.createRoute(playgroundId))
                     }
                 )
             }

@@ -72,6 +72,13 @@ import coil.compose.AsyncImage
 import com.moveup.semicolonltd.R
 import com.moveup.semicolonltd.presentation.lineup.components.LineupResultDialog
 import com.moveup.semicolonltd.presentation.match_details.TextGray
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.text.style.TextAlign
+import com.airbnb.lottie.compose.*
+import androidx.compose.material.icons.filled.Close
 
 fun String.toSportType(): SportType {
     return when (this) {
@@ -130,6 +137,7 @@ fun LineUpScreen(
     onNavigateToSignUp: () -> Unit = {},
     onNavigateToPlayerProfile: (Int, String, String?) -> Unit = { _, _, _ -> },
     onNavigateToWallet: () -> Unit = {},
+    onNavigateToMatches: () -> Unit = {},
     viewModel: LineUpViewModel = hiltViewModel()
 ) {
     // --- STATE ---
@@ -145,6 +153,7 @@ fun LineUpScreen(
     var showCancelConfirmation by remember { mutableStateOf(false) }
     var showCancelSuccess by remember { mutableStateOf(false) }
     var showCancelError by remember { mutableStateOf(false) }
+    var showJoinConfirmation by remember { mutableStateOf(false) }
     
     // Selected slot info (preview before join)
     var selectedTeam by remember { mutableStateOf<TeamColor?>(null) }
@@ -168,7 +177,7 @@ fun LineUpScreen(
             is JoinMatchState.Error -> {
                 val msg = (joinMatchState as JoinMatchState.Error).message
                 errorMessage = msg
-                if (msg == "INSUFFICIENT_FUNDS") {
+                if (msg == "INSUFFICIENT_FUNDS" || msg.contains("fund", ignoreCase = true) || msg.contains("balance", ignoreCase = true)) {
                     showInsufficientFundsDialog = true
                 } else {
                     showErrorDialog = true
@@ -230,7 +239,12 @@ fun LineUpScreen(
     // Error Dialog
     if (showErrorDialog) {
         LineupResultDialog(
-            onDismiss = { showErrorDialog = false },
+            onDismiss = { 
+                showErrorDialog = false
+                if (errorMessage.contains("fund", ignoreCase = true) || errorMessage.contains("balance", ignoreCase = true)) {
+                    onNavigateToWallet()
+                }
+            },
             isSuccess = false,
             message = errorMessage
         )
@@ -239,7 +253,10 @@ fun LineUpScreen(
     // Insufficient Funds Dialog
     if (showInsufficientFundsDialog) {
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showInsufficientFundsDialog = false },
+            onDismissRequest = { 
+                showInsufficientFundsDialog = false 
+                onNavigateToWallet()
+            },
             title = { Text(stringResource(R.string.title_insufficient_funds), fontWeight = FontWeight.Bold) },
             text = { Text(stringResource(R.string.msg_insufficient_funds)) },
             confirmButton = {
@@ -254,7 +271,10 @@ fun LineUpScreen(
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(
-                    onClick = { showInsufficientFundsDialog = false }
+                    onClick = { 
+                        showInsufficientFundsDialog = false 
+                        onNavigateToWallet()
+                    }
                 ) {
                     Text(stringResource(R.string.action_cancel), color = TextGray)
                 }
@@ -280,7 +300,7 @@ fun LineUpScreen(
         LineupResultDialog(
             onDismiss = { 
                 showCancelSuccess = false
-                onBackClick() // Navigate back after cancellation
+                onNavigateToMatches() // Navigate to matches screen after cancellation
             },
             isSuccess = true,
             message = stringResource(R.string.msg_cancel_success)
@@ -292,6 +312,20 @@ fun LineUpScreen(
             onDismiss = { showCancelError = false },
             isSuccess = false,
             message = errorMessage
+        )
+    }
+
+    if (showJoinConfirmation) {
+        JoinMatchConfirmationDialog(
+            onDismiss = { showJoinConfirmation = false },
+            onConfirm = {
+                showJoinConfirmation = false
+                val currentMatch = (lineUpState as? LineUpUiState.Success)?.match
+                if (currentMatch != null) {
+                    val teamSide = if (selectedTeam == TeamColor.RED) "White" else "Dark"
+                    viewModel.joinMatch(currentMatch.id, teamSide)
+                }
+            }
         )
     }
 
@@ -331,8 +365,7 @@ fun LineUpScreen(
                         showLoginDialog = true
                     } else if (!isUserJoined && selectedTeam != null) {
                         if (currentMatch != null) {
-                            val teamSide = if (selectedTeam == TeamColor.RED) "White" else "Dark"
-                            viewModel.joinMatch(currentMatch.id, teamSide)
+                            showJoinConfirmation = true
                         }
                     }
                 },
@@ -996,7 +1029,7 @@ fun LineUpBottomBar(
                 modifier = Modifier.weight(1f).height(56.dp),
                 enabled = isJoinEnabled && !isJoined && !isLoading,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isJoined) Color.Gray else Color(0xFF8E8E93).copy(alpha = 0.8f), // Matching design image gray
+                    containerColor = PrimaryBlue,
                     disabledContainerColor = if (isJoined) Color.Gray else Color(0xFF8E8E93).copy(alpha = 0.8f)
                 ),
                 shape = RoundedCornerShape(12.dp)
@@ -1057,3 +1090,120 @@ fun CancelMatchConfirmationDialog(
 //        }
 //    }
 //}
+
+@Composable
+fun JoinMatchConfirmationDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = { onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .padding(16.dp),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp)
+            ) {
+                // Close Button
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(24.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Close",
+                        tint = Color.Gray
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .padding(24.dp)
+                        .fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    // 1. Title
+                    Text(
+                        text = "Confirm Join Match",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1F2937),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // 2. Animation
+                    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.footballplayer))
+                    val progress by animateLottieCompositionAsState(
+                        composition = composition,
+                        iterations = LottieConstants.IterateForever
+                    )
+                    LottieAnimation(
+                        composition = composition,
+                        progress = { progress },
+                        modifier = Modifier.size(150.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+                    
+                    // 3. Message
+                    Text(
+                        text = "Are you sure you want to join this match?",
+                        fontSize = 16.sp,
+                        color = Color.Gray,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // 4. Primary Button
+                    Button(
+                        onClick = onConfirm,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PrimaryBlue,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(
+                            text = "Confirm",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    
+                    Spacer(modifier = Modifier.height(12.dp))
+                    
+                    // 5. Secondary Button
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, PrimaryBlue),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryBlue)
+                    ) {
+                        Text("Cancel", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}

@@ -98,14 +98,16 @@ class MainActivity : ComponentActivity() {
             }
             "new_match_nearby",
             "matches_missing_players",
-            "player_joined_match" -> {
+            "player_joined_match",
+            "match_notification",
+            "new_comment" -> {
                 if (matchId.isNotBlank()) Screen.MatchDetails.createRoute(matchId) else null
             }
             "post_match_review" -> {
                 // Navigate to the reviews tab for that match
                 if (matchId.isNotBlank()) Screen.Reviews.createRoute("match", matchId) else null
             }
-            "new_comment" -> Screen.Notifications.route
+            "payout_failed" -> Screen.Wallet.route
             else -> null
         }
 

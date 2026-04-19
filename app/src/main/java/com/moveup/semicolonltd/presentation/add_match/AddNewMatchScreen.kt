@@ -59,6 +59,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -98,6 +101,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.ui.draw.alpha
 import com.moveup.semicolonltd.R
 import com.maxkeppeker.sheets.core.models.base.rememberUseCaseState
 import com.maxkeppeler.sheets.calendar.CalendarDialog
@@ -148,6 +152,7 @@ data class MatchFormData(
 @Composable
 fun AddNewMatchScreen(
     duplicateId: String? = null,
+    isEdit: Boolean = false,
     viewModel: AddNewMatchViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
     onBackClick: () -> Unit = {},
     onMatchCreated: () -> Unit = {},
@@ -158,6 +163,7 @@ fun AddNewMatchScreen(
     var formData by remember { mutableStateOf(MatchFormData()) }
     var createdMatchId by remember { mutableStateOf("") }
     var errorDialogMessage by remember { mutableStateOf<String?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
     val nearbyPlaygroundsState by viewModel.nearbyPlaygroundsState.collectAsState()
     val searchPlaygroundsState by viewModel.searchPlaygroundsState.collectAsState()
     val selectedPlaygroundDetails by viewModel.selectedPlaygroundDetails.collectAsState()
@@ -170,7 +176,13 @@ fun AddNewMatchScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val duplicateMatchState by viewModel.duplicateMatchState.collectAsState()
-
+    val isRefreshing by viewModel.isRefreshing.collectAsState()
+    val pullRefreshState = rememberPullToRefreshState()
+LaunchedEffect(Unit) {
+    viewModel.loadNearbyPlaygrounds()
+    viewModel.loadStripeConnectStatus()
+    viewModel.loadPlatformFees()
+}
     // Handle duplication loading
     LaunchedEffect(duplicateId) {
         if (!duplicateId.isNullOrBlank()) {
@@ -357,8 +369,13 @@ fun AddNewMatchScreen(
                         containerColor =          Color(0xFFF9F9F9)
 
                 ),
-                    title = { Text(stringResource(R.string.title_add_new_match),       color = Color.Black ,         style = MaterialTheme.typography.titleMedium,
-                    )                    },
+                    title = {
+                        Text(
+                            stringResource(if (isEdit) R.string.title_edit_match else R.string.title_add_new_match),
+                            color = Color.Black,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    },
                     navigationIcon = {
                         IconButton(onClick = { 
                             if (currentStep > 1) {
@@ -374,7 +391,11 @@ fun AddNewMatchScreen(
             }
         },
         bottomBar = {
-            if (currentStep in -1..4) {
+            val showManageAccount = currentStep == -1 &&
+                (stripeGateState is StripeGateState.Pending || stripeGateState is StripeGateState.Incomplete)
+            val hideBottomBarForStripeGate = currentStep == -1 && !showManageAccount
+
+            if (currentStep in -1..4 && !hideBottomBarForStripeGate) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -394,10 +415,6 @@ fun AddNewMatchScreen(
                             Text(stringResource(R.string.action_previous), style = MaterialTheme.typography.titleMedium)
                         }
                     }
-
-                    // When stripe is pending/incomplete at step 0, show Manage Account instead of Next
-                    val showManageAccount = currentStep == -1 &&
-                        (stripeGateState is StripeGateState.Pending || stripeGateState is StripeGateState.Incomplete)
 
                     if (showManageAccount) {
                         Button(
@@ -427,9 +444,16 @@ fun AddNewMatchScreen(
                                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
                             }
                         }
-                    } else {
-                    Button(
-                        onClick = { 
+                    } 
+                    
+                    val showNoResultsInStep1 = currentStep == 1 && searchQuery.isNotEmpty() && 
+                        (searchPlaygroundsState is com.moveup.semicolonltd.presentation.home.UiState.Success && 
+                         (searchPlaygroundsState as com.moveup.semicolonltd.presentation.home.UiState.Success).data.playgrounds.isEmpty() ||
+                         searchPlaygroundsState is com.moveup.semicolonltd.presentation.home.UiState.Error)
+
+                    if (!showManageAccount && !showNoResultsInStep1) {
+                        Button(
+                            onClick = { 
                             var isValidStep = true
                             
                             when (currentStep) {
@@ -552,18 +576,23 @@ fun AddNewMatchScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
                         }
-                    }
-                    } // end else (normal Next button)
+                        }
+                    } // end if (!showManageAccount && !showNoResultsInStep1)
                 }
             }
         },
     ) { padding ->
-        Column(
-            modifier = Modifier            .background(Color(0xFFF9F9F9))
-
-                .padding(padding)
-                .fillMaxSize()
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = { viewModel.refresh() },
+            modifier = Modifier.padding(padding).fillMaxSize(),
+            state = pullRefreshState
         ) {
+            Column(
+                modifier = Modifier
+                    .background(Color(0xFFF9F9F9))
+                    .fillMaxSize()
+            ) {
             // Show Stepper only on form steps
             if (currentStep in 1..4) {
                 Stepper(currentStep) { step ->
@@ -623,7 +652,10 @@ fun AddNewMatchScreen(
                             )
                             viewModel.fetchPlaygroundDetails(id)
                         },
-                        onAddPlaygroundClick = onAddPlaygroundClick
+                        onAddPlaygroundClick = onAddPlaygroundClick,
+                        enabled = !isEdit,
+                        searchQuery = searchQuery,
+                        onSearchQueryChange = { searchQuery = it }
                     )
                     2 -> Step2When(formData) { formData = it }
                     3 -> Step3Settings(
@@ -647,6 +679,7 @@ fun AddNewMatchScreen(
             }
         }
     }
+}
 }
 
 @Composable
@@ -888,10 +921,11 @@ fun Step1Where(
     searchUiState: com.moveup.semicolonltd.presentation.home.UiState<com.moveup.semicolonltd.domain.model.PaginatedPlaygrounds>,
     onSearch: (String) -> Unit,
     onUpdate: (String, String, String, Double?) -> Unit, // Updated to pass ID, Name, Address, Distance
-    onAddPlaygroundClick: () -> Unit
+    onAddPlaygroundClick: () -> Unit,
+    enabled: Boolean = true,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    
     // Sample locations wrapper
     data class LocationItem(val id: String, val name: String, val description: String, val distance: Double?)
     
@@ -899,7 +933,7 @@ fun Step1Where(
          is com.moveup.semicolonltd.presentation.home.UiState.Success -> nearbyUiState.data.map { LocationItem(it.id.toString(), it.name, it.address, it.distance) }
          else -> emptyList()
     }
-    
+
     // Trigger search when query changes
     androidx.compose.runtime.LaunchedEffect(searchQuery) {
         if (searchQuery.isNotBlank()) {
@@ -939,8 +973,9 @@ fun Step1Where(
         // Search Field
         OutlinedTextField(
             value = searchQuery,
-            onValueChange = { searchQuery = it },
-            modifier = Modifier.fillMaxWidth(),
+            onValueChange = onSearchQueryChange,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f),
             placeholder = { 
                 Text(
                     text = stringResource(R.string.hint_search),
@@ -1047,12 +1082,12 @@ fun Step1Where(
                                     .padding(top = 10.dp, end = 10.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(if (isSelected) BrandBlue else Color.Transparent)
-                                    .clickable { 
+                                    .clickable(enabled = enabled) { 
                                         if (isSelected) {
                                              onUpdate("", "", "", null)
                                         } else {
-                                             onUpdate(location.id, location.name, location.description, location.distance)
-                                             searchQuery = "" // Clear search after selection
+                                              onUpdate(location.id, location.name, location.description, location.distance)
+                                             onSearchQueryChange("") // Clear search after selection
                                         }
                                     }
                                     .padding(16.dp),

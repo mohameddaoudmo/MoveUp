@@ -13,7 +13,9 @@ data class GenericPageResponseDto(
 
 data class GenericPageDataDto(
     @SerializedName("page")
-    val page: PageContentDto
+    val page: PageContentDto?,
+    @SerializedName("data")
+    val data: PageContentDto?
 )
 
 data class PageContentDto(
