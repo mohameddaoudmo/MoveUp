@@ -87,8 +87,7 @@ fun WithdrawScreen(
 
     val rawAmount = amountText.toDoubleOrNull() ?: 0.0
     val feePercentage = refundFees.removeSuffix("%").toDoubleOrNull() ?: 2.9
-    val fixedFee = 2.0 // as per withdraw_note string
-    val totalFee = (rawAmount * (feePercentage / 100)) + fixedFee
+    val totalFee = rawAmount * (feePercentage / 100)
     val netAmount = (rawAmount - totalFee).coerceAtLeast(0.0)
     val displayNetAmount = if (netAmount % 1.0 == 0.0) netAmount.toInt().toString() else "%.2f".format(netAmount)
 

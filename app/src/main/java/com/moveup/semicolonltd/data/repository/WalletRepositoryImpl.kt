@@ -97,8 +97,8 @@ class WalletRepositoryImpl @Inject constructor(
         
         val amountValue = when (typeStr) {
             "transfer" -> debitSystem?.toDoubleOrNull() ?: 0.0
-            "match_refund" -> creditPlayer?.toDoubleOrNull() ?: 0.0
-            "wallet_refund" -> debitPlayer?.toDoubleOrNull() ?: 0.0
+            "match_refund" -> debitSystem?.toDoubleOrNull() ?: 0.0
+            "wallet_refund" -> debitSystem?.toDoubleOrNull() ?: 0.0
             "deposit" -> creditPlayer?.toDoubleOrNull() ?: 0.0
             else -> {
                 // Fallback to existing logic if type is unknown

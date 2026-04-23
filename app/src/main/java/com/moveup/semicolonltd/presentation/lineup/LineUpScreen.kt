@@ -354,25 +354,28 @@ fun LineUpScreen(
             val isUserJoined = currentMatch?.players?.any { it.id == currentUserId } == true
             val hasSlotSelected = selectedTeam != null && selectedSlotIndex != null
             
-            LineUpBottomBar(
-                price = "$$price",
-                isJoined = isUserJoined,
-                isOrganizer = isOrganizer,
-                isJoinEnabled = !isUserJoined && hasSlotSelected,
-                isLoading = joinMatchState is JoinMatchState.Loading || cancelMatchState is CancelMatchState.Loading,
-                onJoinClick = {
-                    if (isGuest) {
-                        showLoginDialog = true
-                    } else if (!isUserJoined && selectedTeam != null) {
-                        if (currentMatch != null) {
-                            showJoinConfirmation = true
+            if (currentMatch?.status?.lowercase() !in listOf("cancelled", "canceled")) {
+                LineUpBottomBar(
+                    price = "$$price",
+                    isJoined = isUserJoined,
+                    isOrganizer = isOrganizer,
+                    matchStatus = currentMatch?.status,
+                    isJoinEnabled = !isUserJoined && hasSlotSelected,
+                    isLoading = joinMatchState is JoinMatchState.Loading || cancelMatchState is CancelMatchState.Loading,
+                    onJoinClick = {
+                        if (isGuest) {
+                            showLoginDialog = true
+                        } else if (!isUserJoined && selectedTeam != null) {
+                            if (currentMatch != null) {
+                                showJoinConfirmation = true
+                            }
                         }
+                    },
+                    onCancelClick = {
+                        showCancelConfirmation = true
                     }
-                },
-                onCancelClick = {
-                    showCancelConfirmation = true
-                }
-            )
+                )
+            }
         },
         containerColor = Color.White
     ) { paddingValues ->
@@ -985,6 +988,7 @@ fun LineUpBottomBar(
     price: String,
     isJoined: Boolean,
     isOrganizer: Boolean,
+    matchStatus: String? = null,
     isJoinEnabled: Boolean,
     isLoading: Boolean = false,
     onJoinClick: () -> Unit,
@@ -1004,7 +1008,7 @@ fun LineUpBottomBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (isOrganizer) {
+            if (isOrganizer && matchStatus?.lowercase() !in listOf("cancelled", "canceled")) {
                 // Cancel Match Button
                 OutlinedButton(
                     onClick = onCancelClick,
@@ -1023,30 +1027,32 @@ fun LineUpBottomBar(
                 }
             }
 
-            // Join Match Button
-            Button(
-                onClick = onJoinClick,
-                modifier = Modifier.weight(1f).height(56.dp),
-                enabled = isJoinEnabled && !isJoined && !isLoading,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryBlue,
-                    disabledContainerColor = if (isJoined) Color.Gray else Color(0xFF8E8E93).copy(alpha = 0.8f)
-                ),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                if (isLoading && !isOrganizer) { // Only show loader here if not organizer, simplified
-                    CircularProgressIndicator(
-                        color = Color.White,
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(
-                        text = if (isJoined) stringResource(R.string.action_joined_match_exclamation) else stringResource(R.string.action_join_match_exclamation),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = if (isJoined) Color.White else Color.White
-                    )
+            if (matchStatus?.lowercase() !in listOf("cancelled", "canceled")) {
+                // Join Match Button
+                Button(
+                    onClick = onJoinClick,
+                    modifier = Modifier.weight(1f).height(56.dp),
+                    enabled = isJoinEnabled && !isJoined && !isLoading,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PrimaryBlue,
+                        disabledContainerColor = if (isJoined) Color.Gray else Color(0xFF8E8E93).copy(alpha = 0.8f)
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    if (isLoading && !isOrganizer) { // Only show loader here if not organizer, simplified
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            text = if (isJoined) stringResource(R.string.action_joined_match_exclamation) else stringResource(R.string.action_join_match_exclamation),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = if (isJoined) Color.White else Color.White
+                        )
+                    }
                 }
             }
         }

@@ -16,6 +16,7 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.moveup.semicolonltd.presentation.auth.LoginScreen
 import com.moveup.semicolonltd.presentation.auth.OtpVerificationScreen
+import com.moveup.semicolonltd.presentation.auth.PendingVerificationScreen
 import com.moveup.semicolonltd.presentation.auth.SignUpScreen
 import com.moveup.semicolonltd.presentation.auth.SuccessScreen
 import com.moveup.semicolonltd.presentation.auth.ForgetPasswordScreen
@@ -35,6 +36,8 @@ import com.moveup.semicolonltd.presentation.notifications.NotificationsScreen
 import com.moveup.semicolonltd.presentation.wallet.WalletScreen
 import com.moveup.semicolonltd.presentation.wallet.TopUpScreen
 import com.moveup.semicolonltd.presentation.wallet.WithdrawScreen
+import com.moveup.semicolonltd.presentation.playground_details.FullScreenMapScreen
+import com.moveup.semicolonltd.presentation.playground_details.PlaygroundDetailsScreen
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -136,6 +139,9 @@ fun NavGraph(
                     },
                     onNavigateToForgotPassword = {
                         navController.navigate(Screen.ForgetPassword.route)
+                    },
+                    onNavigateToPendingVerification = {
+                        navController.navigate(Screen.PendingVerification.route)
                     }
                 )
             }
@@ -178,13 +184,20 @@ fun NavGraph(
                         } else {
                             // result is Role
                             val role = result
-                            val destination = when (role) {
-                                "PLAYER" -> Screen.PlayerHome.createRoute(false)
-                                "MANAGER", "PLAYGROUNDMASTER" -> Screen.Home.createRoute(false)
-                                else -> Screen.Home.createRoute(false)
-                            }
-                            navController.navigate(destination) {
-                                popUpTo(Screen.Login.route) { inclusive = true }
+                            if (fromLogin) {
+                                val destination = when (role) {
+                                    "PLAYER" -> Screen.PlayerHome.createRoute(false)
+                                    "MANAGER", "PLAYGROUNDMASTER" -> Screen.Home.createRoute(false)
+                                    else -> Screen.Home.createRoute(false)
+                                }
+                                navController.navigate(destination) {
+                                    popUpTo(Screen.Login.route) { inclusive = true }
+                                }
+                            } else {
+                                // After sign-up success, go to the Success screen
+                                navController.navigate(Screen.AuthSuccess.route) {
+                                    popUpTo(Screen.Login.route) { inclusive = true }
+                                }
                             }
                         }
                     },
@@ -199,14 +212,40 @@ fun NavGraph(
                     onNavigateNext = { role ->
                         // After signup success, navigate based on role
                         val destination = when (role) {
-                            "PLAYER" -> Screen.PickSport.createRoute(false) // Player goes to pick sport then PlayerHome
-                            "MANAGER", "PLAYGROUNDMASTER" -> Screen.Home.route // Manager already picks sport in Sign Up
+                            "PLAYER", "MANAGER", "PLAYGROUNDMASTER" -> Screen.Login.route // Go back to Login after sign up for all roles
                             else -> Screen.PickSport.createRoute(false)
                         }
                         navController.navigate(destination) {
                             popUpTo(Screen.Login.route) { inclusive = true }
                         }
                     }
+                )
+            }
+
+            composable(route = Screen.PendingVerification.route) {
+                PendingVerificationScreen(
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(
+                route = Screen.FullScreenMap.route,
+                arguments = listOf(
+                    navArgument("lat") { type = NavType.StringType },
+                    navArgument("lng") { type = NavType.StringType },
+                    navArgument("title") { type = NavType.StringType }
+                )
+            ) { backStackEntry ->
+                val lat = backStackEntry.arguments?.getString("lat") ?: "0.0"
+                val lng = backStackEntry.arguments?.getString("lng") ?: "0.0"
+                val title = backStackEntry.arguments?.getString("title") ?: "Map"
+                FullScreenMapScreen(
+                    lat = lat,
+                    lng = lng,
+                    title = title,
+                    onBack = { navController.popBackStack() }
                 )
             }
 
@@ -438,11 +477,11 @@ fun NavGraph(
                     onNavigateProfile = {
                         navController.navigate(Screen.Settings.route)
                     },
-                    onNavigateNotifications = {
-                        navController.navigate(Screen.Notifications.route)
-                    },
                     onNavigateAddPlayground = { playgroundId ->
                         navController.navigate(Screen.AddPlaygroundMaster.createRoute(playgroundId))
+                    },
+                    onNavigateToContactUs = {
+                        navController.navigate(Screen.ContactUs.route)
                     }
                 )
             }
@@ -1048,12 +1087,15 @@ fun NavGraph(
 
             composable(route = Screen.PlaygroundDetails.route) { backStackEntry ->
                 val playgroundId = backStackEntry.arguments?.getString("playgroundId") ?: ""
-                com.moveup.semicolonltd.presentation.playground_details.PlaygroundDetailsScreen(
+                PlaygroundDetailsScreen(
                     onNavigateBack = {
                         navController.popBackStack()
                     },
                     onNavigateToMatchDetails = { gameId ->
                         navController.navigate(Screen.MatchDetails.createRoute(gameId, isGuest = false))
+                    },
+                    onNavigateToMap = { lat, lng, title ->
+                        navController.navigate(Screen.FullScreenMap.createRoute(lat, lng, title))
                     }
                 )
             }

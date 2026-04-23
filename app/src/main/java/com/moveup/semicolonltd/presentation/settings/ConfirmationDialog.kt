@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.settings
+package com.moveup.semicolonltd.presentation.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -25,8 +25,8 @@ fun ConfirmationDialog(
     description: String,
     primaryButtonText: String,
     onPrimaryClick: () -> Unit,
-    secondaryButtonText: String,
-    onSecondaryClick: () -> Unit
+    secondaryButtonText: String = "",
+    onSecondaryClick: () -> Unit = {}
 ) {
     Dialog(onDismissRequest = onDismissRequest) {
         Surface(
@@ -89,22 +89,24 @@ fun ConfirmationDialog(
                     Text(primaryButtonText, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                if (secondaryButtonText.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                // 5. Secondary Button (Outlined Red)
-                OutlinedButton(
-                    onClick = {
-                        onSecondaryClick()
-                        onDismissRequest()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(28.dp),
-                    border = BorderStroke(1.dp, Color(0xFFEF4433)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFEF4433))
-                ) {
-                    Text(secondaryButtonText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    // 5. Secondary Button (Outlined Red)
+                    OutlinedButton(
+                        onClick = {
+                            onSecondaryClick()
+                            onDismissRequest()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        shape = RoundedCornerShape(28.dp),
+                        border = BorderStroke(1.dp, Color(0xFFEF4433)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFEF4433))
+                    ) {
+                        Text(secondaryButtonText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }

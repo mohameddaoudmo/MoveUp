@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.playground_details
+package com.moveup.semicolonltd.presentation.playground_details
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -29,6 +29,7 @@ import com.moveup.semicolonltd.presentation.common.FullScreenMediaViewer
 fun PlaygroundDetailsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToMatchDetails: (String) -> Unit = {},
+    onNavigateToMap: (String, String, String) -> Unit = { _, _, _ -> },
     viewModel: PlaygroundDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -152,7 +153,12 @@ fun PlaygroundDetailsScreen(
                         // 4. Tab Content
                         Box(modifier = Modifier.padding(16.dp)) {
                             when (selectedTab) {
-                                0 -> InfoTabContent(playground)
+                                0 -> InfoTabContent(
+                                    playground = playground,
+                                    onMapFullScreenClick = { lat, lng, title ->
+                                        onNavigateToMap(lat.toString(), lng.toString(), title)
+                                    }
+                                )
                                 1 -> UpcomingTabContent(
                                     upcomingMatches = currentState.upcomingMatches,
                                     onPageChange = { page ->

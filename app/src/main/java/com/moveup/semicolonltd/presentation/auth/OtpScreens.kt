@@ -319,69 +319,91 @@ fun OtpVerificationScreen(
 // --- SCREEN 3: SUCCESS ---
 @Composable
 fun SuccessScreen(
-    onNavigateNext: (String?) -> Unit, // Changed to accept role
+    onNavigateNext: (String?) -> Unit, 
     viewModel: LoginViewModel = hiltViewModel()
 ) {
-    // Observe selected role
     val selectedRole by viewModel.selectedRole.collectAsState()
-    
-    // Force status bar to be transparent with dark icons
     val systemUiController = rememberSystemUiController()
     val useDarkIcons = true
 
     SideEffect {
         systemUiController.setSystemBarsColor(
-            color = Color.White,
+            color = Color.Transparent,
             darkIcons = useDarkIcons
         )
     }
 
-    Scaffold(
-        modifier = Modifier.background(Color.White).systemBarsPadding(),
-        containerColor = Color(0xFFF9F9F9),
-        // topBar = { SimpleTopBar(onBack) } // No back button on success usually, or it goes back to start
-    ) { padding ->
-        Column(
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF9FAFB)), // Very light gray background
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
             modifier = Modifier
-                .padding(padding)
-                .padding(24.dp)
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxWidth(0.9f)
+                .padding(16.dp),
+            shape = RoundedCornerShape(32.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
-            Spacer(modifier = Modifier.weight(1f))
-
-            Box(
+            Column(
                 modifier = Modifier
-                    .size(100.dp)
-                    .background(Color(0xFFE8F5E9), CircleShape) // Light green background
-                    .border(2.dp, Color(0xFF4CD964), CircleShape), // Dark green border
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(vertical = 48.dp, horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = stringResource(R.string.desc_success),
-                    tint = Color(0xFF4CD964),
-                    modifier = Modifier.size(48.dp)
+                // Success Icon
+                Box(
+                    modifier = Modifier
+                        .size(100.dp)
+                        .background(Color(0xFFD1E3F6), CircleShape), // Light blue background
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(60.dp)
+                            .background(Color(0xFF007AFF), CircleShape), // Blue circle
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = stringResource(R.string.desc_success),
+                            tint = Color.White,
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(32.dp))
+
+                Text(
+                    text = stringResource(R.string.title_success),
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
                 )
-            }
 
-            Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            Text(stringResource(R.string.title_success), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            
-            Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.msg_account_created_success),
+                    color = Color(0xFF6B7280), // Gray color from image
+                    fontSize = 16.sp,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 24.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
 
-            Text(
-                stringResource(R.string.msg_successfully_authenticated),
-                color = Color.Gray,
-                fontSize = 16.sp,
-                textAlign = TextAlign.Center
-            )
+                Spacer(modifier = Modifier.height(48.dp))
 
-            Spacer(modifier = Modifier.weight(1f))
-
-            BlueButton(text = stringResource(R.string.action_continue), enabled = true) {
-                onNavigateNext(selectedRole) // Pass the role
+                BlueButton(
+                    text = stringResource(R.string.action_go_to_login),
+                    enabled = true
+                ) {
+                    onNavigateNext(selectedRole)
+                }
             }
         }
     }

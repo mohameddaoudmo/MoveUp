@@ -45,6 +45,7 @@ fun MyPlaygroundsScreen(
     onNavigateProfile: () -> Unit,
     onNavigateNotifications: () -> Unit = {},
     onNavigateAddPlayground: (String?) -> Unit = {},
+    onNavigateToContactUs: () -> Unit = {},
     viewModel: MyPlaygroundsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     LaunchedEffect(Unit) {     viewModel.   loadPlaygrounds()
@@ -52,6 +53,7 @@ fun MyPlaygroundsScreen(
     val state by viewModel.state.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
     var playgroundToDelete by remember { mutableStateOf<com.moveup.semicolonltd.domain.model.Playground?>(null) }
+    var showDeactivateErrorDialog by remember { mutableStateOf(false) }
     val tabs = listOf(stringResource(R.string.tab_active), stringResource(R.string.tab_inactive))
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -136,7 +138,11 @@ fun MyPlaygroundsScreen(
             LaunchedEffect(state.error, state.successMessage) {
                 val error = state.error
                 if (error != null) {
-                    snackbarHostState.showSnackbar(error)
+                    if (error.contains("active matches", ignoreCase = true) || error.contains("مباريات نشطة")) {
+                        showDeactivateErrorDialog = true
+                    } else {
+                        snackbarHostState.showSnackbar(error)
+                    }
                     viewModel.clearMessages()
                 }
                 val successMessage = state.successMessage
@@ -193,6 +199,22 @@ fun MyPlaygroundsScreen(
             },
             secondaryButtonText = stringResource(R.string.dialog_delete_playground_secondary),
             onSecondaryClick = { playgroundToDelete = null }
+        )
+    }
+
+    // Deactivate Error Dialog (Active Matches)
+    if (showDeactivateErrorDialog) {
+        ConfirmationDialog(
+            onDismissRequest = { showDeactivateErrorDialog = false },
+            imageRes = R.drawable.facelogout,
+            title = stringResource(R.string.title_deactivation_failed),
+            description = stringResource(R.string.msg_active_matches_error),
+            primaryButtonText = stringResource(R.string.tab_contact_us),
+            onPrimaryClick = {
+                onNavigateToContactUs()
+                showDeactivateErrorDialog = false
+            },
+            secondaryButtonText = ""
         )
     }
 }

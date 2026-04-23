@@ -45,6 +45,7 @@ fun LoginScreen(
     onSignIn: (String?) -> Unit, // Changed to accept role
     onNavigateToVerifyOtp: (String) -> Unit,
     onNavigateToForgotPassword: () -> Unit = {},
+    onNavigateToPendingVerification: () -> Unit = {},
     viewModel: LoginViewModel = hiltViewModel()
 ) {
     // 1. State Variables for Inputs
@@ -107,6 +108,9 @@ fun LoginScreen(
                 if (errorData?.status == 406) {
                     viewModel.resetLoginState()
                     onNavigateToVerifyOtp(email)
+                } else if (errorData?.status == 405 && errorData.message.contains("Playground is not active", ignoreCase = true)) {
+                    viewModel.resetLoginState()
+                    onNavigateToPendingVerification()
                 } else {
                     snackbarHostState.showSnackbar(message)
                     viewModel.resetLoginState()
@@ -404,8 +408,15 @@ fun LoginScreen(
                 )
             },
             text = {
-                val selectedDisplay = if (selectedRole == "MANAGER") "Playground Master" else "Player"
-                val actualDisplay = if (actualRoleName == "PLAYGROUNDMASTER") "Playground Master" else "Player"
+                val selectedDisplay = if (selectedRole == "MANAGER") 
+                    stringResource(R.string.role_playground_master) 
+                else 
+                    stringResource(R.string.role_player)
+                
+                val actualDisplay = if (actualRoleName?.uppercase() == "PLAYGROUNDMASTER" || actualRoleName?.uppercase() == "MANAGER") 
+                    stringResource(R.string.role_playground_master) 
+                else 
+                    stringResource(R.string.role_player)
                 
                 Text(
                     text = stringResource(

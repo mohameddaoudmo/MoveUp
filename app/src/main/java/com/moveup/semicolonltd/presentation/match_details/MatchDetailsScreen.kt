@@ -163,6 +163,7 @@ fun MatchDetailsScreen(
             if (matchDetailsState is MatchDetailsUiState.Success) {
                 val match = (matchDetailsState as MatchDetailsUiState.Success).match
                 val isMatchEnded = match.status.lowercase() in listOf("finished", "completed", "played", "done")
+                val isCancelled = match.status.lowercase() in listOf("cancelled", "canceled")
                 
                 if (selectedTabIndex == 1) { // Chat
                     ChatBottomBar(
@@ -170,7 +171,7 @@ fun MatchDetailsScreen(
                         onCommentChange = viewModel::updateCommentText,
                         onSubmitComment = viewModel::submitComment
                     )
-                } else if (!isMatchEnded) {
+                } else if (!isMatchEnded && !isCancelled) {
                     // Logic: Show "Join Match" only on Info/Reviews tab
                      BottomJoinButton(
                          price = "${match.currency} ${match.price}",
@@ -204,7 +205,10 @@ fun MatchDetailsScreen(
 
         if (showInsufficientFundsDialog) {
              androidx.compose.material3.AlertDialog(
-                onDismissRequest = { showInsufficientFundsDialog = false },
+                onDismissRequest = { 
+                    showInsufficientFundsDialog = false 
+                    onNavigateToWallet()
+                },
                 title = { Text(stringResource(R.string.title_insufficient_funds), fontWeight = FontWeight.Bold) },
                 text = { Text(stringResource(R.string.msg_insufficient_funds)) },
                 confirmButton = {
@@ -219,7 +223,10 @@ fun MatchDetailsScreen(
                 },
                 dismissButton = {
                     androidx.compose.material3.TextButton(
-                        onClick = { showInsufficientFundsDialog = false }
+                        onClick = { 
+                            showInsufficientFundsDialog = false 
+                            onNavigateToWallet()
+                        }
                     ) {
                         Text(stringResource(R.string.action_cancel), color = TextGray)
                     }

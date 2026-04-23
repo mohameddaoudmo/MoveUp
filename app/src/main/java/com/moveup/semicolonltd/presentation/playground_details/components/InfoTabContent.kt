@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.playground_details.components
+package com.moveup.semicolonltd.presentation.playground_details.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -24,11 +24,20 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.moveup.semicolonltd.R
 import com.moveup.semicolonltd.domain.model.Playground
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.*
+import com.moveup.semicolonltd.presentation.common.ShimmerBox
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.ui.draw.clip
 
 val PrimaryBlue = Color(0xFF007AFF)
 
 @Composable
-fun InfoTabContent(playground: Playground) {
+fun InfoTabContent(
+    playground: Playground,
+    onMapFullScreenClick: (lat: Double, lng: Double, title: String) -> Unit = { _, _, _ -> }
+) {
     var expandedSection by remember { mutableStateOf<String?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -106,9 +115,69 @@ fun InfoTabContent(playground: Playground) {
             isExpanded = expandedSection == "loc",
             onToggle = { expandedSection = if (expandedSection == "loc") null else "loc" }
         ) {
-             // Placeholder for map integration or static map image
-            Box(modifier = Modifier.fillMaxWidth().height(150.dp).background(Color.LightGray, RoundedCornerShape(8.dp))) {
-                Text(stringResource(R.string.label_map_placeholder), modifier = Modifier.align(Alignment.Center))
+            val lat = playground.latitude.toDoubleOrNull() ?: 0.0
+            val lng = playground.longitude.toDoubleOrNull() ?: 0.0
+            val location = LatLng(lat, lng)
+            val cameraPositionState = rememberCameraPositionState {
+                position = CameraPosition.fromLatLngZoom(location, 15f)
+            }
+            var isMapLoaded by remember { mutableStateOf(false) }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.LightGray)
+            ) {
+                if (lat != 0.0 || lng != 0.0) {
+                    GoogleMap(
+                        modifier = Modifier.fillMaxSize(),
+                        cameraPositionState = cameraPositionState,
+                        onMapLoaded = { isMapLoaded = true },
+                        uiSettings = MapUiSettings(
+                            zoomControlsEnabled = false,
+                            myLocationButtonEnabled = false,
+                            scrollGesturesEnabled = false, // Disable scroll on small map to avoid interference
+                            zoomGesturesEnabled = false
+                        )
+                    ) {
+                        Marker(
+                            state = MarkerState(position = location),
+                            title = playground.name,
+                            snippet = playground.address
+                        )
+                    }
+
+                    if (!isMapLoaded) {
+                        ShimmerBox(
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        // Full Screen Button Overlay
+                        IconButton(
+                            onClick = { onMapFullScreenClick(lat, lng, playground.name) },
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(8.dp)
+                                .background(Color.White.copy(alpha = 0.7f), CircleShape)
+                                .size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Fullscreen,
+                                contentDescription = "Full Screen",
+                                tint = PrimaryBlue,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.label_map_placeholder),
+                        modifier = Modifier.align(Alignment.Center),
+                        color = Color.Gray
+                    )
+                }
             }
         }
 

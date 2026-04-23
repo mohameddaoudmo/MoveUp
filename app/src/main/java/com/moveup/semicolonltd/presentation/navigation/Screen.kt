@@ -88,6 +88,11 @@ sealed class Screen(val route: String) {
     data object PlaygroundMasterDashboard : Screen("playground_master_dashboard/{playgroundId}") {
         fun createRoute(playgroundId: String) = "playground_master_dashboard/$playgroundId"
     }
+    data object PendingVerification : Screen("pending_verification_screen")
+
+    data object FullScreenMap : Screen("map_screen/{lat}/{lng}/{title}") {
+        fun createRoute(lat: String, lng: String, title: String) = "map_screen/$lat/$lng/$title"
+    }
 
 }
 

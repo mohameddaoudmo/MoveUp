@@ -476,16 +476,18 @@ private fun MatchCard(
                         Text(text = stringResource(R.string.action_view_match), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
 
-                    // Duplicate
-                    Button(
-                        onClick = onDuplicateClick,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MatchesPrimaryBlue, contentColor = Color.White)
-                    ) {
-                        Text(text = stringResource(R.string.action_duplicate), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    if (match.status.lowercase() !in listOf("cancelled", "canceled")) {
+                        // Duplicate
+                        Button(
+                            onClick = onDuplicateClick,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MatchesPrimaryBlue, contentColor = Color.White)
+                        ) {
+                            Text(text = stringResource(R.string.action_duplicate), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }

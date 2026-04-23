@@ -111,19 +111,19 @@ interface ApiService {
     suspend fun deactivatePlayground(
         @retrofit2.http.Header("Authorization") token: String,
         @Path("id") id: String
-    ): com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto
+    ): retrofit2.Response<com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto>
 
     @retrofit2.http.GET("playground/activate/{id}")
     suspend fun activatePlayground(
         @retrofit2.http.Header("Authorization") token: String,
         @Path("id") id: String
-    ): com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto
+    ): retrofit2.Response<com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto>
 
     @retrofit2.http.GET("playground/delete/{id}")
     suspend fun deletePlayground(
         @retrofit2.http.Header("Authorization") token: String,
         @Path("id") id: String
-    ): com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto
+    ): retrofit2.Response<com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto>
 
     @GET("categories")
     suspend fun getCategories(

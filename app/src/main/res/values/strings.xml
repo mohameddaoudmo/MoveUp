@@ -166,6 +166,19 @@
     <string name="tab_wallet">Wallet</string>
     <string name="tab_profile">Profile</string>
     <string name="content_desc_clear">Clear</string>
+
+    <string name="title_filters_matches">Filters Matches</string>
+    <string name="title_filters_playgrounds">Filters Playgrounds</string>
+    <string name="label_match_date">Match Date</string>
+    <string name="placeholder_select_date">Select Date</string>
+    <string name="label_price_range">Price Range</string>
+    <string name="label_nearby">Nearby</string>
+    <string name="label_accessibility_general">Accessibility (General)</string>
+    <string name="label_public_access">Public Access</string>
+    <string name="action_apply_filters">Apply Filters</string>
+    <string name="grass_artificial">Artificial Grass Pitch</string>
+    <string name="grass_natural">Grass Pitches</string>
+    <string name="facility_sports_hall">Sports Hall</string>
     
     <!-- Filters -->
     <string name="filter_all">All</string>
@@ -192,7 +205,7 @@
     <string name="withdraw_button_format">Withdraw %1$s %2$s</string>
     <string name="withdraw_button_default">Enter Amount</string>
     <string name="withdraw_attention">Attention!</string>
-    <string name="withdraw_note">Please note that the charge out fee is fixed to $2 USD plus %1$s</string>
+    <string name="withdraw_note">Please note that the charge out fee is %1$s</string>
     <!-- Wallet Screen Additions -->
     <string name="wallet_txn_top_up">Top Up Wallet</string>
     <string name="wallet_txn_joined_match">Joined Match</string>
@@ -382,6 +395,9 @@
     <string name="format_left">%s Left</string>
     <string name="label_total_price">Total Price</string>
     <string name="action_join_match">Join Match !</string>
+    <string name="title_success">Success!</string>
+    <string name="msg_account_created_success">Your account has been created successfully. You can now log in to access your account.</string>
+    <string name="action_go_to_login">GO TO LOGIN</string>
     <!-- Group 3: Add New Match Screens -->
     <string name="title_failed_create_match">Failed to Create Match</string>
     <string name="action_ok">OK</string>
@@ -391,7 +407,7 @@
     <string name="action_manage_account">Manage Account</string>
     <string name="msg_select_playground">Please select a playground</string>
     <string name="msg_select_date">Please select a date</string>
-    <string name="msg_start_time_future">Start time must be at least 25 hours from now</string>
+    <string name="msg_start_time_future">Start time must be at least 24 hours from now</string>
     <string name="msg_end_time_after_start">End time must be after start time</string>
     <string name="msg_title_required">Title is required</string>
     <string name="msg_description_required">Description is required</string>
@@ -422,7 +438,6 @@
     <string name="label_currency">Currency</string>
     <string name="msg_payout_info">You will receive 9.37 per player in your payout</string>
     <string name="option_refund">Refund if the game is Cancelled</string>
-    <string name="title_success">Success!</string>
     <string name="msg_match_created">Your match has been created successfully!</string>
     <string name="action_add_another_match">Add Another Match</string>
     <string name="title_select_game_type">Select Game Type</string>
@@ -452,6 +467,8 @@
     <string name="action_sign_up">Sign up</string>
     <string name="msg_explore_as">Explore as </string>
     <string name="role_guest">Guest</string>
+    <string name="role_player">Player</string>
+    <string name="role_playground_master">Playground Master</string>
     <!-- Sign Up Screen -->
     <string name="msg_sign_up_successful">Sign up successful</string>
     <string name="msg_unexpected_error">An unexpected error occurred</string>
@@ -583,6 +600,8 @@
     <string name="msg_phone_required">Phone required</string>
     <string name="msg_nationality_required">Nationality required</string>
     <string name="msg_dob_required">Date of Birth required</string>
+    <string name="title_deactivation_failed">Deactivation Failed</string>
+    <string name="msg_active_matches_error">Cannot deactivate playground with active matches. Please cancel the matches first or wait until they are finished.</string>
     <string name="title_match_dashboard">Match Dashboard</string>
     <string name="label_games_hosted">Games Hosted</string>
     <string name="label_revenue">Revenue</string>
@@ -654,4 +673,6 @@
     <string name="label_media_step">Media</string>
     <string name="label_media">Media</string>
     <string name="title_accessibility">Accessibility</string>
+    <string name="title_pending_verification">Pending Verification</string>
+    <string name="msg_pending_verification">Your account is under review. You can add playgrounds after approval (within 24 hours).</string>
 </resources>

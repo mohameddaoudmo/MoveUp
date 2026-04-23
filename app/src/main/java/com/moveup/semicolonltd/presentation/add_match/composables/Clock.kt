@@ -1,4 +1,4 @@
-﻿import androidx.compose.foundation.background
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 
 // --- Colors & Shapes ---
 val BlueHighlight = Color(0xFF2196F3)
@@ -45,30 +46,34 @@ fun CompactTimeInputScreen(
     val parts = time.split(" ")
     val timeParts = parts.getOrNull(0)?.split(":")
     
-    val currentHour = timeParts?.getOrNull(0) ?: ""
-    val currentMinute = timeParts?.getOrNull(1) ?: "00"
+    val currentHourStr = timeParts?.getOrNull(0) ?: ""
+    val currentMinuteStr = timeParts?.getOrNull(1) ?: "00"
+    val currentHour = currentHourStr.toIntOrNull() ?: 12
+    val currentMinute = currentMinuteStr.toIntOrNull() ?: 0
     val isAm = parts.getOrNull(1) == "AM"
 
     CompactTimeInputComponent(
-        hour = currentHour,
-        onHourChange = { newHour ->
+        hour = currentHourStr,
+        onHourChange = { newHourStr ->
             // Validate: 1-12
-            if (newHour.isEmpty() || (newHour.length <= 2 && (newHour.toIntOrNull() ?: 0) <= 12)) {
-                 val formattedTime = "$newHour:$currentMinute ${if (isAm) "AM" else "PM"}"
+            val newHour = newHourStr.toIntOrNull() ?: 0
+            if (newHourStr.isEmpty() || (newHourStr.length <= 2 && newHour <= 12)) {
+                 val formattedTime = String.format(Locale.US, "%02d:%02d %s", newHour, currentMinute, if (isAm) "AM" else "PM")
                  onTimeChange(formattedTime)
             }
         },
-        minute = currentMinute,
-        onMinuteChange = { newMinute ->
+        minute = currentMinuteStr,
+        onMinuteChange = { newMinuteStr ->
              // Validate: 0-59
-             if (newMinute.isEmpty() || (newMinute.length <= 2 && (newMinute.toIntOrNull() ?: 0) <= 59)) {
-                 val formattedTime = "$currentHour:$newMinute ${if (isAm) "AM" else "PM"}"
+             val newMinute = newMinuteStr.toIntOrNull() ?: 0
+             if (newMinuteStr.isEmpty() || (newMinuteStr.length <= 2 && newMinute <= 59)) {
+                 val formattedTime = String.format(Locale.US, "%02d:%02d %s", currentHour, newMinute, if (isAm) "AM" else "PM")
                  onTimeChange(formattedTime)
              }
         },
         isAm = isAm,
         onAmPmChange = { newIsAm ->
-             val formattedTime = "$currentHour:$currentMinute ${if (newIsAm) "AM" else "PM"}"
+             val formattedTime = String.format(Locale.US, "%02d:%02d %s", currentHour, currentMinute, if (newIsAm) "AM" else "PM")
              onTimeChange(formattedTime)
         },
         onHourIncrement = onHourIncrement,

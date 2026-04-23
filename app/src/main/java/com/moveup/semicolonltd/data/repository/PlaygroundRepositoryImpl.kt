@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import retrofit2.HttpException
+import com.google.gson.Gson
+import com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto
 import javax.inject.Inject
 
 class PlaygroundRepositoryImpl @Inject constructor(
@@ -176,7 +179,7 @@ class PlaygroundRepositoryImpl @Inject constructor(
         emit(Result.Loading)
         try {
             val response = apiService.getPlaygroundDetails(id)
-            if (response.status == 200) {
+            if (response.status == 200 && response.data != null) {
                 emit(Result.Success(response.data.toDomain()))
             } else {
                 emit(Result.Error(Exception("Failed to fetch playground details: ${response.message}")))
@@ -248,10 +251,18 @@ class PlaygroundRepositoryImpl @Inject constructor(
         emit(Result.Loading)
         try {
             val response = apiService.deactivatePlayground("Bearer $token", id)
-            if (response.status == 200) {
-                emit(Result.Success(response.data.toDomain()))
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body?.status == 200 && body.data != null) {
+                    emit(Result.Success(body.data.toDomain()))
+                } else {
+                    val errorMsg = body?.error?.firstOrNull() ?: body?.message ?: "Unknown error"
+                    emit(Result.Error(Exception(errorMsg)))
+                }
             } else {
-                emit(Result.Error(Exception("Failed to deactivate playground: ${response.message}")))
+                val errorBody = response.errorBody()?.string()
+                val errorMsg = parseErrorBody(errorBody)
+                emit(Result.Error(Exception(errorMsg)))
             }
         } catch (e: Exception) {
             emit(Result.Error(e))
@@ -262,10 +273,18 @@ class PlaygroundRepositoryImpl @Inject constructor(
         emit(Result.Loading)
         try {
             val response = apiService.activatePlayground("Bearer $token", id)
-            if (response.status == 200) {
-                emit(Result.Success(response.data.toDomain()))
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body?.status == 200 && body.data != null) {
+                    emit(Result.Success(body.data.toDomain()))
+                } else {
+                    val errorMsg = body?.error?.firstOrNull() ?: body?.message ?: "Unknown error"
+                    emit(Result.Error(Exception(errorMsg)))
+                }
             } else {
-                emit(Result.Error(Exception("Failed to activate playground: ${response.message}")))
+                val errorBody = response.errorBody()?.string()
+                val errorMsg = parseErrorBody(errorBody)
+                emit(Result.Error(Exception(errorMsg)))
             }
         } catch (e: Exception) {
             emit(Result.Error(e))
@@ -276,10 +295,18 @@ class PlaygroundRepositoryImpl @Inject constructor(
         emit(Result.Loading)
         try {
             val response = apiService.deletePlayground("Bearer $token", id)
-            if (response.status == 200) {
-                emit(Result.Success(response.data.toDomain()))
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body?.status == 200 && body.data != null) {
+                    emit(Result.Success(body.data.toDomain()))
+                } else {
+                    val errorMsg = body?.error?.firstOrNull() ?: body?.message ?: "Unknown error"
+                    emit(Result.Error(Exception(errorMsg)))
+                }
             } else {
-                emit(Result.Error(Exception("Failed to delete playground: ${response.message}")))
+                val errorBody = response.errorBody()?.string()
+                val errorMsg = parseErrorBody(errorBody)
+                emit(Result.Error(Exception(errorMsg)))
             }
         } catch (e: Exception) {
             emit(Result.Error(e))
@@ -485,6 +512,16 @@ class PlaygroundRepositoryImpl @Inject constructor(
             Result.Success(reviewDomain)
         } catch (e: Exception) {
             Result.Error(e)
+        }
+    }
+
+    private fun parseErrorBody(errorBody: String?): String {
+        if (errorBody == null) return "Unknown error"
+        return try {
+            val response = Gson().fromJson(errorBody, PlaygroundDetailsResponseDto::class.java)
+            response.error?.firstOrNull() ?: response.message
+        } catch (ex: Exception) {
+            "Unknown error"
         }
     }
 }

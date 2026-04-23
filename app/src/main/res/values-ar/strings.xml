@@ -167,6 +167,19 @@
     <string name="tab_profile">الملف الشخصي</string>
     <string name="content_desc_clear">Clear</string>
 
+    <string name="title_filters_matches">تصفية المباريات</string>
+    <string name="title_filters_playgrounds">تصفية الملاعب</string>
+    <string name="label_match_date">تاريخ المباراة</string>
+    <string name="placeholder_select_date">اختر التاريخ</string>
+    <string name="label_price_range">نطاق السعر</string>
+    <string name="label_nearby">قريب مني</string>
+    <string name="label_accessibility_general">سهولة الوصول (عام)</string>
+    <string name="label_public_access">وصول عام</string>
+    <string name="action_apply_filters">تطبيق التصفية</string>
+    <string name="grass_artificial">نجيل صناعي</string>
+    <string name="grass_natural">نجيل طبيعي</string>
+    <string name="facility_sports_hall">صالة رياضية</string>
+
     <!-- Filters -->
     <string name="filter_all">الكل</string>
     <string name="filter_public">عامة</string>
@@ -192,7 +205,7 @@
     <string name="withdraw_button_format">سحب %1$s %2$s</string>
     <string name="withdraw_button_default">أدخل المبلغ</string>
     <string name="withdraw_attention">انتباه!</string>
-    <string name="withdraw_note">يرجى العلم أن رسوم السحب ثابتة وهي 2 دولار بالإضافة إلى 2.9%</string>
+    <string name="withdraw_note">يرجى العلم أن رسوم السحب هي %1$s</string>
     <!-- Wallet Screen Additions -->
     <string name="wallet_txn_top_up">شحن المحفظة</string>
     <string name="wallet_txn_joined_match">الانضمام لمباراة</string>
@@ -382,6 +395,9 @@
     <string name="format_left">متبقي %s</string>
     <string name="label_total_price">السعر الإجمالي</string>
     <string name="action_join_match">انضم للمباراة !</string>
+    <string name="title_success">تم بنجاح!</string>
+    <string name="msg_account_created_success">تم إنشاء حسابك بنجاح. يمكنك الآن تسجيل الدخول للوصول إلى حسابك.</string>
+    <string name="action_go_to_login">الذهاب لتسجيل الدخول</string>
     <!-- Group 3: Add New Match Screens -->
     <string name="title_failed_create_match">فشل إنشاء المباراة</string>
     <string name="action_ok">موافق</string>
@@ -390,7 +406,7 @@
     <string name="action_manage_account">إدارة الحساب</string>
     <string name="msg_select_playground">يرجى اختيار ملعب</string>
     <string name="msg_select_date">يرجى اختيار تاريخ</string>
-    <string name="msg_start_time_future">يجب أن يكون وقت البدء بعد 25 ساعة على الأقل من الآن</string>
+    <string name="msg_start_time_future">يجب أن يكون وقت البدء بعد 24 ساعة على الأقل من الآن</string>
     <string name="msg_end_time_after_start">يجب أن يكون وقت الانتهاء بعد وقت البدء</string>
     <string name="msg_title_required">العنوان مطلوب</string>
     <string name="msg_description_required">الوصف مطلوب</string>
@@ -421,7 +437,6 @@
     <string name="label_currency">العملة</string>
     <string name="msg_payout_info">ستتلقى 9.37 لكل لاعب في دفعتك</string>
     <string name="option_refund">استرداد في حال إلغاء اللعبة</string>
-    <string name="title_success">نجاح!</string>
     <string name="msg_match_created">تم إنشاء مباراتك بنجاح!</string>
     <string name="action_add_another_match">إضافة مباراة أخرى</string>
     <string name="title_select_game_type">اختر نوع اللعبة</string>
@@ -451,6 +466,8 @@
     <string name="action_sign_up">إنشاء حساب</string>
     <string name="msg_explore_as">استكشف كـ </string>
     <string name="role_guest">ضيف</string>
+    <string name="role_player">لاعب</string>
+    <string name="role_playground_master">مسؤول ملعب</string>
     <!-- Sign Up Screen -->
     <string name="msg_sign_up_successful">تم إنشاء الحساب بنجاح</string>
     <string name="msg_unexpected_error">حدث خطأ غير متوقع</string>
@@ -582,6 +599,8 @@
     <string name="msg_phone_required">رقم الهاتف مطلوب</string>
     <string name="msg_nationality_required">الجنسية مطلوبة</string>
     <string name="msg_dob_required">تاريخ الميلاد مطلوب</string>
+    <string name="title_deactivation_failed">فشل إلغاء التفعيل</string>
+    <string name="msg_active_matches_error">لا يمكن إلغاء تفعيل الملعب لوجود مباريات نشطة. يرجى إلغاء المباريات أولاً أو الانتظار حتى تنتهي.</string>
     <string name="title_match_dashboard">لوحة التحكم في المباراة</string>
     <string name="label_games_hosted">المباريات المستضافة</string>
     <string name="label_revenue">الإيرادات</string>
@@ -617,6 +636,9 @@
     <string name="label_black_team">الفريق الأسود</string>
     <string name="msg_add_playground_intro">اتبع عملية بسيطة خطوة بخطوة لإدخال تفاصيل الملعب، والمرافق، وسهولة الوصول، والموقع.</string>
     <string name="msg_edit_playground_intro">قم بتعديل التفاصيل، والمرافق، وسهولة الوصول، وموقع ملعبك.</string>
+
+    <string name="title_role_mismatch">تعارض في الأدوار</string>
+    <string name="msg_role_mismatch_desc">لقد اخترت %1$s، ولكن هذا الحساب مسجل كـ %2$s. يرجى استخدام حساب بالدور الصحيح أو تغيير اختيارك.</string>
 
     <!-- Add Playground Screen -->
     <string name="label_essential_details">تفاصيل أساسية عن الملعب</string>

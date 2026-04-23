@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.search.components
+package com.moveup.semicolonltd.presentation.search.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,6 +32,7 @@ import com.maxkeppeler.sheets.calendar.models.CalendarStyle
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.moveup.semicolonltd.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,10 +85,10 @@ fun FilterMatchesSheetContent(
     ) {
         // Header
         Box(modifier = Modifier.fillMaxWidth()) {
-            Text("Filters Matches", modifier = Modifier.align(Alignment.Center), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF003366))
+            Text(stringResource(R.string.title_filters_matches), modifier = Modifier.align(Alignment.Center), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF003366))
             Icon(
                 Icons.Default.Refresh, 
-                contentDescription = "Reset", 
+                contentDescription = stringResource(R.string.action_reset), 
                 tint = AppBlue, 
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -107,9 +108,9 @@ fun FilterMatchesSheetContent(
         Spacer(modifier = Modifier.height(20.dp))
 
         // Date Picker
-        SectionTitle("Match Date")
+        SectionTitle(stringResource(R.string.label_match_date))
         OutlinedTextField(
-            value = selectedDate?.format(dateFormatter) ?: "Select Date",
+            value = selectedDate?.format(dateFormatter) ?: stringResource(R.string.placeholder_select_date),
             onValueChange = {},
             readOnly = true,
             leadingIcon = {
@@ -136,7 +137,7 @@ fun FilterMatchesSheetContent(
         Spacer(modifier = Modifier.height(16.dp))
 
         // Start Time
-        SectionTitle("Start Time")
+        SectionTitle(stringResource(R.string.label_start_time))
         Spacer(Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
              // Logic extracted from AddNewMatchScreen for incrementing
@@ -171,7 +172,7 @@ fun FilterMatchesSheetContent(
         Spacer(modifier = Modifier.height(16.dp))
         
         // End Time
-        SectionTitle("End Time")
+        SectionTitle(stringResource(R.string.label_end_time))
         Spacer(Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
              val parts = endTime.split(" ")
@@ -204,9 +205,9 @@ fun FilterMatchesSheetContent(
         
         Divider(modifier = Modifier.padding(vertical = 16.dp), color = LightGray)
 
-        SectionTitle("Player per side")
+        SectionTitle(stringResource(R.string.label_players_per_side))
         MultiSelectChipGroup(
-            options = listOf("5 a side", "7 a side", "9 a side", "11 a side"),
+            options = listOf("5", "7", "9", "11").map { stringResource(R.string.format_a_side, it) },
             selectedOptions = selectedPlayers,
             onOptionToggled = { option ->
                 // Multi-select behavior
@@ -218,7 +219,7 @@ fun FilterMatchesSheetContent(
             }
         )
 
-        SectionTitle("Price Range")
+        SectionTitle(stringResource(R.string.label_price_range))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 text = "$${priceRange.start.toInt()}",
@@ -257,22 +258,22 @@ fun FilterMatchesSheetContent(
 
         // City filter removed
 
-        SectionTitle("Gender")
+        SectionTitle(stringResource(R.string.label_gender))
         Row {
             RadioButton(selected = selectedGender == "Male", onClick = { selectedGender = "Male" }, colors = RadioButtonDefaults.colors(selectedColor = AppBlue))
-            Text("Male", modifier = Modifier.align(Alignment.CenterVertically))
+            Text(stringResource(R.string.gender_male), modifier = Modifier.align(Alignment.CenterVertically))
             Spacer(modifier = Modifier.width(20.dp))
             RadioButton(selected = selectedGender == "Female", onClick = { selectedGender = "Female" }, colors = RadioButtonDefaults.colors(selectedColor = AppBlue))
-            Text("Female", modifier = Modifier.align(Alignment.CenterVertically))
+            Text(stringResource(R.string.gender_female), modifier = Modifier.align(Alignment.CenterVertically))
         }
         Row {
             RadioButton(selected = selectedGender == "Co-ed", onClick = { selectedGender = "Co-ed" }, colors = RadioButtonDefaults.colors(selectedColor = AppBlue))
-            Text("Co-ed", modifier = Modifier.align(Alignment.CenterVertically))
+            Text(stringResource(R.string.gender_co_ed), modifier = Modifier.align(Alignment.CenterVertically))
         }
 
         Button(
             onClick = {
-                  val players = selectedPlayers.firstOrNull()?.substringBefore(" ")?.toIntOrNull()
+                  val players = selectedPlayers.firstOrNull()?.filter { it.isDigit() }?.toIntOrNull()
                   onApply(initialFilters.copy(
                       playersPerSide = players,
                       price = priceRange.endInclusive.toInt().toString(),
@@ -286,7 +287,7 @@ fun FilterMatchesSheetContent(
             colors = ButtonDefaults.buttonColors(containerColor = AppBlue),
             shape = RoundedCornerShape(8.dp)
         ) {
-            Text("Apply Filters", fontSize = 18.sp)
+            Text(stringResource(R.string.action_apply_filters), fontSize = 18.sp)
         }
         
         // Calendar Dialog
@@ -338,7 +339,7 @@ fun FilterPlaygroundsSheetContent(
             .verticalScroll(rememberScrollState())
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            Text("Filters Playgrounds", modifier = Modifier.align(Alignment.Center), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF003366))
+            Text(stringResource(R.string.title_filters_playgrounds), modifier = Modifier.align(Alignment.Center), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF003366))
             Box(modifier = Modifier.size(48.dp).align(Alignment.CenterEnd).clickable {
                 // Reset local state
                 name = ""
@@ -353,7 +354,7 @@ fun FilterPlaygroundsSheetContent(
             }, contentAlignment = Alignment.Center) {
                 Icon(
                     Icons.Default.Refresh, 
-                    contentDescription = "Reset", 
+                    contentDescription = stringResource(R.string.action_reset), 
                     tint = AppBlue
                 )
             }
@@ -361,9 +362,9 @@ fun FilterPlaygroundsSheetContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        SectionTitle("Nearby")
+        SectionTitle(stringResource(R.string.label_nearby))
         MultiSelectChipGroup(
-            options = listOf("1km", "4km", "8km", "12km", "16km", "20km"), 
+            options = listOf("1", "4", "8", "12", "16", "20").map { stringResource(R.string.format_distance_km, it.toFloat()) }, 
             selectedOptions = selectedNearby,
             onOptionToggled = { option ->
                 // Single selection behavior
@@ -371,9 +372,9 @@ fun FilterPlaygroundsSheetContent(
             }
         )
 
-        SectionTitle("Player per side")
+        SectionTitle(stringResource(R.string.label_players_per_side))
         MultiSelectChipGroup(
-            options = listOf("5 a side", "7 a side", "9 a side", "11 a side"),
+            options = listOf("5", "7", "9", "11").map { stringResource(R.string.format_a_side, it) },
             selectedOptions = selectedPlayers,
             onOptionToggled = { option ->
                 // Multi-select behavior
@@ -385,9 +386,13 @@ fun FilterPlaygroundsSheetContent(
             }
         )
 
-        SectionTitle("Grass Type")
+        SectionTitle(stringResource(R.string.label_grass_type))
         MultiSelectChipGroup(
-            options = listOf("Artificial Grass Pitch", "Grass Pitches", "Sports Hall"),
+            options = listOf(
+                stringResource(R.string.grass_artificial),
+                stringResource(R.string.grass_natural),
+                stringResource(R.string.facility_sports_hall)
+            ),
             selectedOptions = selectedGrassType,
             onOptionToggled = { option ->
                  // Multi-select behavior for types
@@ -399,22 +404,22 @@ fun FilterPlaygroundsSheetContent(
             }
         )
 
-        SectionTitle("Accessibility (General)")
+        SectionTitle(stringResource(R.string.label_accessibility_general))
         Row(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RadioButton(selected = isPublic, onClick = { isPublic = true }, colors = RadioButtonDefaults.colors(selectedColor = AppBlue))
-                Text("Public Access")
+                Text(stringResource(R.string.label_public_access))
             }
             Spacer(modifier = Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RadioButton(selected = !isPublic, onClick = { isPublic = false }, colors = RadioButtonDefaults.colors(selectedColor = AppBlue))
-                Text("Private")
+                Text(stringResource(R.string.label_private))
             }
         }
 
         Button(
             onClick = {
-                val players = selectedPlayers.firstOrNull()?.substringBefore(" ")?.toIntOrNull()
+                val players = selectedPlayers.firstOrNull()?.filter { it.isDigit() }?.toIntOrNull()
                 onApply(initialFilters.copy(
                     query = name.ifBlank { null },
                     address = null, // Removed field
@@ -429,7 +434,7 @@ fun FilterPlaygroundsSheetContent(
             colors = ButtonDefaults.buttonColors(containerColor = AppBlue),
             shape = RoundedCornerShape(8.dp)
         ) {
-            Text("Apply Filters", fontSize = 18.sp)
+            Text(stringResource(R.string.action_apply_filters), fontSize = 18.sp)
         }
     }
 }

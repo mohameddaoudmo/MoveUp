@@ -58,6 +58,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import java.util.Locale
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -112,7 +113,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import com.moveup.semicolonltd.domain.validation.requiredValidator
 import java.time.LocalTime
-import java.util.Locale
 import androidx.compose.ui.res.stringResource
 
 // --- Colors & Data ---
@@ -135,6 +135,7 @@ data class MatchFormData(
     val title: String = "",
     val description: String = "",
     val gameType: String = "5 a side",
+    val playersPerSide: Int = 5,
     val isPrivate: Boolean = false,
     val gender: String = "co_ed",
     val price: String = "10.37",
@@ -211,6 +212,7 @@ LaunchedEffect(Unit) {
                 } catch (e: Exception) { match.endTime },
                 description = match.about ?: "",
                 gameType = "${match.playersPerSide} a side",
+                playersPerSide = match.playersPerSide,
                 gender = match.gender ?: "co_ed",
                 price = match.price,
                 receivedPrice = match.price, // Matching received price with actual price for pre-fill
@@ -339,15 +341,15 @@ LaunchedEffect(Unit) {
                         
                         var valid = true
                         
-                        // Rule: Must be at least 25 hours from now
-                        if (java.time.Duration.between(now, selectedDateTime).toHours() < 25) {
+                        // Rule: Must be at least 24 hours from now
+                        if (java.time.Duration.between(now, selectedDateTime).toHours() < 24) {
                             valid = false
                         }
                         
                         if (valid && !endTime.isAfter(startTime)) valid = false
                         valid
                     } catch (e: Exception) {
-                        true
+                        false
                     }
                 }
             }
@@ -528,22 +530,22 @@ LaunchedEffect(Unit) {
                                         }
                                     } else {
                                          // Submit match creation
-                                        val playersPerSide = formData.gameType.split(" ").firstOrNull()?.toIntOrNull() ?: 11
-                                        
-                                        viewModel.createMatch(
-                                            playgroundId = formData.location, 
-                                            date = formData.date,
-                                            playersPerSide = playersPerSide,
-                                            startTime = formData.startTime,
-                                            endTime = formData.endTime,
-                                            price = formData.price,
-                                            currency = "EGP",
-                                            gender = formData.gender,
-                                            name = formData.title,
-                                            paidOnline = 1, // Enforced Paid Online
-                                            refund = if (formData.refundEnabled) 1 else 0,
-                                            about = formData.description
-                                        )
+                                         val playersPerSide = formData.playersPerSide
+                                         
+                                         viewModel.createMatch(
+                                             playgroundId = formData.location, 
+                                             date = formData.date,
+                                             playersPerSide = playersPerSide,
+                                             startTime = formData.startTime,
+                                             endTime = formData.endTime,
+                                             price = formData.price,
+                                             currency = "EGP",
+                                             gender = formData.gender,
+                                             name = formData.title,
+                                             paidOnline = 1, // Enforced Paid Online
+                                             refund = if (formData.refundEnabled) 1 else 0,
+                                             about = formData.description
+                                         )
                                     }
                                 }
                             }
@@ -1198,7 +1200,7 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
     var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
     
     // Date formatter
-    val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy")
+    val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH)
     
     Column(modifier = Modifier.padding(16.dp)) {
         Text(stringResource(R.string.label_select_date), fontWeight = FontWeight.Normal, color = Color.Black)
@@ -1251,19 +1253,19 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                     onTimeChange = { onUpdate(data.copy(startTime = it)) },
                     onHourIncrement = {
                         val newHour = if (startHour >= 12) 1 else startHour + 1
-                        onUpdate(data.copy(startTime = String.format("%02d:%02d %s", newHour, startMinute, startPeriod)))
+                        onUpdate(data.copy(startTime = String.format(Locale.US, "%02d:%02d %s", newHour, startMinute, startPeriod)))
                     },
                     onHourDecrement = {
                         val newHour = if (startHour <= 1) 12 else startHour - 1
-                        onUpdate(data.copy(startTime = String.format("%02d:%02d %s", newHour, startMinute, startPeriod)))
+                        onUpdate(data.copy(startTime = String.format(Locale.US, "%02d:%02d %s", newHour, startMinute, startPeriod)))
                     },
                     onMinuteIncrement = {
                         val newMinute = (startMinute + 5) % 60
-                        onUpdate(data.copy(startTime = String.format("%02d:%02d %s", startHour, newMinute, startPeriod)))
+                        onUpdate(data.copy(startTime = String.format(Locale.US, "%02d:%02d %s", startHour, newMinute, startPeriod)))
                     },
                     onMinuteDecrement = {
                         val newMinute = if (startMinute < 5) 55 else startMinute - 5
-                        onUpdate(data.copy(startTime = String.format("%02d:%02d %s", startHour, newMinute, startPeriod)))
+                        onUpdate(data.copy(startTime = String.format(Locale.US, "%02d:%02d %s", startHour, newMinute, startPeriod)))
                     }
                 )
             }
@@ -1288,19 +1290,19 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                     onTimeChange = { onUpdate(data.copy(endTime = it)) },
                     onHourIncrement = {
                         val newHour = if (endHour >= 12) 1 else endHour + 1
-                        onUpdate(data.copy(endTime = String.format("%02d:%02d %s", newHour, endMinute, endPeriod)))
+                        onUpdate(data.copy(endTime = String.format(Locale.US, "%02d:%02d %s", newHour, endMinute, endPeriod)))
                     },
                     onHourDecrement = {
                         val newHour = if (endHour <= 1) 12 else endHour - 1
-                        onUpdate(data.copy(endTime = String.format("%02d:%02d %s", newHour, endMinute, endPeriod)))
+                        onUpdate(data.copy(endTime = String.format(Locale.US, "%02d:%02d %s", newHour, endMinute, endPeriod)))
                     },
                     onMinuteIncrement = {
                         val newMinute = (endMinute + 5) % 60
-                        onUpdate(data.copy(endTime = String.format("%02d:%02d %s", endHour, newMinute, endPeriod)))
+                        onUpdate(data.copy(endTime = String.format(Locale.US, "%02d:%02d %s", endHour, newMinute, endPeriod)))
                     },
                     onMinuteDecrement = {
                         val newMinute = if (endMinute < 5) 55 else endMinute - 5
-                        onUpdate(data.copy(endTime = String.format("%02d:%02d %s", endHour, newMinute, endPeriod)))
+                        onUpdate(data.copy(endTime = String.format(Locale.US, "%02d:%02d %s", endHour, newMinute, endPeriod)))
                     }
                 )
             }
@@ -1333,9 +1335,29 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                     val minuteString = if (minutes > 0) "$minutes Minute${if (minutes > 1) "s" else ""}" else ""
                     
                     val result = listOf(hourString, minuteString).filter { it.isNotEmpty() }.joinToString(" ")
-                    if (result.isNotEmpty()) String.format(formatDurationGame, result) else msgDurationZero
+                    if (result.isNotEmpty()) String.format(Locale.US, formatDurationGame, result) else msgDurationZero
                 } catch (e: Exception) {
                     msgDurationUnknown
+                }
+            }
+
+            val startTimeError = remember(data.date, data.startTime) {
+                if (data.date.isBlank()) null
+                else {
+                    try {
+                        val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH)
+                        val timeFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
+                        val selectedDate = LocalDate.parse(data.date, dateFormatter)
+                        val startTime = LocalTime.parse(data.startTime, timeFormatter)
+                        val now = java.time.LocalDateTime.now()
+                        val selectedDateTime = java.time.LocalDateTime.of(selectedDate, startTime)
+                        
+                        if (java.time.Duration.between(now, selectedDateTime).toHours() < 24) {
+                            true
+                        } else null
+                    } catch (e: Exception) {
+                        null
+                    }
                 }
             }
 
@@ -1347,13 +1369,13 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                 Icon(
                     imageVector = Icons.Default.Info, 
                     contentDescription = null,
-                    tint = Color(0xFFB00020),
+                    tint = if (startTimeError == true) Color(0xFFB00020) else Color(0xFF007AFF),
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = durationText,
-                    color = Color.Gray,
+                    text = if (startTimeError == true) stringResource(R.string.msg_start_time_future) else durationText,
+                    color = if (startTimeError == true) Color(0xFFB00020) else Color.Gray,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Normal
                 )
@@ -1515,8 +1537,8 @@ fun Step3Settings(
                 SlotsBottomSheet(
                     slots = slots,
                     selectedSlot = data.gameType,
-                    onSlotSelected = { slot ->
-                        onUpdate(data.copy(gameType = slot))
+                    onSlotSelected = { slot, value ->
+                        onUpdate(data.copy(gameType = slot, playersPerSide = value))
                         showSlotsSheet = false
                     }
                 )
@@ -1762,7 +1784,7 @@ fun SuccessStep(
 fun SlotsBottomSheet(
     slots: List<String>,
     selectedSlot: String,
-    onSlotSelected: (String) -> Unit
+    onSlotSelected: (String, Int) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -1789,7 +1811,10 @@ fun SlotsBottomSheet(
                 SlotItem(
                     label = slot,
                     isSelected = selectedSlot == slot,
-                    onClick = { onSlotSelected(slot) }
+                    onClick = { 
+                        val value = slot.split(" ").firstOrNull()?.toIntOrNull() ?: 5
+                        onSlotSelected(slot, value) 
+                    }
                 )
             }
         } else {
@@ -1800,7 +1825,10 @@ fun SlotsBottomSheet(
                     SlotItem(
                         label = label,
                         isSelected = selectedSlot == label,
-                        onClick = { onSlotSelected(label) }
+                        onClick = { 
+                            val value = slot.toIntOrNull() ?: 5
+                            onSlotSelected(label, value) 
+                        }
                     )
                 }
             }
