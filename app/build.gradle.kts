@@ -1,10 +1,150 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
+    alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.hilt.android)
+    alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.google.services)
+}
+
+kotlin {
+    androidTarget {
+        compilations.all {
+            kotlinOptions {
+                jvmTarget = "11"
+            }
+        }
+    }
+
+    listOf(
+        iosX64(),
+        iosArm64(),
+        iosSimulatorArm64()
+    ).forEach { iosTarget ->
+        iosTarget.binaries.framework {
+            baseName = "MoveUp"
+            isStatic = true
+        }
+    }
+
+    sourceSets {
+        val iosX64Main by getting
+        val iosArm64Main by getting
+        val iosSimulatorArm64Main by getting
+        val iosMain by creating {
+            dependsOn(commonMain.get())
+            iosX64Main.dependsOn(this)
+            iosArm64Main.dependsOn(this)
+            iosSimulatorArm64Main.dependsOn(this)
+        }
+
+        commonMain.dependencies {
+            // Compose Multiplatform
+            implementation(compose.runtime)
+            implementation(compose.foundation)
+            implementation(compose.ui)
+            implementation(compose.material3)
+            implementation(compose.components.resources)
+            implementation(compose.components.uiToolingPreview)
+            implementation(compose.materialIconsExtended)
+
+            // JetBrains Navigation & Lifecycle
+            implementation(libs.jetbrains.navigation.compose)
+            implementation(libs.jetbrains.lifecycle.viewmodel.compose)
+            implementation(libs.jetbrains.lifecycle.runtime.compose)
+
+            // Koin
+            implementation(libs.koin.core)
+            implementation(libs.koin.compose)
+            implementation(libs.koin.compose.viewmodel)
+            implementation(libs.koin.annotations.lib)
+
+            // Ktor (networking)
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
+            implementation(libs.ktor.client.logging)
+
+            // Coil 3 (image loading)
+            implementation(libs.coil3.compose)
+            implementation(libs.coil3.network.ktor)
+            implementation(libs.coil3.svg)
+
+            // Compottie (Lottie for KMP)
+            implementation(libs.compottie)
+            implementation(libs.compottie.resources)
+
+            // Kotlinx extras
+            implementation(libs.kotlinx.datetime)
+            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutines.core)
+        }
+
+        androidMain.dependencies {
+            // Android entry point
+            implementation(libs.androidx.core.ktx)
+            implementation(libs.androidx.lifecycle.runtime.ktx)
+            implementation(libs.androidx.activity.compose)
+
+            // Koin Android
+            implementation(libs.koin.android)
+            implementation(libs.koin.androidx.compose)
+
+            // Ktor engine for Android
+            implementation(libs.ktor.client.okhttp)
+
+            // Coroutines Android
+            implementation(libs.kotlinx.coroutines.android)
+
+            // Room (Android only — no SQLDelight migration for now)
+            implementation(libs.room.runtime)
+            implementation(libs.room.ktx)
+
+            // DataStore
+            implementation(libs.datastore.preferences)
+
+            // Google Maps (Android only)
+            implementation(libs.maps.compose)
+            implementation(libs.play.services.maps)
+            implementation("com.google.android.libraries.places:places:3.5.0")
+            implementation("com.google.android.gms:play-services-location:21.0.1")
+            implementation("com.google.android.gms:play-services-wallet:19.4.0")
+
+            // Firebase (Android only)
+            implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.messaging)
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+
+            // Stripe (Android only)
+            implementation("com.stripe:stripe-android:21.3.0")
+
+            // ExoPlayer / Media3 (Android only)
+            implementation("androidx.media3:media3-exoplayer:1.5.0")
+            implementation("androidx.media3:media3-ui:1.5.0")
+            implementation("androidx.media3:media3-common:1.5.0")
+
+            // Accompanist Permissions (Android only)
+            implementation("com.google.accompanist:accompanist-permissions:0.34.0")
+
+            // Browser
+            implementation("androidx.browser:browser:1.8.0")
+
+            // ConstraintLayout (Android only)
+            implementation("androidx.constraintlayout:constraintlayout-compose:1.1.0")
+        }
+
+        iosMain.dependencies {
+            // Ktor engine for iOS
+            implementation(libs.ktor.client.darwin)
+        }
+
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
+    }
 }
 
 android {
@@ -17,7 +157,6 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -34,110 +173,33 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    kotlinOptions {
-        jvmTarget = "11"
-    }
     buildFeatures {
         compose = true
     }
+    composeOptions {
+        kotlinCompilerExtensionVersion = "1.5.14"
+    }
+    sourceSets {
+        getByName("main") {
+            manifest.srcFile("src/androidMain/AndroidManifest.xml")
+            java.srcDirs("src/androidMain/kotlin")
+            res.srcDirs("src/androidMain/res")
+        }
+    }
 }
 
+// KSP for Koin annotations
 dependencies {
-   // Core Android
-    implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.activity.compose)
-    
-    // Compose
-    implementation(platform(libs.androidx.compose.bom))
-    implementation("androidx.compose.material:material-icons-extended")
-    implementation(libs.androidx.ui)
-    implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
-    implementation(libs.androidx.material3)
-    implementation(libs.accompanist.systemuicontroller)
-    implementation("com.airbnb.android:lottie-compose:6.4.0")
-    
-    // Hilt
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
-    implementation(libs.hilt.navigation.compose)
-    
-    // Room
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
-    
-    // Retrofit
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.gson)
-    implementation(libs.okhttp)
-    implementation(libs.okhttp.logging)
-    
-    // Coroutines
-    implementation(libs.kotlinx.coroutines.core)
-    implementation(libs.kotlinx.coroutines.android)
-    
-    // Navigation
-    implementation("androidx.browser:browser:1.8.0")
+    // Room KSP (androidMain only)
+    add("kspAndroid", libs.room.compiler)
+    // Koin KSP processor
+    add("kspCommonMainMetadata", libs.koin.ksp.compiler)
+    add("kspAndroid", libs.koin.ksp.compiler)
+    add("kspIosX64", libs.koin.ksp.compiler)
+    add("kspIosArm64", libs.koin.ksp.compiler)
+    add("kspIosSimulatorArm64", libs.koin.ksp.compiler)
 
-    implementation(libs.navigation.compose)
-    
-    // Lifecycle
-    implementation(libs.lifecycle.viewmodel.compose)
-    implementation(libs.lifecycle.runtime.compose)
-    
-    // Gson
-    implementation(libs.gson)
-    
-    // DataStore
-    implementation(libs.datastore.preferences)
-    
-    // Lottie Animation
-    implementation("com.airbnb.android:lottie-compose:6.1.0")
-
-    // Sheets Compose Dialogs
-    implementation("com.maxkeppeler.sheets-compose-dialogs:core:1.3.0")
-    implementation("com.maxkeppeler.sheets-compose-dialogs:calendar:1.3.0")
-
-    implementation ("androidx.navigation:navigation-compose:2.8.0-beta02")
-
-    // coil
-    implementation("io.coil-kt:coil-compose:2.6.0")
-    implementation("io.coil-kt.coil3:coil-network-okhttp:3.0.4")
-
-    // Coil SVG Extension (Crucial for raw SVGs)
-    implementation("io.coil-kt:coil-svg:2.6.0")
-    
-    //ConstraintLayout
-    implementation("androidx.constraintlayout:constraintlayout-compose:1.1.0") // Or latest version
-    
-    // ExoPlayer (Media3) for video playback
-    implementation("androidx.media3:media3-exoplayer:1.5.0")
-    implementation("androidx.media3:media3-ui:1.5.0")
-    implementation("androidx.media3:media3-common:1.5.0")
-    
-    // Accompanist Permissions
-    implementation("com.google.accompanist:accompanist-permissions:0.34.0")
-    
-    // Google Play Services Location & Maps
-    implementation("com.google.android.gms:play-services-location:21.0.1")
-    implementation(libs.maps.compose)
-    implementation(libs.play.services.maps)
-    implementation("com.google.android.libraries.places:places:3.5.0")
-    
-    // Stripe Payment SDK
-    implementation("com.stripe:stripe-android:21.3.0")
-    
-    // Google Play Services Wallet (Required for Google Pay)
-    implementation("com.google.android.gms:play-services-wallet:19.4.0")
-    
-    // Firebase
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.messaging)
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
-
-    // Testing
+    // Test
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -145,4 +207,10 @@ dependencies {
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.moveup.semicolonltd.generated.resources"
+    generateResClass = always
 }
