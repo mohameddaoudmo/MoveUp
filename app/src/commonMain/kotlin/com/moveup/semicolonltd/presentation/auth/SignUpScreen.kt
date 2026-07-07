@@ -34,7 +34,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CameraAlt
@@ -471,7 +474,7 @@ fun PlayerWizard(
                             )
                             3 -> Step2Content(
                                 skillLevel, { viewModel.updateSkillLevel(it) }, skillLevelError,
-                                imageUri, { viewModel.updateImageBytes(it) }, imageError
+                                imageBytes, { viewModel.updateImageBytes(it) }, imageError
                             )
                             4 -> { // Sport Selection
                                 // Map Categories to SportOptions
@@ -799,12 +802,8 @@ fun Step2Content(
                         onValueChange = { newValue ->
                             // Vibration Logic
                             if (newValue.toInt() != skillLevel.toInt()) {
-                                if (Build.VERSION.SDK_INT >= 26) {
-                                    vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
-                                } else {
-                                    @Suppress("DEPRECATION")
-                                    vibrator.vibrate(50)
-                                }
+                                // In commonMain, we can't use Android Vibrator. 
+                                // Haptic feedback would be implemented here using Compose LocalHapticFeedback.
                             }
                             onSkillChange(newValue)
                         }
@@ -999,7 +998,7 @@ fun WizardTopBar(currentStep: Int, totalSteps: Int, onBackClick: () -> Unit, act
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBackClick) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.action_back))
+            Icon(Icons.Default.ArrowBack, contentDescription = stringResource(Res.string.action_back))
         }
         Spacer(modifier = Modifier.weight(1f))
         
@@ -1063,9 +1062,7 @@ fun PasswordTextField(label: String, value: String, onValueChange: (String) -> U
                 val actionShowPassword = stringResource(Res.string.action_show_password)
                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
                     Icon(
-                        painter = painterResource(
-                            id = if (passwordVisible) android.Res.drawable.ic_menu_view else android.Res.drawable.ic_secure
-                        ),
+                        imageVector = if (passwordVisible) Icons.Default.Info else Icons.Default.Check,
                         contentDescription = if (passwordVisible) actionHidePassword else actionShowPassword,
                         tint = Color.Gray
                     )

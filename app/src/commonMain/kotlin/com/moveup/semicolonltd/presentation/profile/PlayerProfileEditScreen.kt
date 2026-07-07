@@ -1,7 +1,5 @@
 package com.moveup.semicolonltd.presentation.profile
 
-import java.time.format.DateTimeFormatter
-
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -122,7 +120,7 @@ fun PlayerProfileEditScreen(
                 title = { Text(stringResource(Res.string.edit_profile_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.settings_back_desc))
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(Res.string.settings_back_desc))
                     }
                 },
                 actions = {
@@ -248,8 +246,8 @@ fun PlayerProfileEditScreen(
                     },
                     leadingContent = if (state.nationalityCode.isNotEmpty()) {
                         {
-                            val context = androidx.compose.ui.platform.LocalContext.current
-                            AsyncImage(model = currentImageUrl, contentDescription = "Profile", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            val flagUrl = "https://flagcdn.com/w320/${state.nationalityCode.lowercase()}.png"
+                            AsyncImage(model = flagUrl, contentDescription = "Flag", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         }
                     } else null,
                     onClick = { showNationalityPicker = true }

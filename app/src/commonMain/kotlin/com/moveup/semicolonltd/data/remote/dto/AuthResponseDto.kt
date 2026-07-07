@@ -1,7 +1,8 @@
-﻿package com.moveup.semicolonltd.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class AuthResponseDto(
@@ -12,7 +13,7 @@ data class AuthResponseDto(
     @SerialName("data")
     val data: AuthDataDto? = null,
     @SerialName("error")
-    val error: Map<String, Any>? = null
+    val error: Map<String, JsonElement>? = null
 )
 
 @Serializable

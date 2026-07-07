@@ -1,7 +1,9 @@
-﻿package com.moveup.semicolonltd.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
+
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class SettingsResponseDto(
@@ -28,7 +30,7 @@ data class SettingItemDto(
     @SerialName("type")
     val type: String,
     @SerialName("value")
-    val value: Any?, // Can be String or Int or Double
+    val value: JsonElement?, // Can be String or Int or Double
     @SerialName("image")
     val image: String?
 )

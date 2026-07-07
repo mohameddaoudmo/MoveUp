@@ -602,7 +602,7 @@ class SignUpViewModel constructor(
             } else {
                 // If no validation required for this step, just emit success to allow continuation
                 _validationState.value = Resource.Success(
-                    com.moveup.semicolonltd.data.remote.dto.ValidateResponseDto(200, "Local Validation Success", true)
+                    com.moveup.semicolonltd.data.remote.dto.ValidateResponseDto(200, "Local Validation Success", kotlinx.serialization.json.JsonPrimitive(true))
                 )
             }
         }

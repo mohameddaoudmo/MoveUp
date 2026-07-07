@@ -1,5 +1,9 @@
 ﻿package com.moveup.semicolonltd.presentation.auth
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
+
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.SavedStateHandle
@@ -93,10 +97,10 @@ class NewPasswordViewModel constructor(
 
                          if (errorMap != null) {
                              val passwordErrors = errorMap["password"]
-                             if (passwordErrors is List<*> && passwordErrors.isNotEmpty()) {
-                                 passwordErrorMsg = passwordErrors.firstOrNull()?.toString()
-                             } else if (passwordErrors is String) {
-                                 passwordErrorMsg = passwordErrors
+                             if (passwordErrors is JsonArray && passwordErrors.isNotEmpty()) {
+                                 passwordErrorMsg = passwordErrors[0].jsonPrimitive.content
+                             } else if (passwordErrors is JsonPrimitive) {
+                                 passwordErrorMsg = passwordErrors.content
                              }
                              
                              // If we have a specific password error, we can also show it in the general error or keep general as is
@@ -109,10 +113,10 @@ class NewPasswordViewModel constructor(
                              } else {
                                   // Try to find ANY error message in the map 
                                  val firstError = errorMap.values.firstOrNull()
-                                 if (firstError is List<*> && firstError.isNotEmpty()) {
-                                     generalErrorMsg = firstError.firstOrNull()?.toString() ?: generalErrorMsg
-                                 } else if (firstError is String) {
-                                     generalErrorMsg = firstError
+                                 if (firstError is JsonArray && firstError.isNotEmpty()) {
+                                     generalErrorMsg = firstError[0].jsonPrimitive.content
+                                 } else if (firstError is JsonPrimitive) {
+                                     generalErrorMsg = firstError.content
                                  }
                              }
                          }

@@ -5,6 +5,8 @@ import com.moveup.semicolonltd.domain.model.Organizer
 import com.moveup.semicolonltd.domain.model.Player
 import com.moveup.semicolonltd.domain.model.Playground
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.SerialName
 
 @Serializable
@@ -24,7 +26,7 @@ data class MatchDto(
     @SerialName("name")
     val name: String?,
     @SerialName("players_per_side")
-    val playersPerSide: Any?, // Can be String or Int
+    val playersPerSide: JsonElement?, // Can be String or Int
     @SerialName("start_time")
     val startTime: String?,
     @SerialName("end_time")
@@ -44,9 +46,9 @@ data class MatchDto(
     @SerialName("dark_team_players_count")
     val darkTeamPlayersCount: Int?,
     @SerialName("paid_online")
-    val paidOnline: Any?, // Can be Boolean or Int (1/0)
+    val paidOnline: JsonElement?, // Can be Boolean or Int (1/0)
     @SerialName("refund")
-    val refund: Any?, // Can be Boolean or Int (1/0)
+    val refund: JsonElement?, // Can be Boolean or Int (1/0)
     @SerialName("created_at")
     val createdAt: String?,
     @SerialName("total_price")
@@ -62,7 +64,7 @@ data class PlaygroundDto(
     @SerialName("id")
     val id: Int,
     @SerialName("site_id")
-    val siteId: Any?, // Can be Int or String
+    val siteId: JsonElement?, // Can be Int or String
     @SerialName("name")
     val name: String?,
     @SerialName("owner")
@@ -82,7 +84,7 @@ data class PlaygroundDto(
     @SerialName("accessibility")
     val accessibility: Int?,
     @SerialName("status")
-    val status: Any?, // Can be String or Boolean
+    val status: JsonElement?, // Can be String or Boolean
     @SerialName("disability_parking")
     val disabilityParking: Boolean?,
     @SerialName("disability_activity_areas")
@@ -104,13 +106,13 @@ data class PlaygroundDto(
     @SerialName("disability_emergency_exits")
     val disabilityEmergencyExits: Boolean?,
     @SerialName("latitude")
-    val latitude: Any?, // Can be Double or String
+    val latitude: JsonElement?, // Can be Double or String
     @SerialName("longitude")
-    val longitude: Any?, // Can be Double or String
+    val longitude: JsonElement?, // Can be Double or String
     @SerialName("distance")
     val distance: Double?,
     @SerialName("average_rating")
-    val averageRating: Any?, // Can be String or Number
+    val averageRating: JsonElement?, // Can be String or Number
     @SerialName("category_id")
     val categoryId: Int?,
     @SerialName("category")
@@ -170,7 +172,7 @@ data class OrganizerDto(
     @SerialName("latitude")
     val latitude: String?,
     @SerialName("average_rating")
-    val averageRating: Any? // Can be String or Number
+    val averageRating: JsonElement? // Can be String or Number
 )
 
 @Serializable
@@ -210,7 +212,7 @@ data class PlayerDto(
     @SerialName("location")
     val location: PlayerLocationDto?,
     @SerialName("average_rating")
-    val averageRating: Any? // Can be String or Number
+    val averageRating: JsonElement? // Can be String or Number
 )
 
 @Serializable
@@ -291,13 +293,10 @@ fun MatchDto.toDomain(): Match {
         currency = currency ?: "EGP", // Default to EGP if missing
         status = status ?: "active",
         name = name ?: "Match #$id",
-        playersPerSide = try {
-            when (val v = playersPerSide) {
-                is Number -> v.toInt()
-                is String -> v.toIntOrNull() ?: 0
-                else -> 0
-            }
-        } catch (e: Exception) { 0 },
+        playersPerSide = playersPerSide?.let {
+            if (it is kotlinx.serialization.json.JsonPrimitive) it.content.toIntOrNull() ?: 0
+            else 0
+        } ?: 0,
         startTime = startTime ?: "",
         endTime = endTime ?: "",
         about = About,
@@ -315,27 +314,19 @@ fun MatchDto.toDomain(): Match {
         playersCount = playersCount ?: 0,
         blueTeamPlayersCount = whiteTeamPlayersCount ?: 0,
         redTeamPlayersCount = darkTeamPlayersCount ?: 0,
-        paidOnline = when (paidOnline) {
-            is Boolean -> paidOnline
-            is Number -> paidOnline.toInt() == 1
-            is String -> paidOnline.lowercase() == "true" || paidOnline == "1"
-            else -> true // default
-        },
-        refund = when (refund) {
-            is Boolean -> refund
-            is Number -> refund.toInt() == 1
-            is String -> refund.lowercase() == "true" || refund == "1"
-            else -> false // default
-        },
+        paidOnline = paidOnline?.let {
+            if (it is JsonPrimitive) {
+                it.content.lowercase() == "true" || it.content == "1"
+            } else true
+        } ?: true,
+        refund = refund?.let {
+            if (it is JsonPrimitive) {
+                it.content.lowercase() == "true" || it.content == "1"
+            } else false
+        } ?: false,
         createdAt = createdAt ?: "",
         updatedAt = updatedAt ?: "",
-        totalPrice = try {
-            when (val v = totalPrice) {
-                is Number -> v.toDouble()
-                is String -> v.toDoubleOrNull() ?: 0.0
-                else -> 0.0
-            }
-        } catch (e: Exception) { 0.0 },
+        totalPrice = totalPrice ?: 0.0,
         distance = distance
     )
 }
@@ -372,19 +363,15 @@ fun PlaygroundDto.toDomain(): Playground {
         disabilityReceptionArea = disabilityReceptionArea ?: false,
         disabilityDoorways = disabilityDoorways ?: false,
         disabilityEmergencyExits = disabilityEmergencyExits ?: false,
-        averageRating = try {
-            when (averageRating) {
-                is Number -> averageRating.toDouble()
-                is String -> averageRating.toDoubleOrNull() ?: 0.0
-                else -> 0.0
-            }
-        } catch (e: Exception) { 0.0 },
-        isActive = when (status) {
-            is Boolean -> status
-            is String -> status.lowercase() == "active" || status.lowercase() == "true"
-            is Number -> status.toInt() == 1
-            else -> true // default to active if unknown
-        }
+        averageRating = averageRating?.let {
+            if (it is kotlinx.serialization.json.JsonPrimitive) it.content.toDoubleOrNull() ?: 0.0
+            else 0.0
+        } ?: 0.0,
+        isActive = status?.let {
+            if (it is kotlinx.serialization.json.JsonPrimitive) {
+                it.content.lowercase() == "active" || it.content.lowercase() == "true" || it.content == "1"
+            } else true
+        } ?: true
     )
 }
 
@@ -407,13 +394,10 @@ fun OrganizerDto.toDomain(): Organizer {
         phone = phone ?: "",
         image = image ?: "",
         gender = gender,
-        averageRating = try {
-            when (averageRating) {
-                is Number -> averageRating.toDouble()
-                is String -> averageRating.toDoubleOrNull() ?: 0.0
-                else -> 0.0
-            }
-        } catch (e: Exception) { 0.0 }
+        averageRating = averageRating?.let {
+            if (it is kotlinx.serialization.json.JsonPrimitive) it.content.toDoubleOrNull() ?: 0.0
+            else 0.0
+        } ?: 0.0
     )
 }
 
@@ -429,12 +413,9 @@ fun PlayerDto.toDomain(): Player {
         gender = gender,
         teamSide = teamSide,
         position = location?.name,
-        averageRating = try {
-            when (averageRating) {
-                is Number -> averageRating.toDouble()
-                is String -> averageRating.toDoubleOrNull() ?: 0.0
-                else -> 0.0
-            }
-        } catch (e: Exception) { 0.0 }
+        averageRating = averageRating?.let {
+            if (it is kotlinx.serialization.json.JsonPrimitive) it.content.toDoubleOrNull() ?: 0.0
+            else 0.0
+        } ?: 0.0
     )
 }

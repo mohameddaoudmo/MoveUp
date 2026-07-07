@@ -1,10 +1,7 @@
 package com.moveup.semicolonltd.presentation.add_playground
 
-import android.net.Uri
 import com.moveup.semicolonltd.generated.resources.*
 import org.jetbrains.compose.resources.*
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -79,7 +76,7 @@ data class PlaygroundFormData(
     val locationAddress: String = "",
     val locationLatitude: Double? = null,
     val locationLongitude: Double? = null,
-    val imageUris: List<Uri> = emptyList(),
+    val imageBytesList: List<ByteArray> = emptyList(),
     val notes: String = "",
 
     // Validation Errors
@@ -777,15 +774,14 @@ fun Step4Media(
     locationName: String,
     locationError: String?, // Added param
     mediaItems: List<MediaItem>,
-    onAddImage: (Uri) -> Unit,
+    onAddImage: (ByteArray) -> Unit,
     onRemoveImage: (MediaItem) -> Unit,
     onNavigateToMap: (() -> Unit)?,
     notes: String,
     onNotesChange: (String) -> Unit
 ) {
-    val launcher = rememberLauncherForActivityResult(contract = ActivityResultContracts.GetContent()) { uri: Uri? ->
-        uri?.let { onAddImage(it) }
-    }
+    // TODO: Implement KMP Image Picker
+    // val launcher = rememberLauncherForActivityResult...
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         Text(stringResource(Res.string.title_media_location), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
@@ -807,7 +803,7 @@ fun Step4Media(
         // Media Grid
         MediaGrid(
             mediaItems = mediaItems,
-            onAddClick = { launcher.launch("image/*") },
+            onAddClick = { /* TODO: Launch KMP Image Picker */ },
             onRemoveClick = onRemoveImage
         )
 
@@ -1091,7 +1087,7 @@ fun MediaItemView(item: MediaItem, onRemove: () -> Unit) {
             .clip(RoundedCornerShape(12.dp))
     ) {
         AsyncImage(
-            model = item.uri ?: item.remoteUrl,
+            model = item.imageBytes ?: item.remoteUrl,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop

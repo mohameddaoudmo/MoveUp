@@ -268,7 +268,7 @@ fun PlaygroundMasterWizard(
                                 onOpenMap = onNavigateToMap,
                                 onPhoneCountryCodeChange = { viewModel.updatePlaygroundPhoneCountryCode(it) }
                             )
-                            3 -> MasterStep1Content(imageUri, { viewModel.updateImageBytes(it) }, imageError)
+                            3 -> MasterStep1Content(imageBytes, { viewModel.updateImageBytes(it) }, imageError)
                             4 -> {
                                 val sports = remember(categories) {
                                     categories.map { category ->
@@ -313,8 +313,8 @@ fun PlaygroundMasterWizard(
 
 @Composable
 fun MasterStep1Content(
-    imageUri: android.net.ByteArray?,
-    onImageChange: (android.net.ByteArray?) -> Unit,
+    imageBytes: ByteArray?,
+    onImageChange: (ByteArray?) -> Unit,
     imageError: String?
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {

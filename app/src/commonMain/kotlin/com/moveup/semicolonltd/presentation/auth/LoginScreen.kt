@@ -69,7 +69,7 @@ fun LoginScreen(
         when(val state = loginState) {
             is Resource.Success -> {
                 // Determine message to show
-                val message = state.data?.message ?: org.jetbrains.compose.resources."Login successful"
+                val message = state.data?.message ?: "Login successful"
                 // Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                 
                 // Extract user and role from API response

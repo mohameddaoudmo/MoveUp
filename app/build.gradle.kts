@@ -214,3 +214,8 @@ compose.resources {
     packageOfResClass = "com.moveup.semicolonltd.generated.resources"
     generateResClass = always
 }
+
+configurations.all {
+    resolutionStrategy.force("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+    resolutionStrategy.force("org.jetbrains.kotlinx:kotlinx-serialization-core:1.6.3")
+}

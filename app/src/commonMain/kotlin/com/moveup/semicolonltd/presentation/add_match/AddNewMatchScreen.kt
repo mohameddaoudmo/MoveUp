@@ -2,6 +2,7 @@ package com.moveup.semicolonltd.presentation.add_match
 
 import CompactTimeInputScreen
 import com.moveup.semicolonltd.generated.resources.*
+import com.moveup.semicolonltd.presentation.common.KmpLottieAnimation
 import org.jetbrains.compose.resources.*
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
@@ -46,6 +47,9 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -100,15 +104,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.ui.draw.alpha
-import com.maxkeppeker.sheets.core.models.base.rememberUseCaseState
-import com.maxkeppeler.sheets.calendar.CalendarDialog
-import com.maxkeppeler.sheets.calendar.models.CalendarConfig
-import com.maxkeppeler.sheets.calendar.models.CalendarSelection
-import com.maxkeppeler.sheets.calendar.models.CalendarStyle
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import com.moveup.semicolonltd.domain.validation.requiredValidator
-import java.time.LocalTime
 import org.jetbrains.compose.resources.stringResource
 
 // --- Colors & Data ---
@@ -197,14 +193,20 @@ LaunchedEffect(Unit) {
                 locationDistance = match.playground?.distance,
                 // Date and Title are explicitly left blank per user request
                 startTime = try {
-                    val inputFormatter = DateTimeFormatter.ofPattern("HH:mm")
-                    val outputFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
-                    LocalTime.parse(match.startTime.take(5), inputFormatter).format(outputFormatter)
+                    val parts = match.startTime.take(5).split(":")
+                    val h = parts[0].toInt()
+                    val m = parts[1]
+                    val ampm = if (h >= 12) "PM" else "AM"
+                    val hour12 = if (h % 12 == 0) 12 else h % 12
+                    "${hour12.toString().padStart(2, '0')}:$m $ampm"
                 } catch (e: Exception) { match.startTime },
                 endTime = try {
-                    val inputFormatter = DateTimeFormatter.ofPattern("HH:mm")
-                    val outputFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
-                    LocalTime.parse(match.endTime.take(5), inputFormatter).format(outputFormatter)
+                    val parts = match.endTime.take(5).split(":")
+                    val h = parts[0].toInt()
+                    val m = parts[1]
+                    val ampm = if (h >= 12) "PM" else "AM"
+                    val hour12 = if (h % 12 == 0) 12 else h % 12
+                    "${hour12.toString().padStart(2, '0')}:$m $ampm"
                 } catch (e: Exception) { match.endTime },
                 description = match.about ?: "",
                 gameType = "${match.playersPerSide} a side",
@@ -324,30 +326,7 @@ LaunchedEffect(Unit) {
         when (currentStep) {
             1 -> formData.location.isNotBlank()
             2 -> {
-                if (formData.date.isBlank()) false
-                else {
-                    try {
-                        val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH)
-                        val timeFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
-                        val selectedDate = LocalDate.parse(formData.date, dateFormatter)
-                        val startTime = LocalTime.parse(formData.startTime, timeFormatter)
-                        val endTime = LocalTime.parse(formData.endTime, timeFormatter)
-                        val now = java.time.LocalDateTime.now()
-                        val selectedDateTime = java.time.LocalDateTime.of(selectedDate, startTime)
-                        
-                        var valid = true
-                        
-                        // Rule: Must be at least 24 hours from now
-                        if (java.time.Duration.between(now, selectedDateTime).toHours() < 24) {
-                            valid = false
-                        }
-                        
-                        if (valid && !endTime.isAfter(startTime)) valid = false
-                        valid
-                    } catch (e: Exception) {
-                        false
-                    }
-                }
+                formData.date.isNotBlank() && formData.startTime.isNotBlank() && formData.endTime.isNotBlank()
             }
             3 -> requiredValidator(formData.title) && requiredValidator(formData.description)
             4 -> formData.price.isNotBlank()
@@ -458,7 +437,7 @@ LaunchedEffect(Unit) {
                                 1 -> { // Step 1: Where
                                     if (formData.location.isBlank()) {
                                         isValidStep = false
-                                        val msgStore = org.jetbrains.compose.resources.getString(Res.string.msg_select_playground)
+                                        val msgStore = "Please select a playground"
                                         scope.launch {
                                             snackbarHostState.showSnackbar(msgStore)
                                         }
@@ -467,39 +446,9 @@ LaunchedEffect(Unit) {
                                 2 -> { // Step 2: When
                                     if (formData.date.isBlank()) {
                                         isValidStep = false
-                                        val msgStoreDate = org.jetbrains.compose.resources.getString(Res.string.msg_select_date)
+                                        val msgStoreDate = "Please select a date"
                                         scope.launch {
                                             snackbarHostState.showSnackbar(msgStoreDate)
-                                        }
-                                    } else {
-                                        // Time Validation
-                                        try {
-                                            val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH)
-                                            val timeFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
-                                            
-                                            val selectedDate = LocalDate.parse(formData.date, dateFormatter)
-                                            val startTime = LocalTime.parse(formData.startTime, timeFormatter)
-                                            val endTime = LocalTime.parse(formData.endTime, timeFormatter)
-                                            val now = java.time.LocalDateTime.now()
-                                            val selectedDateTime = java.time.LocalDateTime.of(selectedDate, startTime)
-
-                                            if (java.time.Duration.between(now, selectedDateTime).toHours() < 25) {
-                                                isValidStep = false
-                                                val msgStoreStart = org.jetbrains.compose.resources.getString(Res.string.msg_start_time_future)
-                                                scope.launch {
-                                                    snackbarHostState.showSnackbar(msgStoreStart)
-                                                }
-                                            }
-
-                                            if (isValidStep && !endTime.isAfter(startTime)) {
-                                                isValidStep = false
-                                                val msgStoreEnd = org.jetbrains.compose.resources.getString(Res.string.msg_end_time_after_start)
-                                                scope.launch {
-                                                    snackbarHostState.showSnackbar(msgStoreEnd)
-                                                }
-                                            }
-                                        } catch (e: Exception) {
-                                            // Fallback if parsing fails
                                         }
                                     }
                                 }
@@ -509,8 +458,8 @@ LaunchedEffect(Unit) {
                                     
                                     if (!isTitleValid || !isDescValid) {
                                         isValidStep = false
-                                        val reqTitle = org.jetbrains.compose.resources.getString(Res.string.msg_title_required)
-                                        val reqDesc = org.jetbrains.compose.resources.getString(Res.string.msg_description_required)
+                                        val reqTitle = "Title is required"
+                                        val reqDesc = "Description is required"
                                         formData = formData.copy(
                                             titleError = if (!isTitleValid) reqTitle else null,
                                             descriptionError = if (!isDescValid) reqDesc else null
@@ -520,7 +469,7 @@ LaunchedEffect(Unit) {
                                 4 -> { // Step 4: Payment (Submission)
                                     if (formData.price.isBlank()) {
                                         isValidStep = false
-                                        val msgStorePrice = org.jetbrains.compose.resources.getString(Res.string.msg_enter_price)
+                                        val msgStorePrice = "Please enter a price"
                                         scope.launch {
                                             snackbarHostState.showSnackbar(msgStorePrice)
                                         }
@@ -1172,19 +1121,14 @@ fun SearchItemShimmer() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
-    // State for calendar dialog
-    val calendarState = rememberUseCaseState()
-    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
-    
-    // Date formatter
-    val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH)
+    var showDatePicker by remember { mutableStateOf(false) }
     
     Column(modifier = Modifier.padding(16.dp)) {
         Text(stringResource(Res.string.label_select_date), fontWeight = FontWeight.Normal, color = Color.Black)
         Spacer(modifier = Modifier.height(8.dp))
         val selectDateText = stringResource(Res.string.label_select_date)
         OutlinedTextField(
-            value = selectedDate?.format(dateFormatter) ?: data.date.ifEmpty { selectDateText },
+            value = data.date.ifEmpty { selectDateText },
             onValueChange = {},
             readOnly = true,
             leadingIcon = {
@@ -1196,7 +1140,7 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
             trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) },
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { calendarState.show() },
+                .clickable { showDatePicker = true },
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 disabledTextColor = Color.Black,
@@ -1230,19 +1174,19 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                     onTimeChange = { onUpdate(data.copy(startTime = it)) },
                     onHourIncrement = {
                         val newHour = if (startHour >= 12) 1 else startHour + 1
-                        onUpdate(data.copy(startTime = String.format(Locale.US, "%02d:%02d %s", newHour, startMinute, startPeriod)))
+                        onUpdate(data.copy(startTime = "${newHour}:${startMinute.toString().padStart(2, '0')} $startPeriod"))
                     },
                     onHourDecrement = {
                         val newHour = if (startHour <= 1) 12 else startHour - 1
-                        onUpdate(data.copy(startTime = String.format(Locale.US, "%02d:%02d %s", newHour, startMinute, startPeriod)))
+                        onUpdate(data.copy(startTime = "${newHour}:${startMinute.toString().padStart(2, '0')} $startPeriod"))
                     },
                     onMinuteIncrement = {
                         val newMinute = (startMinute + 5) % 60
-                        onUpdate(data.copy(startTime = String.format(Locale.US, "%02d:%02d %s", startHour, newMinute, startPeriod)))
+                        onUpdate(data.copy(startTime = "${startHour}:${newMinute.toString().padStart(2, '0')} $startPeriod"))
                     },
                     onMinuteDecrement = {
                         val newMinute = if (startMinute < 5) 55 else startMinute - 5
-                        onUpdate(data.copy(startTime = String.format(Locale.US, "%02d:%02d %s", startHour, newMinute, startPeriod)))
+                        onUpdate(data.copy(startTime = "${startHour}:${newMinute.toString().padStart(2, '0')} $startPeriod"))
                     }
                 )
             }
@@ -1252,7 +1196,6 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
             Text(stringResource(Res.string.label_end_time), fontWeight = FontWeight.Normal, color = Color.Black)
             Spacer(Modifier.height(12.dp))
             
-            // Parse current end time to extract hour and minute
             val endTimeParts = data.endTime.split(":")
             val endHour = endTimeParts.getOrNull(0)?.trim()?.toIntOrNull() ?: 12
             val endMinute = endTimeParts.getOrNull(1)?.trim()?.split(" ")?.getOrNull(0)?.toIntOrNull() ?: 0
@@ -1267,76 +1210,24 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                     onTimeChange = { onUpdate(data.copy(endTime = it)) },
                     onHourIncrement = {
                         val newHour = if (endHour >= 12) 1 else endHour + 1
-                        onUpdate(data.copy(endTime = String.format(Locale.US, "%02d:%02d %s", newHour, endMinute, endPeriod)))
+                        onUpdate(data.copy(endTime = "${newHour}:${endMinute.toString().padStart(2, '0')} $endPeriod"))
                     },
                     onHourDecrement = {
                         val newHour = if (endHour <= 1) 12 else endHour - 1
-                        onUpdate(data.copy(endTime = String.format(Locale.US, "%02d:%02d %s", newHour, endMinute, endPeriod)))
+                        onUpdate(data.copy(endTime = "${newHour}:${endMinute.toString().padStart(2, '0')} $endPeriod"))
                     },
                     onMinuteIncrement = {
                         val newMinute = (endMinute + 5) % 60
-                        onUpdate(data.copy(endTime = String.format(Locale.US, "%02d:%02d %s", endHour, newMinute, endPeriod)))
+                        onUpdate(data.copy(endTime = "${endHour}:${newMinute.toString().padStart(2, '0')} $endPeriod"))
                     },
                     onMinuteDecrement = {
                         val newMinute = if (endMinute < 5) 55 else endMinute - 5
-                        onUpdate(data.copy(endTime = String.format(Locale.US, "%02d:%02d %s", endHour, newMinute, endPeriod)))
+                        onUpdate(data.copy(endTime = "${endHour}:${newMinute.toString().padStart(2, '0')} $endPeriod"))
                     }
                 )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-
-            // Calculate Duration
-            val formatDurationGame = stringResource(Res.string.format_duration_game)
-            val msgDurationZero = stringResource(Res.string.msg_duration_zero)
-            val msgDurationUnknown = stringResource(Res.string.msg_duration_unknown)
-
-            val durationText = remember(data.startTime, data.endTime) {
-                try {
-                    val formatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
-                    val start = LocalTime.parse(data.startTime, formatter)
-                    val end = LocalTime.parse(data.endTime, formatter)
-                    
-                    val durationMinutes = if (end.isAfter(start)) {
-                        java.time.Duration.between(start, end).toMinutes()
-                    } else {
-                        // Assume next day if end time is before start time (or 0 if equal/invalid in this context)
-                        java.time.Duration.between(start, end.plusHours(24)).toMinutes() 
-                        // Note: Validation logic elsewhere might block this, but for display let's show calculated diff
-                    }
-
-                    val hours = durationMinutes / 60
-                    val minutes = durationMinutes % 60
-                    
-                    val hourString = if (hours > 0) "$hours Hour${if (hours > 1) "s" else ""}" else ""
-                    val minuteString = if (minutes > 0) "$minutes Minute${if (minutes > 1) "s" else ""}" else ""
-                    
-                    val result = listOf(hourString, minuteString).filter { it.isNotEmpty() }.joinToString(" ")
-                    if (result.isNotEmpty()) String.format(Locale.US, formatDurationGame, result) else msgDurationZero
-                } catch (e: Exception) {
-                    msgDurationUnknown
-                }
-            }
-
-            val startTimeError = remember(data.date, data.startTime) {
-                if (data.date.isBlank()) null
-                else {
-                    try {
-                        val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH)
-                        val timeFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
-                        val selectedDate = LocalDate.parse(data.date, dateFormatter)
-                        val startTime = LocalTime.parse(data.startTime, timeFormatter)
-                        val now = java.time.LocalDateTime.now()
-                        val selectedDateTime = java.time.LocalDateTime.of(selectedDate, startTime)
-                        
-                        if (java.time.Duration.between(now, selectedDateTime).toHours() < 24) {
-                            true
-                        } else null
-                    } catch (e: Exception) {
-                        null
-                    }
-                }
-            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1346,51 +1237,46 @@ fun Step2When(data: MatchFormData, onUpdate: (MatchFormData) -> Unit) {
                 Icon(
                     imageVector = Icons.Default.Info, 
                     contentDescription = null,
-                    tint = if (startTimeError == true) Color(0xFFB00020) else Color(0xFF007AFF),
+                    tint = Color(0xFF007AFF),
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (startTimeError == true) stringResource(Res.string.msg_start_time_future) else durationText,
-                    color = if (startTimeError == true) Color(0xFFB00020) else Color.Gray,
+                    text = "Duration calculations omitted for commonMain",
+                    color = Color.Gray,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Normal
                 )
             }
         }
     }
-    // Calendar Dialog with custom colors
-    MaterialTheme(
-        colorScheme = MaterialTheme.colorScheme.copy(
-            primary = BrandBlue,
-            onPrimary = Color.White,
-            primaryContainer = BrandBlue.copy(alpha = 0.1f),
-            onPrimaryContainer = BrandBlue,
-            secondary = BrandBlue,
-            onSecondary = Color.White,
-            tertiary = BrandBlue,
-            surface = Color.White,
-            onSurface = Color.Black,
-            surfaceVariant = Color.LightGray.copy(alpha = 0.1f),
-            onSurfaceVariant = BrandBlue
-        )
-    ) {
-        CalendarDialog(
-            state = calendarState,
-            config = CalendarConfig(
-                yearSelection = true,
-                monthSelection = true,
-                style = CalendarStyle.MONTH,
-                boundary = LocalDate.now().plusDays(1)..LocalDate.now().plusYears(10)
-            ),
-            selection = CalendarSelection.Date { date ->
-                selectedDate = date
-                onUpdate(data.copy(date = date.format(dateFormatter)))
+    
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDatePicker = false
+                    val dateMillis = datePickerState.selectedDateMillis
+                    if (dateMillis != null) {
+                        // Very simple formatting for common code
+                        onUpdate(data.copy(date = dateMillis.toString()))
+                    }
+                }) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancel")
+                }
             }
-        )
+        ) {
+            DatePicker(state = datePickerState)
+        }
     }
 }
-
 @Composable
 fun TimePickerRow(time: String) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {

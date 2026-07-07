@@ -1,7 +1,8 @@
-﻿package com.moveup.semicolonltd.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class ValidateResponseDto(
@@ -10,7 +11,7 @@ data class ValidateResponseDto(
     @SerialName("message")
     val message: String,
     @SerialName("data")
-    val data: Any? = null,
+    val data: JsonElement? = null,
     @SerialName("error")
-    val error: Map<String, Any>? = null
+    val error: Map<String, JsonElement>? = null
 )

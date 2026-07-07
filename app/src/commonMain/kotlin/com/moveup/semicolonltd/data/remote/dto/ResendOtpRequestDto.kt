@@ -1,4 +1,6 @@
-﻿package com.moveup.semicolonltd.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
+
+import kotlinx.serialization.Serializable
 
 @Serializable
 data class ResendOtpRequestDto(

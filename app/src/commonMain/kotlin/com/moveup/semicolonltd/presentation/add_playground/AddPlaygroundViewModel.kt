@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.moveup.semicolonltd.domain.repository.PlaygroundRepository
 import com.moveup.semicolonltd.domain.repository.Result
-import org.koin.core.annotation.KoinViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -21,7 +20,6 @@ data class MediaItem(
     val error: String? = null
 )
 
-@KoinViewModel
 class AddPlaygroundViewModel constructor(
     private val repository: PlaygroundRepository,
     private val userPreferencesManager: com.moveup.semicolonltd.data.local.UserPreferencesManager,
@@ -203,45 +201,43 @@ class AddPlaygroundViewModel constructor(
         )
     }
 
-    fun addImage(uri: Uri) {
-        val newItem = MediaItem(uri = uri, isLoading = true)
+    fun addImage(imageBytes: ByteArray) {
+        val newItem = MediaItem(imageBytes = imageBytes, isLoading = true)
         _mediaItems.update { it + newItem }
-        uploadImage(newItem, uri)
+        uploadImage(newItem, imageBytes)
     }
 
     fun removeImage(item: MediaItem) {
         _mediaItems.update { it - item }
     }
 
-    private fun uploadImage(item: MediaItem, uri: Uri) = viewModelScope.launch {
+    private fun uploadImage(item: MediaItem, imageBytes: ByteArray) = viewModelScope.launch {
         try {
-            val file = withContext(Dispatchers.IO) {
-                uriToFile(uri)
+            val token = userPreferencesManager.authToken.first()
+            if (token.isNullOrEmpty()) {
+                updateItemInList(item.id) {
+                    it.copy(isLoading = false, error = "Authentication required")
+                }
+                return@launch
             }
 
-            if (file != null) {
-                when (val result = repository.uploadMedia(file)) {
-                    is Result.Success -> {
-                        updateItemInList(item.id) {
-                            it.copy(
-                                isLoading = false, 
-                                remoteUrl = result.data.data.url, 
-                                tempPath = result.data.data.tempPath,
-                                error = null
-                            )
-                        }
+            when (val result = repository.uploadMedia(token, imageBytes)) {
+                is Result.Success -> {
+                    updateItemInList(item.id) {
+                        it.copy(
+                            isLoading = false, 
+                            remoteUrl = result.data.data.url, 
+                            tempPath = result.data.data.tempPath,
+                            error = null
+                        )
                     }
-                    is Result.Error -> {
-                        updateItemInList(item.id) {
-                            it.copy(isLoading = false, error = result.exception.message ?: "Unknown error")
-                        }
+                }
+                is Result.Error -> {
+                    updateItemInList(item.id) {
+                        it.copy(isLoading = false, error = result.exception.message ?: "Unknown error")
                     }
-                    else -> {} // Loading state already set
                 }
-            } else {
-                updateItemInList(item.id) {
-                    it.copy(isLoading = false, error = "Failed to process file")
-                }
+                else -> {} // Loading state already set
             }
         } catch (e: Exception) {
             updateItemInList(item.id) {
@@ -253,21 +249,6 @@ class AddPlaygroundViewModel constructor(
     private fun updateItemInList(id: String, update: (MediaItem) -> MediaItem) {
         _mediaItems.update { list ->
             list.map { if (it.id == id) update(it) else it }
-        }
-    }
-
-    private fun uriToFile(uri: Uri): File? {
-        return try {
-            val contentResolver = application.contentResolver
-            val inputStream = contentResolver.openInputStream(uri) ?: return null
-            val file = File.createTempFile("upload_${System.currentTimeMillis()}", ".jpg", application.cacheDir)
-            FileOutputStream(file).use { outputStream ->
-                inputStream.copyTo(outputStream)
-            }
-            file
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
         }
     }
 

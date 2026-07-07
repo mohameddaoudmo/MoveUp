@@ -141,14 +141,8 @@ class UserRepositoryImpl constructor(
             val response = api.getProfile(formattedToken)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Validation Error",
+                message = e.message ?: "Validation Error",
                 data = null
             ))
         } catch (e: IOException) {
@@ -166,14 +160,8 @@ class UserRepositoryImpl constructor(
             val response = api.getAverageRating(formattedToken)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Validation Error",
+                message = e.message ?: "Validation Error",
                 data = null
             ))
         } catch (e: IOException) {
@@ -190,14 +178,8 @@ class UserRepositoryImpl constructor(
             val response = api.getSettings()
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Validation Error",
+                message = e.message ?: "Validation Error",
                 data = null
             ))
         } catch (e: IOException) {
@@ -214,14 +196,8 @@ class UserRepositoryImpl constructor(
             val response = api.getReviews(reviewableId = userId)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Validation Error",
+                message = e.message ?: "Validation Error",
                 data = null
             ))
         } catch (e: IOException) {
@@ -241,14 +217,8 @@ class UserRepositoryImpl constructor(
             val response = api.getUpcomingMatches(formattedToken, userId = userId)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Something went wrong",
+                message = e.message ?: "Something went wrong",
                 data = null
             ))
         } catch (e: IOException) {
@@ -265,14 +235,8 @@ class UserRepositoryImpl constructor(
             val response = api.getPlayedMatches(userId = userId)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Something went wrong",
+                message = e.message ?: "Something went wrong",
                 data = null
             ))
         } catch (e: IOException) {
@@ -296,15 +260,9 @@ class UserRepositoryImpl constructor(
             val response = api.login(request)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Invalid Credentials",
-                data = errorData
+                message = e.message ?: "Invalid Credentials",
+                data = null
             ))
         } catch (e: IOException) {
             emit(Resource.Error(
@@ -320,15 +278,9 @@ class UserRepositoryImpl constructor(
             val response = api.validateRequest(request)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.ValidateResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Validation Error",
-                data = errorData
+                message = e.message ?: "Validation Error",
+                data = null
             ))
         } catch (e: IOException) {
             emit(Resource.Error(
@@ -373,15 +325,9 @@ class UserRepositoryImpl constructor(
             val response = api.verifyOtpPassword(request)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Validation Error",
-                data = errorData
+                message = e.message ?: "Validation Error",
+                data = null
             ))
         } catch (e: IOException) {
             emit(Resource.Error(
@@ -398,15 +344,9 @@ class UserRepositoryImpl constructor(
             val response = api.resendOtp(request)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Could not resend OTP",
-                data = errorData
+                message = e.message ?: "Could not resend OTP",
+                data = null
             ))
         } catch (e: IOException) {
             emit(Resource.Error(
@@ -423,15 +363,9 @@ class UserRepositoryImpl constructor(
             val response = api.forgetPassword(request)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Validation Error",
-                data = errorData
+                message = e.message ?: "Validation Error",
+                data = null
             ))
         } catch (e: IOException) {
             emit(Resource.Error(
@@ -453,15 +387,9 @@ class UserRepositoryImpl constructor(
             val response = api.resetPassword(request)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Validation Error",
-                data = errorData
+                message = e.message ?: "Validation Error",
+                data = null
             ))
         } catch (e: IOException) {
             emit(Resource.Error(
@@ -477,15 +405,9 @@ class UserRepositoryImpl constructor(
             val response = api.getProfileById(userId)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.ProfileByIdResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Failed to load profile",
-                data = errorData
+                message = e.message ?: "Failed to load profile",
+                data = null
             ))
         } catch (e: IOException) {
             emit(Resource.Error(
@@ -501,15 +423,9 @@ class UserRepositoryImpl constructor(
             val response = api.getAverageRatingById(userId)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AverageRatingByIdResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Failed to load rating",
-                data = errorData
+                message = e.message ?: "Failed to load rating",
+                data = null
             ))
         } catch (e: IOException) {
             emit(Resource.Error(
@@ -541,15 +457,9 @@ class UserRepositoryImpl constructor(
             val response = api.updateNotificationSettings(formattedToken, request)
             emit(Resource.Success(response))
         } catch (e: Exception) {
-             val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Failed to update settings",
-                data = errorData
+                message = e.message ?: "Failed to update settings",
+                data = null
             ))
         } catch (e: IOException) {
             emit(Resource.Error(
@@ -566,14 +476,8 @@ class UserRepositoryImpl constructor(
             val response = api.getOrganizerDashboard(formattedToken)
             emit(Resource.Success(response.toDomain()))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Failed to load dashboard data",
+                message = e.message ?: "Failed to load dashboard data",
                 data = null
             ))
         } catch (e: IOException) {
@@ -599,14 +503,8 @@ class UserRepositoryImpl constructor(
             )
             emit(Resource.Success(response))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Something went wrong",
+                message = e.message ?: "Something went wrong",
                 data = null
             ))
         } catch (e: IOException) {
@@ -630,14 +528,8 @@ class UserRepositoryImpl constructor(
             )
             emit(Resource.Success(response.toDomain()))
         } catch (e: Exception) {
-            val errorBody = e.response()?.errorBody()?.string()
-            val errorData = try {
-                Gson().fromJson(errorBody, com.moveup.semicolonltd.data.remote.dto.AuthResponseDto::class.java)
-            } catch (ex: Exception) {
-                null
-            }
             emit(Resource.Error(
-                message = errorData?.message ?: "Failed to load specific dashboard data",
+                message = e.message ?: "Failed to load specific dashboard data",
                 data = null
             ))
         } catch (e: IOException) {
