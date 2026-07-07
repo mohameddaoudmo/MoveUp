@@ -28,16 +28,9 @@ class MoveUpApplication : Application() {
         }
 
         // Initialize Koin
-        startKoin {
+        com.moveup.semicolonltd.di.initKoin {
             androidLogger()
             androidContext(this@MoveUpApplication)
-            modules(
-                com.moveup.semicolonltd.di.AppModule().module,
-                com.moveup.semicolonltd.di.DataStoreModule().module,
-                com.moveup.semicolonltd.di.DatabaseModule().module,
-                com.moveup.semicolonltd.di.NetworkModule().module,
-                com.moveup.semicolonltd.di.RepositoryModule().module
-            )
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.moveup.semicolonltd
 
+import com.moveup.semicolonltd.di.dataStore
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -65,8 +66,9 @@ class MainActivity : ComponentActivity() {
 
     private var currentAppLanguage: String = "en"
 
+
     override fun attachBaseContext(newBase: android.content.Context) {
-        val userPrefs = com.moveup.semicolonltd.data.local.UserPreferencesManager(newBase)
+        val userPrefs = com.moveup.semicolonltd.data.local.UserPreferencesManager(newBase.dataStore)
         currentAppLanguage = runBlocking { userPrefs.language.first() }
         super.attachBaseContext(LocaleHelper.wrap(newBase, currentAppLanguage))
     }

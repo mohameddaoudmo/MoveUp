@@ -81,6 +81,9 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutines.core)
+
+            // DataStore
+            implementation(libs.datastore.preferences)
         }
 
         androidMain.dependencies {
@@ -104,7 +107,7 @@ kotlin {
             implementation(libs.room.ktx)
 
             // DataStore
-            implementation(libs.datastore.preferences)
+            // Moved to commonMain
 
             // Google Maps (Android only)
             implementation(libs.maps.compose)
