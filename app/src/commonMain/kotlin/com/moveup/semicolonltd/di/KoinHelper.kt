@@ -8,7 +8,11 @@ import org.koin.ksp.generated.defaultModule
 
 expect fun platformModule(): Module
 
+private var koinAlreadyInitialized = false
+
 fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
+    if (koinAlreadyInitialized) return
+    koinAlreadyInitialized = true
     startKoin {
         appDeclaration()
         modules(

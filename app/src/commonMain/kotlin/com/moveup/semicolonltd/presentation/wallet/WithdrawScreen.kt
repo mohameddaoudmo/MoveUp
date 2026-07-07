@@ -20,7 +20,7 @@ import com.moveup.semicolonltd.presentation.common.KmpLottieAnimation
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -40,7 +40,7 @@ fun WithdrawScreen(
     onProfileClick: () -> Unit = {},
     viewModel: WalletViewModel = koinViewModel()
 ) {
-    val context = LocalContext.current
+
     var amountText by remember { mutableStateOf("") }
 
     val balanceState by viewModel.balanceState.collectAsState()
@@ -91,7 +91,7 @@ fun WithdrawScreen(
     val feePercentage = refundFees.removeSuffix("%").toDoubleOrNull() ?: 2.9
     val totalFee = rawAmount * (feePercentage / 100)
     val netAmount = (rawAmount - totalFee).coerceAtLeast(0.0)
-    val displayNetAmount = if (netAmount % 1.0 == 0.0) netAmount.toInt().toString() else "%.2f".format(netAmount)
+    val displayNetAmount = if (netAmount % 1.0 == 0.0) netAmount.toInt().toString() else netAmount.formatAmount()
 
     val isEnabled = amountText.isNotEmpty() && rawAmount > 0
     val isLoading = withdrawState is WithdrawState.Loading

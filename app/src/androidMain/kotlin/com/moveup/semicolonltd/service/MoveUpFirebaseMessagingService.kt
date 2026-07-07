@@ -43,7 +43,7 @@ class MoveUpFirebaseMessagingService : FirebaseMessagingService() {
         // Assuming your backend sends type="chat" or similar, or just block if matchId matches.
         if (matchId.isNotEmpty() && matchId == com.moveup.semicolonltd.util.MatchChatBus.currentActiveMatchId) {
             Log.d(TAG, "Suppressing Push Notification: User is currently viewing match chat $matchId")
-            com.moveup.semicolonltd.util.MatchChatBus.emitMessage(remoteMessage)
+            com.moveup.semicolonltd.util.MatchChatBus.emitMessage(com.moveup.semicolonltd.util.ChatMessage(remoteMessage.data))
             return
         }
 

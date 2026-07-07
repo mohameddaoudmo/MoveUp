@@ -10,7 +10,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.koin.android.annotation.KoinViewModel
 
+@KoinViewModel
 class SignUpViewModel constructor(
     private val userPreferencesManager: UserPreferencesManager,
     private val userRepository: UserRepository,
@@ -413,10 +415,11 @@ class SignUpViewModel constructor(
     fun validateStep3(): Boolean {
         var isValid = true
         
+        val emailRegex = "[a-zA-Z0-9._-]+@[a-z0-9.-]+\\.[a-z]{2,}".toRegex()
         if (_email.value.isBlank()) {
             _emailError.value = "Email is required"
             isValid = false
-        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(_email.value).matches()) {
+        } else if (!emailRegex.matches(_email.value)) {
              _emailError.value = "Invalid email address"
              isValid = false
         }
@@ -457,10 +460,11 @@ class SignUpViewModel constructor(
     fun validateManagerStep1(): Boolean {
         var isValid = true
         
+        val emailRegex = "[a-zA-Z0-9._-]+@[a-z0-9.-]+\\.[a-z]{2,}".toRegex()
         if (_email.value.isBlank()) {
             _emailError.value = "Email is required"
             isValid = false
-        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(_email.value).matches()) {
+        } else if (!emailRegex.matches(_email.value)) {
              _emailError.value = "Invalid email address"
              isValid = false
         }
@@ -632,7 +636,7 @@ class SignUpViewModel constructor(
             fields["latitude"] = "0.0"
 
             val imageData = _imageBytes.value
-            val imageFilename = if (imageData != null) "profile_${System.currentTimeMillis()}.jpg" else null
+            val imageFilename = if (imageData != null) "profile_${kotlinx.datetime.Clock.System.now().toEpochMilliseconds()}.jpg" else null
 
             val role = _selectedRole.value ?: "PLAYER"
 

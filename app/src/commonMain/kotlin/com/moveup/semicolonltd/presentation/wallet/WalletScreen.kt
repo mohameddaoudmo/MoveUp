@@ -30,7 +30,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -59,6 +59,15 @@ enum class StripeStatus {
     Pending,
     Incomplete,
     NotConnected
+}
+
+/** KMP-safe: formats a Double to 2 decimal places (e.g. 1234.5 -> "1234.50") */
+fun Double.formatAmount(): String {
+    val isNegative = this < 0.0
+    val abs = if (isNegative) -this else this
+    val whole = abs.toLong()
+    val frac = ((abs - whole) * 100 + 0.5).toLong().coerceIn(0, 99)
+    return (if (isNegative) "-" else "") + whole + "." + frac.toString().padStart(2, '0')
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,7 +102,6 @@ fun WalletScreen(
 
     val stripeLoginUrl by viewModel.stripeLoginUrl.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
 
     LaunchedEffect(stripeLoginUrl) {
         val url = stripeLoginUrl
@@ -102,10 +110,7 @@ fun WalletScreen(
             snackbarHostState.showSnackbar(url.removePrefix("ERROR:"))
             viewModel.clearStripeLoginUrl()
         } else {
-            val intent = androidx.browser.customtabs.CustomTabsIntent.Builder()
-                .setShowTitle(true)
-                .build()
-            intent.launchUrl(context, android.net.Uri.parse(url))
+            com.moveup.semicolonltd.util.openUrl(url)
             viewModel.clearStripeLoginUrl()
         }
     }
@@ -245,7 +250,7 @@ fun PlayerWalletContent(
                         ) {
                             val balanceValue = (balanceState as? WalletBalanceState.Success)?.data?.data?.balance ?: 0.0
                             val currency = (balanceState as? WalletBalanceState.Success)?.data?.data?.currency ?: "GBP"
-                            val displayBalance = if (balanceValue % 1.0 == 0.0) balanceValue.toInt().toString() else "%,.2f".format(balanceValue)
+                            val displayBalance = if (balanceValue % 1.0 == 0.0) balanceValue.toInt().toString() else balanceValue.formatAmount()
 
                             Text(
                                 text = displayBalance,
@@ -504,7 +509,7 @@ fun ManagerWalletContent(
                         ) {
                             val balanceValue = (balanceState as? WalletBalanceState.Success)?.data?.data?.balance ?: 0.0
                             val currency = (balanceState as? WalletBalanceState.Success)?.data?.data?.currency ?: "GBP"
-                            val displayBalance = if (balanceValue % 1.0 == 0.0) balanceValue.toInt().toString() else "%,.2f".format(balanceValue)
+                            val displayBalance = if (balanceValue % 1.0 == 0.0) balanceValue.toInt().toString() else balanceValue.formatAmount()
 
                             Text(
                                 text = displayBalance,
@@ -833,7 +838,7 @@ fun BalanceDetailsSheetContent(
                 BalanceDetailRow(
                     title = stringResource(Res.string.label_total_balance),
                     subtitle = stringResource(Res.string.label_all_accounts_combined),
-                    amount = "${"%,.2f".format(totalBalance)}",
+                    amount = totalBalance.formatAmount(),
                     currency = currency,
                     icon = Icons.Default.AccountBalanceWallet,
                     iconTint = PrimaryWalletBlue,
@@ -847,7 +852,7 @@ fun BalanceDetailsSheetContent(
                 BalanceDetailRow(
                     title = stringResource(Res.string.label_available_balance),
                     subtitle = stringResource(Res.string.label_ready_to_use),
-                    amount = "${"%,.2f".format(balance)}",
+                    amount = balance.formatAmount(),
                     currency = currency,
                     icon = Icons.Default.CheckCircle,
                     iconTint = Color(0xFF34C759),
@@ -861,7 +866,7 @@ fun BalanceDetailsSheetContent(
                 BalanceDetailRow(
                     title = stringResource(Res.string.label_pending_balance),
                     subtitle = stringResource(Res.string.label_processing),
-                    amount = "${"%,.2f".format(pendingBalance)}",
+                    amount = pendingBalance.formatAmount(),
                     currency = currency,
                     icon = Icons.Outlined.Schedule,
                     iconTint = Color(0xFFFF9500),

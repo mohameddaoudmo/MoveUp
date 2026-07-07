@@ -12,7 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,7 +31,7 @@ fun LanguagesScreen(
     onProfileClick: () -> Unit = {},
     viewModel: LanguageViewModel = koinViewModel()
 ) {
-    val context = LocalContext.current
+
     
     Scaffold(
         topBar = {
@@ -80,13 +80,13 @@ fun LanguagesScreen(
             LanguageItem(
                 name = stringResource(Res.string.language_english),
                 isSelected = viewModel.selectedLanguage == "English (US)",
-                onClick = { viewModel.selectLanguage("English (US)", context) }
+                onClick = { viewModel.selectLanguage("English (US)") }
             )
 
             LanguageItem(
                 name = stringResource(Res.string.language_arabic),
                 isSelected = viewModel.selectedLanguage == "Arabic",
-                onClick = { viewModel.selectLanguage("Arabic", context) }
+                onClick = { viewModel.selectLanguage("Arabic") }
             )
         }
     }

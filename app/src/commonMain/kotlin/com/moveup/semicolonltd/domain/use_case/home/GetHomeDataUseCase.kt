@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.domain.use_case.home
+package com.moveup.semicolonltd.domain.use_case.home
 
 import com.moveup.semicolonltd.core.util.Resource
 import com.moveup.semicolonltd.domain.model.HomeData
@@ -19,7 +19,9 @@ import com.moveup.semicolonltd.data.remote.dto.toDomain
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
+import org.koin.core.annotation.Factory
 
+@Factory
 class GetHomeDataUseCase constructor(
     private val matchRepository: MatchRepository,
     private val playgroundRepository: PlaygroundRepository,

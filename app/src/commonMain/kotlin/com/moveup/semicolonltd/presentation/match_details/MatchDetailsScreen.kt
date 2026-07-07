@@ -77,7 +77,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -89,8 +89,7 @@ import org.jetbrains.compose.resources.stringResource
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.moveup.semicolonltd.domain.model.Match
-import java.text.SimpleDateFormat
-import java.util.Locale
+
 
 // --- Colors ---
 val BluePrimary = Color(0xFF007AFF)
@@ -130,19 +129,9 @@ fun MatchDetailsScreen(
 
     androidx.compose.runtime.DisposableEffect(gameId) {
         val topic = "match_$gameId"
-        com.google.firebase.messaging.FirebaseMessaging.getInstance().subscribeToTopic(topic)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    android.util.Log.d("MatchDetails", "Subscribed to topic: $topic")
-                }
-            }
+        com.moveup.semicolonltd.util.subscribeToTopic(topic)
         onDispose {
-            com.google.firebase.messaging.FirebaseMessaging.getInstance().unsubscribeFromTopic(topic)
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        android.util.Log.d("MatchDetails", "Unsubscribed from topic: $topic")
-                    }
-                }
+            com.moveup.semicolonltd.util.unsubscribeFromTopic(topic)
         }
     }
 
@@ -894,24 +883,49 @@ fun ImageGallerySection(
 
 @Composable
 fun DateCard(match: Match) {
-    // Formatting
-    val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    val dayFormat = SimpleDateFormat("dd", Locale.getDefault())
-    val monthFormat = SimpleDateFormat("MMM", Locale.getDefault())
-    val dayNameFormat = SimpleDateFormat("EEEE", Locale.getDefault())
+    val parts = try {
+        val cleanDate = if (match.date.length >= 10) match.date.substring(0, 10) else match.date
+        cleanDate.split("-")
+    } catch(e: Exception) { null }
     
-    val dateObj = try { inputFormat.parse(match.date.split(" ")[0]) } catch (e: Exception) { null }
-    val day = dateObj?.let { dayFormat.format(it) } ?: "00"
-    val month = dateObj?.let { monthFormat.format(it) } ?: "ABC"
-    val dayName = dateObj?.let { dayNameFormat.format(it) } ?: "Day"
+    val day = parts?.getOrNull(2)?.padStart(2, '0') ?: "00"
+    val month = parts?.getOrNull(1)?.toIntOrNull()?.let { m ->
+        val months = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        months.getOrNull(m - 1)
+    } ?: "ABC"
+    
+    val dayName = try {
+        val cleanDate = if (match.date.length >= 10) match.date.substring(0, 10) else match.date
+        val dateParts = cleanDate.split("-")
+        val year = dateParts[0].toInt()
+        val m = dateParts[1].toInt()
+        val d = dateParts[2].toInt()
+        
+        val actualM = if (m < 3) m + 12 else m
+        val actualY = if (m < 3) year - 1 else year
+        val k = actualY % 100
+        val j = actualY / 100
+        val h = (d + (13 * (actualM + 1)) / 5 + k + k / 4 + j / 4 - 2 * j) % 7
+        val dayOfWeek = ((h + 6) % 7)
+        val days = arrayOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+        days.getOrElse(dayOfWeek) { "Day" }
+    } catch (e: Exception) {
+        "Day"
+    }
 
     // Time formatting helper
     fun parseTime(timeStr: String): String {
-         val inFmt = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-         val outFmt = SimpleDateFormat("hh:mm a", Locale.getDefault())
          return try {
-             val t = inFmt.parse(timeStr) ?: return timeStr
-             outFmt.format(t)
+             val timeParts = timeStr.split(":")
+             val hour24 = timeParts[0].toInt()
+             val minute = timeParts.getOrNull(1) ?: "00"
+             val ampm = if (hour24 < 12) "AM" else "PM"
+             val hour12 = when {
+                 hour24 == 0 -> 12
+                 hour24 > 12 -> hour24 - 12
+                 else -> hour24
+             }
+             "$hour12:${minute.padStart(2, '0')} $ampm"
          } catch(e: Exception) { timeStr }
     }
 
@@ -1101,7 +1115,11 @@ fun ReviewRowItem(
             
             // Rating
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(String.format(java.util.Locale.US, "%.2f", rating), color = Color(0xFFFFC107), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                val cents = kotlin.math.round(rating * 100).toInt()
+                val dollars = cents / 100
+                val c = cents % 100
+                val formattedRating = "$dollars.${c.toString().padStart(2, '0')}"
+                Text(formattedRating, color = Color(0xFFFFC107), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFFFC107), modifier = Modifier.size(14.dp))
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextGray, modifier = Modifier.size(16.dp))
             }

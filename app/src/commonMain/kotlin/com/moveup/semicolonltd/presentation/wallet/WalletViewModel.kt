@@ -66,7 +66,8 @@ class WalletViewModel constructor(
                         val rawValue = feesSetting.value.toString()
                         val doubleVal = rawValue.toDoubleOrNull()
                         if (doubleVal != null) {
-                            val percent = (doubleVal * 100).toBigDecimal().stripTrailingZeros().toPlainString()
+                            val multiplied = doubleVal * 100
+                            val percent = if (multiplied % 1.0 == 0.0) multiplied.toInt().toString() else multiplied.toString()
                             _refundFees.value = "$percent%"
                         } else {
                             _refundFees.value = rawValue

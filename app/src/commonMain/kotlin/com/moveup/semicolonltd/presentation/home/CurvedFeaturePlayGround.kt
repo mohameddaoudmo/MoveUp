@@ -17,12 +17,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import com.moveup.semicolonltd.util.formatWith
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import androidx.compose.ui.platform.LocalContext
 import com.moveup.semicolonltd.domain.model.Playground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -178,7 +177,11 @@ fun PlaygroundCard(item: Playground, onClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             
-            val distanceText = item.distance?.let { String.format(stringResource(Res.string.format_distance_km), it / 1000) } ?: stringResource(Res.string.label_distance_na)
+            val distanceText = item.distance?.let { 
+                val km = it / 1000.0
+                val formattedKm = if (km % 1.0 == 0.0) km.toInt().toString() else (kotlin.math.round(km * 10) / 10.0).toString()
+                stringResource(Res.string.format_distance_km).formatWith(formattedKm)
+            } ?: stringResource(Res.string.label_distance_na)
             Text(
                 text = "?? $distanceText",
                 color = Color.LightGray,
@@ -198,11 +201,5 @@ fun PlaygroundCard(item: Playground, onClick: () -> Unit) {
 }
 
 // Preview to verify locally
-@Preview(showBackground = true)
-@Composable
-fun PreviewPinched() {
-    Column(modifier = Modifier.fillMaxSize().background(Color.White)) {
-        FeaturedListCarousel(emptyList(), {}) 
-    }
-}
+
 

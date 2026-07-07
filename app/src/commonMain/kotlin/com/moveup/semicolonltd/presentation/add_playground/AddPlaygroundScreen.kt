@@ -24,7 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -106,7 +106,7 @@ fun AddPlaygroundScreen(
     }
 
     val isEditMode = playgroundId != null
-    val context = LocalContext.current
+
 
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
     // var currentStep by remember { mutableIntStateOf(0) } // 0: Intro, 1-4: Form, 5: Success
@@ -119,10 +119,12 @@ fun AddPlaygroundScreen(
     // Observe Location Result
     val savedStateHandle = navController?.currentBackStackEntry?.savedStateHandle
     LaunchedEffect(savedStateHandle) {
-        savedStateHandle?.getLiveData<String>("location_result")?.observeForever { result ->
-            if (result.isNotEmpty()) {
-                viewModel.updateLocation(result)
-                savedStateHandle.remove<String>("location_result")
+        if (savedStateHandle != null) {
+            savedStateHandle.getStateFlow("location_result", "").collect { result ->
+                if (result.isNotEmpty()) {
+                    viewModel.updateLocation(result)
+                    savedStateHandle["location_result"] = ""
+                }
             }
         }
     }
@@ -569,7 +571,7 @@ fun Step1BasicInfo(
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun Step2Facilities(
     data: PlaygroundFormData,

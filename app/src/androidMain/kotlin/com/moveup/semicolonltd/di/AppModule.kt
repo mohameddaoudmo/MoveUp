@@ -12,6 +12,6 @@ class AppModule {
     fun provideLocationHelper(
         context: Context
     ): LocationHelper {
-        return LocationHelper(context)
+        return com.moveup.semicolonltd.util.AndroidLocationHelper(context)
     }
 }

@@ -10,7 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -24,7 +24,7 @@ fun TopUpDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    val context = LocalContext.current
+
     var amount by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val msgErrorEnterAmount = stringResource(Res.string.error_enter_amount)

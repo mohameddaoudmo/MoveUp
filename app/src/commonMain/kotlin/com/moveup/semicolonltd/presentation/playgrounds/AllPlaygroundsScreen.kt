@@ -24,7 +24,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
 import coil3.request.ImageRequest
-import androidx.compose.ui.platform.LocalContext
+import com.moveup.semicolonltd.util.formatWith
 import org.jetbrains.compose.resources.stringResource
 import com.moveup.semicolonltd.domain.model.Playground
 import com.moveup.semicolonltd.presentation.home.UiState
@@ -239,7 +239,11 @@ fun PlaygroundCardItem(
             )
             Spacer(modifier = Modifier.height(4.dp))
             
-            val distanceText = playground.distance?.let { String.format(stringResource(Res.string.format_distance_km), it / 1000) } ?: stringResource(Res.string.label_distance_na)
+            val distanceText = playground.distance?.let { 
+                val km = it / 1000.0
+                val formattedKm = if (km % 1.0 == 0.0) km.toInt().toString() else (kotlin.math.round(km * 10) / 10.0).toString()
+                stringResource(Res.string.format_distance_km).formatWith(formattedKm)
+            } ?: stringResource(Res.string.label_distance_na)
             Text(
                 text = "?? $distanceText",
                 color = Color.LightGray,

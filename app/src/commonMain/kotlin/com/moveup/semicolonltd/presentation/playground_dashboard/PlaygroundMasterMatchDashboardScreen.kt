@@ -37,7 +37,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.tooling.preview.Preview
+
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
@@ -779,19 +779,7 @@ private fun MatchCard(match: com.moveup.semicolonltd.domain.model.Match, onClick
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun PreviewMatchDashboard() {
-    PlaygroundMasterMatchDashboardScreen(
-        playgroundId = "1",
-        onNavigateBack = {},
-        onNavigateHome = {},
-        onNavigateMatchDetails = {},
-        onNavigateMatches = {},
-        onNavigateWallet = {},
-        onNavigateProfile = {}
-    )
-}
+
 
 private fun getLocalizedMonth(month: String, isRtl: Boolean): String {
     if (!isRtl) return month

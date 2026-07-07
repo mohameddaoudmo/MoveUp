@@ -1,5 +1,15 @@
 package com.moveup.semicolonltd.presentation.navigation
 
+/** KMP-safe percent-encoding for URL query values (spaces → %20, & → %26, etc.) */
+private fun String.encodeForUrl(): String = this
+    .replace("%", "%25")
+    .replace(" ", "%20")
+    .replace("&", "%26")
+    .replace("=", "%3D")
+    .replace("+", "%2B")
+    .replace("?", "%3F")
+    .replace("#", "%23")
+
 sealed class Screen(val route: String) {
     data object Splash : Screen("splash_screen")
     data object Onboarding : Screen("onboarding_screen")
@@ -34,14 +44,14 @@ sealed class Screen(val route: String) {
     data object MyPlaygrounds : Screen("my_playgrounds_screen")
     data object PlayerProfile : Screen("player_profile_screen?name={name}&image={image}&userId={userId}") {
         fun createRoute(name: String, image: String?, userId: Int? = null) = 
-            "player_profile_screen?name=${android.net.Uri.encode(name)}&image=${android.net.Uri.encode(image ?: "")}&userId=${userId?.toString() ?: ""}"
+            "player_profile_screen?name=${name.encodeForUrl()}&image=${(image ?: "").encodeForUrl()}&userId=${userId?.toString() ?: ""}"
     }
     data object LineUp : Screen("line_up_screen/{matchId}?isGuest={isGuest}") {
         fun createRoute(matchId: String, isGuest: Boolean = false) = "line_up_screen/$matchId?isGuest=$isGuest"
     }
     data object Settings : Screen("settings_screen")
     data object PlayerProfileEdit : Screen("player_profile_edit_screen?name={name}&image={image}") {
-        fun createRoute(name: String, image: String?) = "player_profile_edit_screen?name=${android.net.Uri.encode(name)}&image=${android.net.Uri.encode(image ?: "")}"
+        fun createRoute(name: String, image: String?) = "player_profile_edit_screen?name=${name.encodeForUrl()}&image=${(image ?: "").encodeForUrl()}"
     }
     
     // Forget Password Flow

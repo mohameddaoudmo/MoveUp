@@ -168,7 +168,11 @@ fun AllMatchesScreen(
                                     gameId = match.id.toString(),
                                     title = match.playground.name,
                                     hostName = "${match.organizer.firstName} ${match.organizer.lastName}",
-                                    distance = match.distance?.let { String.format("%.1f Km", it / 1000) } ?: "N/A",
+                                    distance = match.distance?.let { 
+                                        val km = it / 1000.0
+                                        val formattedKm = if (km % 1.0 == 0.0) km.toInt().toString() else (kotlin.math.round(km * 10) / 10.0).toString()
+                                        "${formattedKm} Km"
+                                    } ?: "N/A",
                                     players = "${match.playersCount}/${match.playersPerSide * 2}",
                                     price = "$${match.price}",
                                     imageUrl = match.playground.image,
@@ -402,8 +406,12 @@ fun FilterBottomSheet(
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium
                 )
+                val cents = kotlin.math.round(priceValue * 100).toInt()
+                val dollars = cents / 100
+                val c = cents % 100
+                val formattedPrice = "$dollars.${c.toString().padStart(2, '0')}"
                 Text(
-                    text = "$${String.format("%.2f", priceValue)}",
+                    text = "$$formattedPrice",
                     style = MaterialTheme.typography.bodyLarge,
                     color = PrimaryBlue,
                     fontWeight = FontWeight.Bold

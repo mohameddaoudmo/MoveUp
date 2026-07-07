@@ -7,20 +7,21 @@ import com.moveup.semicolonltd.domain.repository.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
-private fun notImpl(): Nothing = throw NotImplementedError("Mock iOS Repository – not yet implemented")
+private fun <T> notImplResource(): Resource<T> = Resource.Error("Mock iOS Repository – not yet implemented")
+private fun <T> notImplResult(): Result<T> = Result.Error(Exception("Mock iOS Repository – not yet implemented"))
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CategoryRepository
 // ─────────────────────────────────────────────────────────────────────────────
 class MockCategoryRepository : CategoryRepository {
-    override suspend fun getCategories(): Resource<List<Category>> = notImpl()
+    override suspend fun getCategories(): Resource<List<Category>> = notImplResource()
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ContactRepository
 // ─────────────────────────────────────────────────────────────────────────────
 class MockContactRepository : ContactRepository {
-    override suspend fun sendContactUs(request: ContactUsRequestDto): Resource<ContactUsResponseDto> = notImpl()
+    override suspend fun sendContactUs(request: ContactUsRequestDto): Resource<ContactUsResponseDto> = notImplResource()
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -60,22 +61,22 @@ class MockPlaygroundRepository : PlaygroundRepository {
     override fun deactivatePlayground(token: String, id: String): Flow<Result<Playground>> = emptyFlow()
     override fun activatePlayground(token: String, id: String): Flow<Result<Playground>> = emptyFlow()
     override fun deletePlayground(token: String, id: String): Flow<Result<Playground>> = emptyFlow()
-    override suspend fun uploadMedia(token: String, imageBytes: ByteArray, imageFilename: String): Result<MediaUploadResponseDto> = notImpl()
-    override suspend fun createPlayground(token: String, params: Map<String, String>, imageBytes: ByteArray?, imageFilename: String?): Result<MediaUploadResponseDto> = notImpl()
-    override suspend fun updatePlayground(token: String, id: String, params: Map<String, String>, imageBytes: ByteArray?, imageFilename: String?): Result<MediaUploadResponseDto> = notImpl()
+    override suspend fun uploadMedia(token: String, imageBytes: ByteArray, imageFilename: String): Result<MediaUploadResponseDto> = notImplResult()
+    override suspend fun createPlayground(token: String, params: Map<String, String>, imageBytes: ByteArray?, imageFilename: String?): Result<MediaUploadResponseDto> = notImplResult()
+    override suspend fun updatePlayground(token: String, id: String, params: Map<String, String>, imageBytes: ByteArray?, imageFilename: String?): Result<MediaUploadResponseDto> = notImplResult()
     override fun getReviews(page: Int, limit: Int, reviewableType: String, reviewableId: String?, userId: Int?): Flow<Result<com.moveup.semicolonltd.domain.model.PaginatedReviews>> = emptyFlow()
     override fun getUpcomingMatches(playgroundId: String, page: Int, limit: Int): Flow<Result<com.moveup.semicolonltd.domain.model.PaginatedMatches>> = emptyFlow()
-    override suspend fun addReview(userId: Int, comment: String, rating: String?, reviewableId: Int, reviewableType: String): Result<com.moveup.semicolonltd.domain.model.Review> = notImpl()
+    override suspend fun addReview(userId: Int, comment: String, rating: String?, reviewableId: Int, reviewableType: String): Result<com.moveup.semicolonltd.domain.model.Review> = notImplResult()
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SettingsRepository
 // ─────────────────────────────────────────────────────────────────────────────
 class MockSettingsRepository : SettingsRepository {
-    override suspend fun getSettings(): Resource<SettingsResponseDto> = notImpl()
-    override suspend fun getPolicy(): Resource<GenericPageResponseDto> = notImpl()
-    override suspend fun getTerms(): Resource<GenericPageResponseDto> = notImpl()
-    override suspend fun getAbout(): Resource<GenericPageResponseDto> = notImpl()
+    override suspend fun getSettings(): Resource<SettingsResponseDto> = notImplResource()
+    override suspend fun getPolicy(): Resource<GenericPageResponseDto> = notImplResource()
+    override suspend fun getTerms(): Resource<GenericPageResponseDto> = notImplResource()
+    override suspend fun getAbout(): Resource<GenericPageResponseDto> = notImplResource()
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -84,8 +85,8 @@ class MockSettingsRepository : SettingsRepository {
 class MockUserRepository : UserRepository {
     override suspend fun getUsers(): Flow<Resource<List<User>>> = emptyFlow()
     override suspend fun getUserById(id: Int): Flow<Resource<User>> = emptyFlow()
-    override suspend fun insertUser(user: User) = notImpl()
-    override suspend fun deleteUser(user: User) = notImpl()
+    override suspend fun insertUser(user: User) {}
+    override suspend fun deleteUser(user: User) {}
     override suspend fun signupPlayer(fields: Map<String, String>, imageBytes: ByteArray?, imageFilename: String?): Flow<Resource<AuthResponseDto>> = emptyFlow()
     override suspend fun signupPlaygroundMaster(fields: Map<String, String>, imageBytes: ByteArray?, imageFilename: String?): Flow<Resource<AuthResponseDto>> = emptyFlow()
     override suspend fun getLocations(): Flow<Resource<LocationsResponseDto>> = emptyFlow()

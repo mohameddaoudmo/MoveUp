@@ -15,7 +15,6 @@ import com.moveup.semicolonltd.presentation.common.KmpLottieAnimation
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -25,10 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import com.stripe.android.PaymentConfiguration
-import com.stripe.android.paymentsheet.PaymentSheet
-import com.stripe.android.paymentsheet.PaymentSheetResult
-import com.stripe.android.paymentsheet.rememberPaymentSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,8 +35,6 @@ fun TopUpScreen(
     onProfileClick: () -> Unit = {},
     viewModel: WalletViewModel = koinViewModel()
 ) {
-    val context = LocalContext.current
-
     // Quick-select amounts shown in the UI (matches the design: 5, 25, 50)
     val quickAmounts = listOf("5", "25", "50")
     var selectedAmount by remember { mutableStateOf<String?>(null) }
@@ -66,70 +59,47 @@ fun TopUpScreen(
     }
 
     // ── Stripe PaymentSheet ──────────────────────────────────────────────
-        val topUpConfirmedTitle = stringResource(Res.string.top_up_confirmed_title)
+    val topUpConfirmedTitle = stringResource(Res.string.top_up_confirmed_title)
     val topUpConfirmedSubtitle = stringResource(Res.string.top_up_confirmed_subtitle)
     val msgPaymentCanceled = stringResource(Res.string.payment_canceled)
     val msgPaymentErrorTitle = stringResource(Res.string.payment_error_title)
     val msgPaymentErrorSubtitleGeneric = stringResource(Res.string.payment_error_subtitle_generic)
 
-    val paymentSheet = rememberPaymentSheet { paymentResult ->
-        when (paymentResult) {
-            is PaymentSheetResult.Completed -> {
-                isResultSuccess = true
-                resultTitle = topUpConfirmedTitle
-                resultSubtitle = topUpConfirmedSubtitle
-                showResultScreen = true
-                
-                viewModel.resetPaymentState()
-                viewModel.loadBalance()
-                viewModel.loadTransactions()
-            }
-            is PaymentSheetResult.Canceled -> {
-                paymentErrorMessage = msgPaymentCanceled
-                viewModel.resetPaymentState()
-            }
-            is PaymentSheetResult.Failed -> {
-                isResultSuccess = false
-                resultTitle = msgPaymentErrorTitle
-                resultSubtitle = msgPaymentErrorSubtitleGeneric + "\n${paymentResult.error.message ?: ""}"
-                showResultScreen = true
-                viewModel.resetPaymentState()
-            }
+    val stripePresenter = com.moveup.semicolonltd.util.rememberStripePaymentPresenter(
+        onSuccess = {
+            isResultSuccess = true
+            resultTitle = topUpConfirmedTitle
+            resultSubtitle = topUpConfirmedSubtitle
+            showResultScreen = true
+            
+            viewModel.resetPaymentState()
+            viewModel.loadBalance()
+            viewModel.loadTransactions()
+        },
+        onCancelled = {
+            paymentErrorMessage = msgPaymentCanceled
+            viewModel.resetPaymentState()
+        },
+        onError = { errorMsg ->
+            isResultSuccess = false
+            resultTitle = msgPaymentErrorTitle
+            resultSubtitle = msgPaymentErrorSubtitleGeneric + "\n" + errorMsg
+            showResultScreen = true
+            viewModel.resetPaymentState()
         }
-    }
+    )
 
     // When ViewModel signals a ready payment intent → present the Stripe sheet
     LaunchedEffect(paymentSheetState) {
         when (val state = paymentSheetState) {
             is PaymentSheetState.Success -> {
-                PaymentConfiguration.init(context, state.data.data.publishableKey)
-
-                val customerConfig = state.data.data.customer?.let { customerId ->
-                    state.data.data.ephemeralKey?.let { ephemeralKey ->
-                        PaymentSheet.CustomerConfiguration(
-                            id = customerId,
-                            ephemeralKeySecret = ephemeralKey
-                        )
-                    }
-                }
-                val configuration = PaymentSheet.Configuration(
-                    merchantDisplayName = "MoveUp",
-                    customer = customerConfig,
-                    allowsDelayedPaymentMethods = true,
-                    googlePay = PaymentSheet.GooglePayConfiguration(
-                        environment = PaymentSheet.GooglePayConfiguration.Environment.Test,
-                        countryCode = when (displayCurrency.uppercase()) {
-                            "EGP" -> "EG"
-                            "GBP" -> "GB"
-                            "EUR" -> "FR"
-                            else -> "US"
-                        },
-                        currencyCode = displayCurrency.ifEmpty { "USD" }
-                    )
-                )
-                paymentSheet.presentWithPaymentIntent(
+                stripePresenter.present(
+                    publishableKey = state.data.data.publishableKey,
                     paymentIntentClientSecret = state.data.data.paymentIntent,
-                    configuration = configuration
+                    customerId = state.data.data.customer,
+                    ephemeralKeySecret = state.data.data.ephemeralKey,
+                    merchantDisplayName = "MoveUp",
+                    currencyCode = displayCurrency.ifEmpty { "USD" }
                 )
             }
             is PaymentSheetState.Error -> {
@@ -377,7 +347,6 @@ fun buildDisclaimerAnnotatedString(text: String) = buildAnnotatedString {
     val boldPhrases = listOf("original", "You can always see full history")
     var cursor = 0
     val remaining = text
-    // naive inline‐bold for known phrases
     append(text)
 }
 
@@ -421,6 +390,3 @@ fun TopUpQuickAmountButton(
         Text(text = text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
-
-
-

@@ -15,10 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+
 import com.moveup.semicolonltd.data.remote.api.ApiService
 
 @KoinViewModel
@@ -318,22 +315,37 @@ class AddNewMatchViewModel constructor(
 
     private fun formatTimeForApi(timeStr: String): String {
         return try {
-            val inputFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
-            val time = LocalTime.parse(timeStr, inputFormatter)
-            // Use HH:mm to match user's requirement "22:00"
-            val outputFormatter = DateTimeFormatter.ofPattern("HH:mm")
-            time.format(outputFormatter)
+            // Input examples: "08:30 PM", "12:00 AM"
+            val parts = timeStr.trim().split(" ")
+            val hhmm = parts[0].split(":")
+            val hour = hhmm[0].toInt()
+            val minute = hhmm.getOrNull(1) ?: "00"
+            val ampm = parts.getOrNull(1)?.uppercase() ?: "AM"
+            val hour24 = when {
+                ampm == "AM" && hour == 12 -> 0
+                ampm == "PM" && hour != 12 -> hour + 12
+                else -> hour
+            }
+            "${hour24.toString().padStart(2, '0')}:$minute"
         } catch (e: Exception) {
             timeStr
         }
     }
 
     private fun formatDateForApi(dateStr: String): String {
+        // Input: "Jan 05, 2025" -> Output: "2025-01-05"
         return try {
-            val inputFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH)
-            val date = LocalDate.parse(dateStr, inputFormatter)
-            val outputFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
-            date.format(outputFormatter)
+            val months = mapOf(
+                "Jan" to 1, "Feb" to 2, "Mar" to 3, "Apr" to 4,
+                "May" to 5, "Jun" to 6, "Jul" to 7, "Aug" to 8,
+                "Sep" to 9, "Oct" to 10, "Nov" to 11, "Dec" to 12
+            )
+            val cleaned = dateStr.replace(",", "").trim()
+            val parts = cleaned.split(" ")
+            val month = months[parts[0]] ?: return dateStr
+            val day = parts[1].toInt()
+            val year = parts[2]
+            "$year-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}"
         } catch (e: Exception) {
             dateStr
         }

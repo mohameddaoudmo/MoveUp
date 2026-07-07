@@ -11,7 +11,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navDeepLink
-import android.content.Intent
+
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.moveup.semicolonltd.presentation.auth.LoginScreen
@@ -568,7 +568,7 @@ fun NavGraph(
                 deepLinks = listOf(
                     navDeepLink {
                         uriPattern = "moveup://match/{gameId}"
-                        action = Intent.ACTION_VIEW
+                        action = "android.intent.action.VIEW"
                     }
                 )
             ) { backStackEntry ->

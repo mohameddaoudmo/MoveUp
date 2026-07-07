@@ -121,7 +121,6 @@ fun CountryItem(
             .padding(vertical = 12.dp, horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val context = androidx.compose.ui.platform.LocalContext.current
         AsyncImage(model = "https://flagcdn.com/${country.code.lowercase()}.svg", contentDescription = "${country.name} Flag", modifier = Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         Spacer(modifier = Modifier.width(16.dp))
         Column {

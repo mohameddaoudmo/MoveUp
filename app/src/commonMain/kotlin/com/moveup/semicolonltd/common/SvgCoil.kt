@@ -2,7 +2,7 @@ package com.moveup.semicolonltd.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import coil3.compose.LocalPlatformContext
 import androidx.compose.ui.layout.ContentScale
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
@@ -15,7 +15,7 @@ fun SvgImage(
     modifier: Modifier = Modifier,
     contentDescription: String? = null
 ) {
-    val context = LocalContext.current
+    val context = LocalPlatformContext.current
 
     // 1. Configure the ImageLoader to handle SVGs
     val imageLoader = ImageLoader.Builder(context)

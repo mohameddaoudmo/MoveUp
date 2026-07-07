@@ -22,10 +22,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
@@ -402,13 +402,7 @@ private fun Modifier.rotate(degrees: Float) = this.then(
     Modifier.graphicsLayer(rotationZ = degrees)
 )
 
-@Preview(showBackground = true)
-@Composable
-fun PreviewReviews() {
-    // Cannot easily preview Hilt ViewModel and Domain Models without mocks
-    // Just showing empty preview for now or mock if feasible.
-    // Ideally use a FakeViewModel or pass state directly to a stateless component.
-}
+
 
 
 

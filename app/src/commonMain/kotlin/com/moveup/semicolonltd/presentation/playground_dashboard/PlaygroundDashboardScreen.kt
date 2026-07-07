@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+
 import com.moveup.semicolonltd.presentation.common.PremiumBottomNavigation
 
 // --- Colors ---
@@ -401,9 +401,5 @@ fun InfoRow(label: String, value: String) {
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun PreviewDashboardScreen() {
-    PlaygroundDashboardScreen()
-}
+
 

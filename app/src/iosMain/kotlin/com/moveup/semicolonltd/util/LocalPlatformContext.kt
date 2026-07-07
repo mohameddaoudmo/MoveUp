@@ -1,11 +1,11 @@
 package com.moveup.semicolonltd.util
 
 import androidx.compose.runtime.Composable
-import platform.darwin.NSObject
+import androidx.compose.runtime.remember
 
-actual abstract class PlatformContext : NSObject()
+actual class PlatformContext
 
 @Composable
 actual fun getPlatformContext(): PlatformContext {
-    return object : PlatformContext() {}
+    return remember { PlatformContext() }
 }

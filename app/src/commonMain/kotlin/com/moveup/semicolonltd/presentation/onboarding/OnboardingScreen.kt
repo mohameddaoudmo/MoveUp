@@ -34,7 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.moveup.semicolonltd.common.SvgImage
@@ -50,6 +50,7 @@ data class OnboardingPage(
     val descColor: Color
 )
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun OnboardingScreen(
     onNavigateToHome: () -> Unit
@@ -299,11 +300,7 @@ fun OnboardingScreen(
     }
 }
 
-@Preview
-@Composable
-fun OnboardingPreview() {
-    OnboardingScreen(onNavigateToHome = {})
-}
+
 
 
 

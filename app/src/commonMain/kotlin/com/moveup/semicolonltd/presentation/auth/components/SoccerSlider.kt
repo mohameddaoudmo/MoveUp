@@ -126,9 +126,9 @@ fun DrawSoccerBall() {
         val pentagonPath = Path()
         val pRadius = radius * 0.4f
         for (i in 0 until 5) {
-            val angle = Math.toRadians((i * 72.0) - 90.0) // Start from top
-            val x = center.x + pRadius * Math.cos(angle).toFloat()
-            val y = center.y + pRadius * Math.sin(angle).toFloat()
+            val angle = ((i * 72.0) - 90.0) * (kotlin.math.PI / 180.0) // Start from top
+            val x = center.x + pRadius * kotlin.math.cos(angle).toFloat()
+            val y = center.y + pRadius * kotlin.math.sin(angle).toFloat()
             if (i == 0) pentagonPath.moveTo(x, y) else pentagonPath.lineTo(x, y)
         }
         pentagonPath.close()
@@ -137,12 +137,12 @@ fun DrawSoccerBall() {
 
         // Draw connections to edges
         for (i in 0 until 5) {
-            val angle = Math.toRadians((i * 72.0) - 90.0)
-            val startX = center.x + pRadius * Math.cos(angle).toFloat()
-            val startY = center.y + pRadius * Math.sin(angle).toFloat()
+            val angle = ((i * 72.0) - 90.0) * (kotlin.math.PI / 180.0)
+            val startX = center.x + pRadius * kotlin.math.cos(angle).toFloat()
+            val startY = center.y + pRadius * kotlin.math.sin(angle).toFloat()
             
-            val endX = center.x + radius * Math.cos(angle).toFloat()
-            val endY = center.y + radius * Math.sin(angle).toFloat()
+            val endX = center.x + radius * kotlin.math.cos(angle).toFloat()
+            val endY = center.y + radius * kotlin.math.sin(angle).toFloat()
             
             drawLine(
                 color = Color(0xFF333333),

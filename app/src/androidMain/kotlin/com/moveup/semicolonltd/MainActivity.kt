@@ -120,6 +120,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Make application context available for KMP UrlOpener
+        com.moveup.semicolonltd.util.AppContextHolder.appContext = applicationContext
+        com.moveup.semicolonltd.util.AppContextHolder.activity = this
 
         // Handle cold-start notification tap
         handleNotificationIntent(intent)

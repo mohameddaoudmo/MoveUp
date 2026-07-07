@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.sport_selection
+package com.moveup.semicolonltd.presentation.sport_selection
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -58,7 +58,7 @@ class PickSportViewModel constructor(
                     }
                 }
             } catch (e: Exception) {
-                _error.value = e.localizedMessage
+                _error.value = e.message
             } finally {
                 _isLoading.value = false
             }

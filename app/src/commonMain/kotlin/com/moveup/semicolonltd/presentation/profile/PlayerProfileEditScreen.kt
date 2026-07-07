@@ -106,10 +106,12 @@ fun PlayerProfileEditScreen(
     // Observe Location Result from Map Screen
     val savedStateHandle = navController?.currentBackStackEntry?.savedStateHandle
     LaunchedEffect(savedStateHandle) {
-        savedStateHandle?.getLiveData<String>("location_result")?.observeForever { result ->
-            if (result.isNotEmpty()) {
-                viewModel.onLocationChange(result)
-                savedStateHandle.remove<String>("location_result")
+        if (savedStateHandle != null) {
+            savedStateHandle.getStateFlow("location_result", "").collect { result ->
+                if (result.isNotEmpty()) {
+                    viewModel.onLocationChange(result)
+                    savedStateHandle["location_result"] = ""
+                }
             }
         }
     }

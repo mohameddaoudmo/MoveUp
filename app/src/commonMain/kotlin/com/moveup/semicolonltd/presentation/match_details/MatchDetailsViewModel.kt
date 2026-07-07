@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.match_details
+package com.moveup.semicolonltd.presentation.match_details
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,15 +89,15 @@ class MatchDetailsViewModel constructor(
                     val positionJsonString = remoteMessage.data["user_position"]
                     if (!positionJsonString.isNullOrEmpty()) {
                         try {
-                            val jsonObject = org.json.JSONObject(positionJsonString)
-                            senderRole = jsonObject.optString("name", "Player")
+                            val regex = "\"name\"\\s*:\\s*\"([^\"]+)\"".toRegex()
+                            senderRole = regex.find(positionJsonString)?.groups?.get(1)?.value ?: "Player"
                         } catch (e: Exception) {
                             // Ignored, fallback to "Player"
                         }
                     }
 
                     val commentIdStr = remoteMessage.data["comment_id"]
-                    val commentId = commentIdStr?.toIntOrNull() ?: System.currentTimeMillis().toInt()
+                    val commentId = commentIdStr?.toIntOrNull() ?: kotlinx.datetime.Clock.System.now().toEpochMilliseconds().toInt()
 
                     // Mock a User and Review to append to the list locally
                     val user = com.moveup.semicolonltd.domain.model.User(

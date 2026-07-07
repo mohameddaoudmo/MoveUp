@@ -20,14 +20,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.tooling.preview.Preview
+
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 import org.koin.compose.viewmodel.koinViewModel
 import com.moveup.semicolonltd.core.util.Resource
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
+
 import com.moveup.semicolonltd.domain.validation.emailValidator
 import com.moveup.semicolonltd.domain.validation.passwordValidator
 
@@ -62,7 +61,6 @@ fun LoginScreen(
     val loginState by viewModel.loginState.collectAsState()
     val showRoleMismatchDialog by viewModel.showRoleMismatchDialog.collectAsState()
     val actualRoleName by viewModel.actualRole.collectAsState()
-    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     
     LaunchedEffect(loginState) {
@@ -498,16 +496,6 @@ fun CustomInputField(
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun LoginScreenPreview() {
-    LoginScreen(
-        onBackClick = {},
-        onNavigateToSignUp = {},
-        onNavigateAsGuest = { _ -> },
-        onSignIn = { _ -> },
-        onNavigateToVerifyOtp = { _ -> }
-    )
-}
+
 
 

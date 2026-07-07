@@ -9,10 +9,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.util.UUID
+import org.koin.android.annotation.KoinViewModel
+
 
 data class MediaItem(
-    val id: String = UUID.randomUUID().toString(),
+    val id: String = kotlin.random.Random.nextLong().toString() + kotlin.random.Random.nextLong().toString(),
     val imageBytes: ByteArray? = null,
     val remoteUrl: String? = null,
     val tempPath: String? = null,
@@ -20,6 +21,7 @@ data class MediaItem(
     val error: String? = null
 )
 
+@KoinViewModel
 class AddPlaygroundViewModel constructor(
     private val repository: PlaygroundRepository,
     private val userPreferencesManager: com.moveup.semicolonltd.data.local.UserPreferencesManager,
@@ -137,7 +139,7 @@ class AddPlaygroundViewModel constructor(
         if (currentData.email.isBlank()) {
             emailError = "Email is required"
             isValid = false
-        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(currentData.email).matches()) {
+        } else if (!currentData.email.contains("@") || !currentData.email.contains(".")) {
             emailError = "Invalid Email Address"
             isValid = false
         }

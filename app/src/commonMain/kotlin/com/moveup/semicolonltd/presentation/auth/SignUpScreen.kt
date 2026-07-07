@@ -1,8 +1,7 @@
 package com.moveup.semicolonltd.presentation.auth
 
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -17,7 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.platform.LocalContext
+
 import com.moveup.semicolonltd.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,9 +56,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
+
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -92,18 +89,18 @@ import com.moveup.semicolonltd.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
+
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
 import coil3.compose.rememberAsyncImagePainter
-import com.moveup.semicolonltd.R
+
 import com.moveup.semicolonltd.core.util.Resource
 import com.moveup.semicolonltd.core.util.CountryHelper
 import com.moveup.semicolonltd.core.util.Country
 import com.moveup.semicolonltd.presentation.auth.components.CountryPickerBottomSheet
 
-import java.time.format.DateTimeFormatter
+
 
 // --- MAIN ROUTER ---
 @Composable
@@ -270,10 +267,12 @@ fun PlayerWizard(
     // Observe Location Result from Map Screen
     val savedStateHandle = navController?.currentBackStackEntry?.savedStateHandle
     LaunchedEffect(savedStateHandle) {
-        savedStateHandle?.getLiveData<String>("location_result")?.observeForever { result ->
-            if (result.isNotEmpty()) {
-                viewModel.updateLocation(result)
-                savedStateHandle.remove<String>("location_result")
+        if (savedStateHandle != null) {
+            savedStateHandle.getStateFlow("location_result", "").collect { result ->
+                if (result.isNotEmpty()) {
+                    viewModel.updateLocation(result)
+                    savedStateHandle["location_result"] = ""
+                }
             }
         }
     }
@@ -1215,11 +1214,7 @@ fun ProfileImageUpload(
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun SignUpScreenPreview() {
-    SignUpScreen(onBackClick = {}, onNavigateToNext = {}, onNavigateToMap = {})
-}
+
 
 @Composable
 fun ErrorDialog(

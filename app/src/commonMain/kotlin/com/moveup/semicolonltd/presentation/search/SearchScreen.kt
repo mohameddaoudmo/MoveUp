@@ -46,7 +46,7 @@ import com.moveup.semicolonltd.presentation.home.GameCardItem
 import com.moveup.semicolonltd.presentation.home.UiState
 import com.moveup.semicolonltd.presentation.playgrounds.PlaygroundCardItem
 import kotlinx.coroutines.delay
-import androidx.compose.ui.platform.LocalContext
+import com.moveup.semicolonltd.util.formatWith
 
 // --- Color Palette ---
 val BrandBlue = Color(0xFF007AFF)
@@ -247,7 +247,11 @@ fun LazyListScope.matchesListItems(
                             gameId = match.id.toString(),
                             title = match.name,
                             hostName = "${match.organizer.firstName} ${match.organizer.lastName}",
-                            distance = match.distance?.let { String.format(stringResource(Res.string.format_distance_km), it / 1000) } ?: stringResource(Res.string.label_distance_na),
+                            distance = match.distance?.let { 
+                                val km = it / 1000.0
+                                val formattedKm = if (km % 1.0 == 0.0) km.toInt().toString() else (kotlin.math.round(km * 10) / 10.0).toString()
+                                stringResource(Res.string.format_distance_km).formatWith(formattedKm)
+                            } ?: stringResource(Res.string.label_distance_na),
                             players = "${match.playersCount}/${match.playersPerSide * 2}",
                             price = "$${match.price}",
                             imageUrl = match.playground.image,

@@ -36,7 +36,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -365,11 +365,32 @@ private fun MatchCard(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.padding(top = 8.dp)
                     ) {
-                        val parsedDate = runCatching { java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).parse(match.date) }.getOrNull()
-                        val parsedTime = runCatching { java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).parse(match.startTime) }.getOrNull()
-                        
-                        val dayStr = parsedDate?.let { java.text.SimpleDateFormat("dd MMM", java.util.Locale.getDefault()).format(it).uppercase() } ?: "TBD"
-                        val timeStr = parsedTime?.let { java.text.SimpleDateFormat("h:mma", java.util.Locale.getDefault()).format(it).uppercase() } ?: "TBD"
+                        val dayStr = try {
+                            val cleanDate = if (match.date.length >= 10) match.date.substring(0, 10) else match.date
+                            val parts = cleanDate.split("-")
+                            val day = parts[2].padStart(2, '0')
+                            val month = parts[1].toInt()
+                            val months = arrayOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+                            val monthStr = months.getOrElse(month - 1) { "TBD" }
+                            "$day $monthStr"
+                        } catch (e: Exception) {
+                            "TBD"
+                        }
+
+                        val timeStr = try {
+                            val parts = match.startTime.split(":")
+                            val hour24 = parts[0].toInt()
+                            val minute = parts.getOrNull(1) ?: "00"
+                            val ampm = if (hour24 < 12) "AM" else "PM"
+                            val hour12 = when {
+                                hour24 == 0 -> 12
+                                hour24 > 12 -> hour24 - 12
+                                else -> hour24
+                            }
+                            "$hour12:${minute.padStart(2, '0')}$ampm"
+                        } catch (e: Exception) {
+                            "TBD"
+                        }
 
                         Text(
                             text = dayStr,
@@ -412,7 +433,7 @@ private fun MatchCard(
                     // Pricing (Total)
                     val displayPrice = match.totalPrice ?: match.price.toDoubleOrNull() ?: 0.0
                     Text(
-                        text = "$${"%.0f".format(displayPrice)}", // Using $ based on screenshot
+                        text = "$${kotlin.math.round(displayPrice).toLong()}", // Using $ based on screenshot
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = MatchesPrimaryBlue
@@ -565,9 +586,5 @@ private class RibbonShape : Shape {
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun PreviewPlaygroundMasterMatchesScreen() {
-    // Cannot easily preview due to ViewModel, but we can preview just the card or decouple the layout later.
-}
+
 

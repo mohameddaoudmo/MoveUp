@@ -1,11 +1,11 @@
-﻿package com.moveup.semicolonltd.util
+package com.moveup.semicolonltd.util
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import javax.inject.Singleton
+import org.koin.core.annotation.Single
 
-@Singleton
+@Single
 class GlobalErrorManager constructor() {
 
     private val _state = MutableStateFlow<GlobalErrorState>(GlobalErrorState.None)

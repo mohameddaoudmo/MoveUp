@@ -1,14 +1,8 @@
 package com.moveup.semicolonltd.presentation.profile
 
 
-import android.content.ContentValues
 import com.moveup.semicolonltd.generated.resources.*
 import org.jetbrains.compose.resources.*
-import android.content.Context
-import android.graphics.Bitmap
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -16,11 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.view.drawToBitmap
-import java.io.File
-import java.io.FileOutputStream
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -43,7 +32,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.platform.LocalContext
+
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -59,7 +48,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.asAndroidBitmap
+
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -68,7 +57,7 @@ import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
@@ -119,7 +108,8 @@ fun PlayerProfileScreen(
     // Formatting Rating: limit to 1 decimal place if it has many decimals
     val formattedRating = averageRating?.let {
         try {
-            String.format("%.1f", it.toDouble())
+            val r = it.toDouble()
+            if (r % 1.0 == 0.0) r.toInt().toString() else (kotlin.math.round(r * 10) / 10.0).toString()
         } catch (e: Exception) {
             it
         }
@@ -1142,10 +1132,7 @@ fun RealFifaCard(
 
             // Flag Image - Dynamic based on Nationality
             if (!nationality.isNullOrEmpty()) {
-                val context = LocalContext.current
                 AsyncImage(model = "https://flagcdn.com/${nationality.lowercase()}.svg", contentDescription = "Nationality Flag", modifier = Modifier.width(36.dp).height(24.dp).padding(top = 4.dp))
-            } else {
-
             }
 
         }
@@ -1215,12 +1202,7 @@ fun RealFifaCard(
             val city = locParts.getOrNull(0) ?: "BERLIN"
             
             val displayCountry = if (!nationality.isNullOrEmpty()) {
-                try {
-                     val locale = java.util.Locale("", nationality)
-                     locale.displayCountry.takeIf { it.isNotEmpty() } ?: nationality
-                } catch (e: Exception) {
-                     nationality
-                }
+                nationality
             } else {
                 locParts.getOrNull(1) ?: "GERMANY"
             }
@@ -1249,7 +1231,6 @@ fun FifaCardWithDownload(
     rating: String = "88",
     user: com.moveup.semicolonltd.domain.model.User?
 ) {
-    val context = LocalContext.current
     val graphicsLayer = rememberGraphicsLayer()
     val coroutineScope = rememberCoroutineScope()
     
@@ -1309,10 +1290,14 @@ fun FifaCardWithDownload(
             // Right Side: Download Icon
             IconButton(
                 onClick = {
-                    coroutineScope.launch {
-                        val bitmap = graphicsLayer.toImageBitmap().asAndroidBitmap()
-                        saveBitmapToGallery(context, bitmap, "FIFA_Card_${System.currentTimeMillis()}.png", msgSaved, msgFailed, msgErrorFormat)
-                    }
+                    com.moveup.semicolonltd.util.saveCardToGallery(
+                        graphicsLayer = graphicsLayer,
+                        coroutineScope = coroutineScope,
+                        fileName = "FIFA_Card_${kotlinx.datetime.Clock.System.now().toEpochMilliseconds()}.png",
+                        msgSaved = msgSaved,
+                        msgFailed = msgFailed,
+                        msgErrorFormat = msgErrorFormat
+                    )
                 }
             ) {
                 Icon(
@@ -1352,30 +1337,7 @@ fun FifaCardWithDownload(
     }
 }
 
-// Helper function to save bitmap to gallery
-private fun saveBitmapToGallery(context: Context, bitmap: Bitmap, fileName: String, msgSaved: String, msgFailed: String, msgErrorFormat: String) {
-    try {
-        val contentValues = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-            put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/MoveUp")
-        }
-        
-        val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-        uri?.let {
-            context.contentResolver.openOutputStream(it)?.use { outputStream ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, outputStream)
-            }
-            android.widget.Toast.makeText(context, msgSaved, android.widget.Toast.LENGTH_LONG).show()
-        } ?: run {
-            android.widget.Toast.makeText(context, msgFailed, android.widget.Toast.LENGTH_SHORT).show()
-        }
-    } catch (e: Exception) {
-        val errorMsg = msgErrorFormat.replace("%s", e.message ?: "")
-        android.widget.Toast.makeText(context, errorMsg, android.widget.Toast.LENGTH_SHORT).show()
-        e.printStackTrace()
-    }
-}
+
 
 fun LazyListScope.ReviewsSection(
     name: String, 
@@ -1483,13 +1445,7 @@ fun ReviewItem(
 }
 
 private fun String.capitalize(): String {
-    return this.replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.getDefault()) else it.toString() }
-}
-
-@Preview
-@Composable
-fun PreviewPlayerProfile() {
-    PlayerProfileScreen()
+    return this.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
 }
 
 

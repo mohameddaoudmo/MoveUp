@@ -1,3 +1,5 @@
+package com.moveup.semicolonltd.presentation.add_match.composables
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -5,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.MaterialTheme
@@ -20,17 +23,23 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.util.Locale
 
 // --- Colors & Shapes ---
 val BlueHighlight = Color(0xFF2196F3)
 val GrayBackground = Color(0xFFF5F5F5)
 val TextBlack = Color.Black
 val BorderGray = Color(0xFFCCCCCC)
-val InputShape = RoundedCornerShape(8.dp) // Smaller radius
+val InputShape = RoundedCornerShape(8.dp)
+
+/** KMP-safe time string builder: produces "HH:MM AM/PM" */
+private fun buildTimeString(hour: Int, minute: Int, isAm: Boolean): String {
+    val h = hour.toString().padStart(2, '0')
+    val m = minute.toString().padStart(2, '0')
+    val ampm = if (isAm) "AM" else "PM"
+    return "$h:$m $ampm"
+}
 
 @Composable
 fun CompactTimeInputScreen(
@@ -45,7 +54,7 @@ fun CompactTimeInputScreen(
     // If parsing fails, default to sensible values
     val parts = time.split(" ")
     val timeParts = parts.getOrNull(0)?.split(":")
-    
+
     val currentHourStr = timeParts?.getOrNull(0) ?: ""
     val currentMinuteStr = timeParts?.getOrNull(1) ?: "00"
     val currentHour = currentHourStr.toIntOrNull() ?: 12
@@ -55,26 +64,21 @@ fun CompactTimeInputScreen(
     CompactTimeInputComponent(
         hour = currentHourStr,
         onHourChange = { newHourStr ->
-            // Validate: 1-12
             val newHour = newHourStr.toIntOrNull() ?: 0
             if (newHourStr.isEmpty() || (newHourStr.length <= 2 && newHour <= 12)) {
-                 val formattedTime = String.format(Locale.US, "%02d:%02d %s", newHour, currentMinute, if (isAm) "AM" else "PM")
-                 onTimeChange(formattedTime)
+                onTimeChange(buildTimeString(newHour, currentMinute, isAm))
             }
         },
         minute = currentMinuteStr,
         onMinuteChange = { newMinuteStr ->
-             // Validate: 0-59
-             val newMinute = newMinuteStr.toIntOrNull() ?: 0
-             if (newMinuteStr.isEmpty() || (newMinuteStr.length <= 2 && newMinute <= 59)) {
-                 val formattedTime = String.format(Locale.US, "%02d:%02d %s", currentHour, newMinute, if (isAm) "AM" else "PM")
-                 onTimeChange(formattedTime)
-             }
+            val newMinute = newMinuteStr.toIntOrNull() ?: 0
+            if (newMinuteStr.isEmpty() || (newMinuteStr.length <= 2 && newMinute <= 59)) {
+                onTimeChange(buildTimeString(currentHour, newMinute, isAm))
+            }
         },
         isAm = isAm,
         onAmPmChange = { newIsAm ->
-             val formattedTime = String.format(Locale.US, "%02d:%02d %s", currentHour, currentMinute, if (newIsAm) "AM" else "PM")
-             onTimeChange(formattedTime)
+            onTimeChange(buildTimeString(currentHour, currentMinute, newIsAm))
         },
         onHourIncrement = onHourIncrement,
         onHourDecrement = onHourDecrement,
@@ -105,18 +109,18 @@ fun CompactTimeInputComponent(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 androidx.compose.material3.IconButton(onClick = onHourIncrement, modifier = Modifier.size(40.dp)) {
                     androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Default.KeyboardArrowUp,
+                        Icons.Default.KeyboardArrowUp,
                         tint = TextBlack,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp)
                     )
                 }
-                
+
                 CompactNumberInputBox(value = hour, onValueChange = onHourChange)
-                
+
                 androidx.compose.material3.IconButton(onClick = onHourDecrement, modifier = Modifier.size(40.dp)) {
                     androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Default.KeyboardArrowDown,
+                        Icons.Default.KeyboardArrowDown,
                         tint = TextBlack,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp)
@@ -142,18 +146,18 @@ fun CompactTimeInputComponent(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 androidx.compose.material3.IconButton(onClick = onMinuteIncrement, modifier = Modifier.size(40.dp)) {
                     androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Default.KeyboardArrowUp,
+                        Icons.Default.KeyboardArrowUp,
                         tint = TextBlack,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp)
                     )
                 }
-                
+
                 CompactNumberInputBox(value = minute, onValueChange = onMinuteChange)
-                
+
                 androidx.compose.material3.IconButton(onClick = onMinuteDecrement, modifier = Modifier.size(40.dp)) {
                     androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Default.KeyboardArrowDown,
+                        Icons.Default.KeyboardArrowDown,
                         tint = TextBlack,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp)
@@ -188,7 +192,7 @@ fun CompactNumberInputBox(
         onValueChange = { if (it.all { char -> char.isDigit() }) onValueChange(it) },
         readOnly = true,
         textStyle = TextStyle(
-            fontSize = 22.sp, // Smaller Text
+            fontSize = 22.sp,
             fontWeight = FontWeight.SemiBold,
             color = TextBlack,
             textAlign = TextAlign.Center
@@ -199,8 +203,8 @@ fun CompactNumberInputBox(
         decorationBox = { innerTextField ->
             Box(
                 modifier = Modifier
-                    .width(55.dp) // Smaller Width
-                    .height(35.dp) // Smaller Height
+                    .width(55.dp)
+                    .height(35.dp)
                     .clip(InputShape)
                     .background(backgroundColor)
                     .border(borderWidth, borderColor, InputShape),
@@ -220,8 +224,8 @@ fun CompactAmPmSwitch(
 ) {
     Row(
         modifier = Modifier
-            .height(35.dp) // Smaller Height
-            .width(80.dp) // Smaller Width
+            .height(35.dp)
+            .width(80.dp)
             .border(1.dp, BorderGray, InputShape)
             .clip(InputShape)
             .background(Color.White)
@@ -237,7 +241,7 @@ fun CompactAmPmSwitch(
         ) {
             Text(
                 text = "AM",
-                fontSize = 14.sp, // Smaller Text
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (isAm) Color.White else Color.Gray
             )
@@ -254,18 +258,10 @@ fun CompactAmPmSwitch(
         ) {
             Text(
                 text = "PM",
-                fontSize = 14.sp, // Smaller Text
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (!isAm) Color.White else Color.Gray
             )
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun PreviewCompactTimeInput() {
-    MaterialTheme {
-        CompactTimeInputScreen("",{}){}
     }
 }

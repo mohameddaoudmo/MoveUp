@@ -27,7 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
+
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.launch
 
@@ -52,7 +52,7 @@ fun AddPlaygroundMasterScreen(
 
     val isEditMode = playgroundId != null
 
-    val context = LocalContext.current
+
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
     val formData by viewModel.formData.collectAsState()
     val mediaItems by viewModel.mediaItems.collectAsState()
@@ -63,10 +63,12 @@ fun AddPlaygroundMasterScreen(
     // Observe map location result passed back via SavedStateHandle
     val savedStateHandle = navController?.currentBackStackEntry?.savedStateHandle
     LaunchedEffect(savedStateHandle) {
-        savedStateHandle?.getLiveData<String>("location_result")?.observeForever { result ->
-            if (result.isNotEmpty()) {
-                viewModel.updateLocation(result)
-                savedStateHandle.remove<String>("location_result")
+        if (savedStateHandle != null) {
+            savedStateHandle.getStateFlow("location_result", "").collect { result ->
+                if (result.isNotEmpty()) {
+                    viewModel.updateLocation(result)
+                    savedStateHandle["location_result"] = ""
+                }
             }
         }
     }

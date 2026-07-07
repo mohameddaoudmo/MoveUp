@@ -50,7 +50,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -162,11 +163,11 @@ fun ForgetPasswordScreen(
     viewModel: ForgetPasswordViewModel = org.koin.compose.viewmodel.koinViewModel()
 ) {
     val state by viewModel.state
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
 
     androidx.compose.runtime.LaunchedEffect(key1 = state.successMessage) {
         state.successMessage?.let { message ->
-            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+            snackbarHostState.showSnackbar(message)
             onResetPasswordClick(state.email)
             viewModel.onEvent(ForgetPasswordEvent.SuccessDismissed)
         }
@@ -174,13 +175,14 @@ fun ForgetPasswordScreen(
 
     androidx.compose.runtime.LaunchedEffect(key1 = state.error) {
         state.error?.let { error ->
-            android.widget.Toast.makeText(context, error, android.widget.Toast.LENGTH_LONG).show()
+            snackbarHostState.showSnackbar(error)
         }
     }
 
     Scaffold(
         modifier = Modifier.background(BgColor).systemBarsPadding(),
         containerColor = BgColor,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = { CustomTopBar(onBack = onBackClick) }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
@@ -355,11 +357,11 @@ fun NewPasswordScreen(
     viewModel: NewPasswordViewModel = org.koin.compose.viewmodel.koinViewModel()
 ) {
     val state by viewModel.state
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val snackbarHostState2 = remember { SnackbarHostState() }
 
     androidx.compose.runtime.LaunchedEffect(key1 = state.successMessage) {
         state.successMessage?.let { message ->
-            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+            snackbarHostState2.showSnackbar(message)
             viewModel.onEvent(NewPasswordEvent.SuccessDismissed)
             onNavigateToSuccess()
         }
@@ -367,13 +369,14 @@ fun NewPasswordScreen(
 
     androidx.compose.runtime.LaunchedEffect(key1 = state.error) {
         state.error?.let { error ->
-            android.widget.Toast.makeText(context, error, android.widget.Toast.LENGTH_LONG).show()
+            snackbarHostState2.showSnackbar(error)
             viewModel.onEvent(NewPasswordEvent.ErrorDismissed)
         }
     }
 
     Scaffold(
         containerColor = BgColor,
+        snackbarHost = { SnackbarHost(snackbarHostState2) },
         topBar = { CustomTopBar(onBack = onBackClick) }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
@@ -494,38 +497,4 @@ fun PasswordResetSuccessScreen(
         }
     }
 }
-
-// Preview to check the layout without running emulator
-@Preview(showBackground = true)
-@Composable
-fun ForgetPasswordPreview() {
-    MaterialTheme {
-        ForgetPasswordScreen()
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun VerifyCodePreview() {
-    MaterialTheme {
-        VerifyCodeScreen(email = "duhaosama2930@gmail.com")
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun NewPasswordPreview() {
-    MaterialTheme {
-        NewPasswordScreen()
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun PasswordResetSuccessPreview() {
-    MaterialTheme {
-        PasswordResetSuccessScreen()
-    }
-}
-
 

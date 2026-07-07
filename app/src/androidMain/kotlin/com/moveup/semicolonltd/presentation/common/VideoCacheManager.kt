@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.common
+package com.moveup.semicolonltd.presentation.common
 
 import android.content.Context
 import androidx.media3.common.util.UnstableApi

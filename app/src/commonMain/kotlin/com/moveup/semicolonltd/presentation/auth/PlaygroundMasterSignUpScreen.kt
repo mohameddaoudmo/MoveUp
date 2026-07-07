@@ -1,6 +1,6 @@
 package com.moveup.semicolonltd.presentation.auth
 
-import android.widget.Toast
+
 import com.moveup.semicolonltd.generated.resources.*
 import org.jetbrains.compose.resources.*
 import androidx.compose.animation.AnimatedContent
@@ -31,7 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.platform.LocalContext
+
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,7 +40,7 @@ import com.moveup.semicolonltd.core.util.Resource
 import com.moveup.semicolonltd.presentation.auth.components.CountryPickerBottomSheet
 import com.moveup.semicolonltd.core.util.CountryHelper
 import com.moveup.semicolonltd.core.util.Country
-import java.time.format.DateTimeFormatter
+
 
 @Composable
 fun PlaygroundMasterWizard(
@@ -95,7 +95,7 @@ fun PlaygroundMasterWizard(
     var errorFieldName by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf("") }
     var errorStep by remember { mutableIntStateOf(1) }
-    val context = LocalContext.current
+
 
     val primaryBlue = Color(0xFF007AFF)
     val lightBlueIndicator = Color(0xFFD1E3F6)
@@ -104,10 +104,12 @@ fun PlaygroundMasterWizard(
     // Observe Location Result from Map Screen
     val savedStateHandle = navController?.currentBackStackEntry?.savedStateHandle
     LaunchedEffect(savedStateHandle) {
-        savedStateHandle?.getLiveData<String>("location_result")?.observeForever { result ->
-            if (result.isNotEmpty()) {
-                viewModel.updatePlaygroundLocation(result)
-                savedStateHandle.remove<String>("location_result")
+        if (savedStateHandle != null) {
+            savedStateHandle.getStateFlow("location_result", "").collect { result ->
+                if (result.isNotEmpty()) {
+                    viewModel.updatePlaygroundLocation(result)
+                    savedStateHandle["location_result"] = ""
+                }
             }
         }
     }

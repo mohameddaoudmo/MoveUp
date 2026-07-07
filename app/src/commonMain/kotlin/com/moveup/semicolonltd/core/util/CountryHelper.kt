@@ -1,6 +1,4 @@
-﻿package com.moveup.semicolonltd.core.util
-
-import java.util.Locale
+package com.moveup.semicolonltd.core.util
 
 data class Country(
     val name: String,
@@ -11,27 +9,94 @@ data class Country(
 
 object CountryHelper {
     fun getCountries(): List<Country> {
-        val isoCountryCodes = Locale.getISOCountries()
         val countries = ArrayList<Country>()
-        
-        for (code in isoCountryCodes) {
-            val locale = Locale("", code)
-            val name = locale.displayCountry
-            val flag = getFlagEmoji(code)
-            val dialCode = countryDialCodes[code] ?: ""
-            
-            if (name.isNotEmpty() && dialCode.isNotEmpty()) {
-                countries.add(Country(name, code, flag, dialCode))
-            }
+        for ((code, dialCode) in countryDialCodes) {
+            val upperCode = code.uppercase()
+            val name = countryNames[upperCode] ?: continue
+            val flag = getFlagEmoji(upperCode)
+            countries.add(Country(name, upperCode, flag, dialCode))
         }
-        
         return countries.sortedBy { it.name }
     }
+
+    private fun getFlagEmoji(countryCode: String): String {
+        val codeUpper = countryCode.uppercase()
+        if (codeUpper.length != 2) return "🏳"
+        val firstChar = codeUpper[0].code - 65 + 0x1F1E6
+        val secondChar = codeUpper[1].code - 65 + 0x1F1E6
+        
+        fun codePointToSurrogatePair(cp: Int): CharArray {
+            val offset = cp - 0x10000
+            val high = (offset ushr 10) + 0xD800
+            val low = (offset and 0x3FF) + 0xDC00
+            return charArrayOf(high.toChar(), low.toChar())
+        }
+        
+        val firstSurrogates = codePointToSurrogatePair(firstChar)
+        val secondSurrogates = codePointToSurrogatePair(secondChar)
+        return "" + firstSurrogates[0] + firstSurrogates[1] + secondSurrogates[0] + secondSurrogates[1]
+    }
+
+    private val countryNames = mapOf(
+        "AW" to "Aruba", "AF" to "Afghanistan", "AO" to "Angola", "AI" to "Anguilla", "AX" to "Åland Islands", 
+        "AL" to "Albania", "AD" to "Andorra", "AE" to "United Arab Emirates", "AR" to "Argentina", "AM" to "Armenia", 
+        "AS" to "American Samoa", "AQ" to "Antarctica", "TF" to "French Southern and Antarctic Lands", "AG" to "Antigua and Barbuda", 
+        "AU" to "Australia", "AT" to "Austria", "AZ" to "Azerbaijan", "BI" to "Burundi", "BE" to "Belgium", 
+        "BJ" to "Benin", "BF" to "Burkina Faso", "BD" to "Bangladesh", "BG" to "Bulgaria", "BH" to "Bahrain", 
+        "BS" to "Bahamas", "BA" to "Bosnia and Herzegovina", "BL" to "Saint Barthélemy", "SH" to "Saint Helena, Ascension and Tristan da Cunha", 
+        "BY" to "Belarus", "BZ" to "Belize", "BM" to "Bermuda", "BO" to "Bolivia", "BQ" to "Caribbean Netherlands", 
+        "BR" to "Brazil", "BB" to "Barbados", "BN" to "Brunei", "BT" to "Bhutan", "BV" to "Bouvet Island", 
+        "BW" to "Botswana", "CF" to "Central African Republic", "CA" to "Canada", "CC" to "Cocos (Keeling) Islands", 
+        "CH" to "Switzerland", "CL" to "Chile", "CN" to "China", "CI" to "Ivory Coast", "CM" to "Cameroon", 
+        "CD" to "DR Congo", "CG" to "Congo", "CK" to "Cook Islands", "CO" to "Colombia", "KM" to "Comoros", 
+        "CV" to "Cape Verde", "CR" to "Costa Rica", "CU" to "Cuba", "CW" to "Curaçao", "CX" to "Christmas Island", 
+        "KY" to "Cayman Islands", "CY" to "Cyprus", "CZ" to "Czechia", "DE" to "Germany", "DJ" to "Djibouti", 
+        "DM" to "Dominica", "DK" to "Denmark", "DO" to "Dominican Republic", "DZ" to "Algeria", "EC" to "Ecuador", 
+        "EG" to "Egypt", "ER" to "Eritrea", "EH" to "Western Sahara", "ES" to "Spain", "EE" to "Estonia", 
+        "ET" to "Ethiopia", "FI" to "Finland", "FJ" to "Fiji", "FK" to "Falkland Islands", "FR" to "France", 
+        "FO" to "Faroe Islands", "FM" to "Micronesia", "GA" to "Gabon", "GB" to "United Kingdom", "GE" to "Georgia", 
+        "GG" to "Guernsey", "GH" to "Ghana", "GI" to "Gibraltar", "GN" to "Guinea", "GP" to "Guadeloupe", 
+        "GM" to "Gambia", "GW" to "Guinea-Bissau", "GQ" to "Equatorial Guinea", "GR" to "Greece", "GD" to "Grenada", 
+        "GL" to "Greenland", "GT" to "Guatemala", "GF" to "French Guiana", "GU" to "Guam", "GY" to "Guyana", 
+        "HK" to "Hong Kong", "HM" to "Heard Island and McDonald Islands", "HN" to "Honduras", "HR" to "Croatia", 
+        "HT" to "Haiti", "HU" to "Hungary", "ID" to "Indonesia", "IM" to "Isle of Man", "IN" to "India", 
+        "IO" to "British Indian Ocean Territory", "IE" to "Ireland", "IR" to "Iran", "IQ" to "Iraq", 
+        "IS" to "Iceland", "IL" to "Israel", "IT" to "Italy", "JM" to "Jamaica", "JE" to "Jersey", 
+        "JO" to "Jordan", "JP" to "Japan", "KZ" to "Kazakhstan", "KE" to "Kenya", "KG" to "Kyrgyzstan", 
+        "KH" to "Cambodia", "KI" to "Kiribati", "KN" to "Saint Kitts and Nevis", "KR" to "South Korea", 
+        "XK" to "Kosovo", "KW" to "Kuwait", "LA" to "Laos", "LB" to "Lebanon", "LR" to "Liberia", 
+        "LY" to "Libya", "LC" to "Saint Lucia", "LI" to "Liechtenstein", "LK" to "Sri Lanka", "LS" to "Lesotho", 
+        "LT" to "Lithuania", "LU" to "Luxembourg", "LV" to "Latvia", "MO" to "Macau", "MF" to "Saint Martin", 
+        "MA" to "Morocco", "MC" to "Monaco", "MD" to "Moldova", "MG" to "Madagascar", "MV" to "Maldives", 
+        "MX" to "Mexico", "MH" to "Marshall Islands", "MK" to "North Macedonia", "ML" to "Mali", 
+        "MT" to "Malta", "MM" to "Myanmar", "ME" to "Montenegro", "MN" to "Mongolia", "MP" to "Northern Mariana Islands", 
+        "MZ" to "Mozambique", "MR" to "Mauritania", "MS" to "Montserrat", "MQ" to "Martinique", "MU" to "Mauritius", 
+        "MW" to "Malawi", "MY" to "Malaysia", "YT" to "Mayotte", "NA" to "Namibia", "NC" to "New Caledonia", 
+        "NE" to "Niger", "NF" to "Norfolk Island", "NG" to "Nigeria", "NI" to "Nicaragua", "NU" to "Niue", 
+        "NL" to "Netherlands", "NO" to "Norway", "NP" to "Nepal", "NR" to "Nauru", "NZ" to "New Zealand", 
+        "OM" to "Oman", "PK" to "Pakistan", "PA" to "Panama", "PN" to "Pitcairn Islands", "PE" to "Peru", 
+        "PH" to "Philippines", "PW" to "Palau", "PG" to "Papua New Guinea", "PL" to "Poland", "PR" to "Puerto Rico", 
+        "KP" to "North Korea", "PT" to "Portugal", "PY" to "Paraguay", "PS" to "Palestine", "PF" to "French Polynesia", 
+        "QA" to "Qatar", "RE" to "Réunion", "RO" to "Romania", "RU" to "Russia", "RW" to "Rwanda", 
+        "SA" to "Saudi Arabia", "SD" to "Sudan", "SN" to "Senegal", "SG" to "Singapore", "GS" to "South Georgia", 
+        "SJ" to "Svalbard and Jan Mayen", "SB" to "Solomon Islands", "SL" to "Sierra Leone", "SV" to "El Salvador", 
+        "SM" to "San Marino", "SO" to "Somalia", "PM" to "Saint Pierre and Miquelon", "RS" to "Serbia", 
+        "SS" to "South Sudan", "ST" to "São Tomé and Príncipe", "SR" to "Suriname", "SK" to "Slovakia", 
+        "SI" to "Slovenia", "SE" to "Sweden", "SZ" to "Eswatini", "SX" to "Sint Maarten", "SC" to "Seychelles", 
+        "SY" to "Syria", "TC" to "Turks and Caicos Islands", "TD" to "Chad", "TG" to "Togo", "TH" to "Thailand", 
+        "TJ" to "Tajikistan", "TK" to "Tokelau", "TM" to "Turkmenistan", "TL" to "Timor-Leste", "TO" to "Tonga", 
+        "TT" to "Trinidad and Tobago", "TN" to "Tunisia", "TR" to "Türkiye", "TV" to "Tuvalu", "TW" to "Taiwan", 
+        "TZ" to "Tanzania", "UG" to "Uganda", "UA" to "Ukraine", "UM" to "United States Minor Outlying Islands", 
+        "UY" to "Uruguay", "US" to "United States", "UZ" to "Uzbekistan", "VA" to "Vatican City", 
+        "VC" to "Saint Vincent and the Grenadines", "VE" to "Venezuela", "VG" to "British Virgin Islands", 
+        "VI" to "United States Virgin Islands", "VN" to "Vietnam", "VU" to "Vanuatu", "WF" to "Wallis and Futuna", 
+        "WS" to "Samoa", "YE" to "Yemen", "ZA" to "South Africa", "ZM" to "Zambia", "ZW" to "Zimbabwe"
+    )
 
     private val countryDialCodes = mapOf(
         "AF" to "+93", "AL" to "+355", "DZ" to "+213", "AS" to "+1", "AD" to "+376",
         "AO" to "+244", "AI" to "+1", "AQ" to "+672", "AG" to "+1", "AR" to "+54",
-        "AM" to "+374", "AW" to "+297", "AU" to "+61", "at" to "+43", "AZ" to "+994",
+        "AM" to "+374", "AW" to "+297", "AU" to "+61", "AT" to "+43", "AZ" to "+994",
         "BS" to "+1", "BH" to "+973", "BD" to "+880", "BB" to "+1", "BY" to "+375",
         "BE" to "+32", "BZ" to "+501", "BJ" to "+229", "BM" to "+1", "BT" to "+975",
         "BO" to "+591", "BA" to "+387", "BW" to "+267", "BR" to "+55", "IO" to "+246",
@@ -78,10 +143,4 @@ object CountryHelper {
         "UZ" to "+998", "VU" to "+678", "VA" to "+379", "VE" to "+58", "VN" to "+84",
         "WF" to "+681", "YE" to "+967", "ZM" to "+260", "ZW" to "+263"
     )
-
-    private fun getFlagEmoji(countryCode: String): String {
-        val firstLetter = Character.codePointAt(countryCode, 0) - 0x41 + 0x1F1E6
-        val secondLetter = Character.codePointAt(countryCode, 1) - 0x41 + 0x1F1E6
-        return String(Character.toChars(firstLetter)) + String(Character.toChars(secondLetter))
-    }
 }

@@ -1,6 +1,6 @@
 package com.moveup.semicolonltd.presentation.add_match
 
-import CompactTimeInputScreen
+import com.moveup.semicolonltd.presentation.add_match.composables.CompactTimeInputScreen
 import com.moveup.semicolonltd.generated.resources.*
 import com.moveup.semicolonltd.presentation.common.KmpLottieAnimation
 import org.jetbrains.compose.resources.*
@@ -64,7 +64,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
-import java.util.Locale
+
 import androidx.compose.material3.rememberModalBottomSheetState
 
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -92,7 +92,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.BorderStroke
@@ -165,7 +165,6 @@ fun AddNewMatchScreen(
     val stripeGateState by viewModel.stripeGateState.collectAsState()
     val onboardingUrl by viewModel.onboardingUrl.collectAsState()
     val loginLinkUrl by viewModel.loginLinkUrl.collectAsState()
-    val context = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val duplicateMatchState by viewModel.duplicateMatchState.collectAsState()
@@ -234,7 +233,7 @@ LaunchedEffect(Unit) {
         }
     }
 
-    // Open Stripe onboarding URL in Chrome Custom Tabs when ready
+    // Open Stripe onboarding URL when ready
     LaunchedEffect(onboardingUrl) {
         val url = onboardingUrl
         if (url == null || url.isEmpty()) return@LaunchedEffect
@@ -242,10 +241,7 @@ LaunchedEffect(Unit) {
             snackbarHostState.showSnackbar(url.removePrefix("ERROR:"))
             viewModel.clearOnboardingUrl()
         } else {
-            val intent = androidx.browser.customtabs.CustomTabsIntent.Builder()
-                .setShowTitle(true)
-                .build()
-            intent.launchUrl(context, android.net.Uri.parse(url))
+            com.moveup.semicolonltd.util.openUrl(url)
             viewModel.clearOnboardingUrl()
         }
     }
@@ -258,10 +254,7 @@ LaunchedEffect(Unit) {
             snackbarHostState.showSnackbar(url.removePrefix("ERROR:"))
             viewModel.clearManageAccountUrl()
         } else {
-            val intent = androidx.browser.customtabs.CustomTabsIntent.Builder()
-                .setShowTitle(true)
-                .build()
-            intent.launchUrl(context, android.net.Uri.parse(url))
+            com.moveup.semicolonltd.util.openUrl(url)
             viewModel.clearManageAccountUrl()
         }
     }
@@ -1051,7 +1044,7 @@ fun Step1Where(
                                 if (location.distance != null) {
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "${String.format(java.util.Locale.US, "%.1f", location.distance)} KM",
+                                        text = "${formatOneDecimal(location.distance)} KM",
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isSelected) Color.White else BrandBlue
@@ -1498,7 +1491,7 @@ fun Step4Payment(data: MatchFormData, feeRate: Double, onUpdate: (MatchFormData)
                         val priceNum = newPrice.toDoubleOrNull() ?: 0.0
                         // If Price = Received * (1 + feeRate), then Received = Price / (1 + feeRate)
                         val multiplier = 1.0 + feeRate
-                        val received = if (priceNum > 0) String.format(java.util.Locale.US, "%.2f", priceNum / multiplier) else ""
+                        val received = if (priceNum > 0) formatTwoDecimals(priceNum / multiplier) else ""
                         onUpdate(data.copy(price = newPrice, receivedPrice = received))
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -1516,7 +1509,7 @@ fun Step4Payment(data: MatchFormData, feeRate: Double, onUpdate: (MatchFormData)
                 val r = data.receivedPrice.toDoubleOrNull() ?: 0.0
                 val fee = if (p > 0 && r > 0 && p > r) (p - r) else 0.0
                 Text(
-                    text = stringResource(Res.string.format_fees, String.format(java.util.Locale.US, "%.2f", fee), data.currency),
+                    text = stringResource(Res.string.format_fees, formatTwoDecimals(fee), data.currency),
                     color = Color.Gray,
                     fontSize = 12.sp
                 )
@@ -1547,7 +1540,7 @@ fun Step4Payment(data: MatchFormData, feeRate: Double, onUpdate: (MatchFormData)
                         val recNum = newReceived.toDoubleOrNull() ?: 0.0
                         // Price = Received * (1 + feeRate)
                         val multiplier = 1.0 + feeRate
-                        val price = if (recNum > 0) String.format(java.util.Locale.US, "%.2f", recNum * multiplier) else ""
+                        val price = if (recNum > 0) formatTwoDecimals(recNum * multiplier) else ""
                         onUpdate(data.copy(receivedPrice = newReceived, price = price))
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -1974,12 +1967,16 @@ fun StripeStatusScreen(
 }
 
 
-@Composable
-fun PreviewAddNewMatch() {
-
-    AddNewMatchScreen()
+private fun formatOneDecimal(value: Double): String {
+    val cents = kotlin.math.round(value * 10).toInt()
+    val dollars = cents / 10
+    val c = cents % 10
+    return "$dollars.$c"
 }
 
-
-
-
+private fun formatTwoDecimals(value: Double): String {
+    val cents = kotlin.math.round(value * 100).toInt()
+    val dollars = cents / 100
+    val c = cents % 100
+    return "$dollars.${c.toString().padStart(2, '0')}"
+}

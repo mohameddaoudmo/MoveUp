@@ -26,8 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -38,6 +36,7 @@ import coil3.request.ImageRequest
 import com.moveup.semicolonltd.domain.model.Media
 import kotlinx.coroutines.launch
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun FullScreenMediaViewer(
     mediaList: List<Media>,
@@ -170,55 +169,59 @@ fun FullScreenMediaViewer(
             
             // Thumbnail Slider at Bottom
             if (mediaList.size > 1) {
-                val thumbnailScrollState = rememberScrollState()
-                val configuration = LocalConfiguration.current
-                val density = LocalDensity.current
-                
-                // Auto-scroll thumbnail to center on current page
-                LaunchedEffect(currentPage) {
-                    val screenWidth = with(density) { configuration.screenWidthDp.dp.toPx() }
-                    val thumbnailWidth = with(density) { (60.dp + 12.dp).toPx() } // thumbnail size + spacing
-                    val targetScroll = (currentPage * thumbnailWidth - screenWidth / 2 + thumbnailWidth / 2).toInt()
-                    thumbnailScrollState.animateScrollTo(targetScroll.coerceAtLeast(0))
-                }
-                
-                Row(
+                BoxWithConstraints(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .horizontalScroll(thumbnailScrollState)
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 24.dp)
-                        .navigationBarsPadding(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    mediaList.forEachIndexed { index, mediaItem ->
-                        val isSelected = index == currentPage
-                        
-                        Box(
-                            modifier = Modifier
-                                .size(60.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .border(
-                                    width = if (isSelected) 3.dp else 0.dp,
-                                    color = if (isSelected) Color(0xFF007AFF) else Color.Transparent,
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                                .background(Color.DarkGray)
-                                .clickable {
-                                    // Reset zoom when clicking thumbnail
-                                    scaleStates[index] = 1f
-                                    offsetStates[index] = androidx.compose.ui.geometry.Offset.Zero
-                                    scope.launch {
-                                        pagerState.animateScrollToPage(index)
+                    val thumbnailScrollState = rememberScrollState()
+                    val density = LocalDensity.current
+                    
+                    // Auto-scroll thumbnail to center on current page
+                    LaunchedEffect(currentPage) {
+                        val screenWidth = constraints.maxWidth.toFloat()
+                        val thumbnailWidth = with(density) { (60.dp + 12.dp).toPx() } // thumbnail size + spacing
+                        val targetScroll = (currentPage * thumbnailWidth - screenWidth / 2 + thumbnailWidth / 2).toInt()
+                        thumbnailScrollState.animateScrollTo(targetScroll.coerceAtLeast(0))
+                    }
+                    
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(thumbnailScrollState)
+                            .padding(horizontal = 16.dp)
+                            .padding(bottom = 24.dp)
+                            .navigationBarsPadding(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        mediaList.forEachIndexed { index, mediaItem ->
+                            val isSelected = index == currentPage
+                            
+                            Box(
+                                modifier = Modifier
+                                    .size(60.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .border(
+                                        width = if (isSelected) 3.dp else 0.dp,
+                                        color = if (isSelected) Color(0xFF007AFF) else Color.Transparent,
+                                        shape = RoundedCornerShape(8.dp)
+                                    )
+                                    .background(Color.DarkGray)
+                                    .clickable {
+                                        // Reset zoom when clicking thumbnail
+                                        scaleStates[index] = 1f
+                                        offsetStates[index] = androidx.compose.ui.geometry.Offset.Zero
+                                        scope.launch {
+                                            pagerState.animateScrollToPage(index)
+                                        }
                                     }
-                                }
-                        ) {
-                            MediaThumbnail(
-                                media = mediaItem,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
+                            ) {
+                                MediaThumbnail(
+                                    media = mediaItem,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
                         }
                     }
                 }

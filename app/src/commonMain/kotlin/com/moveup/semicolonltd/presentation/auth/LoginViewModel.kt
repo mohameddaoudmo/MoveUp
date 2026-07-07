@@ -1,6 +1,6 @@
 package com.moveup.semicolonltd.presentation.auth
 
-import android.annotation.SuppressLint
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.moveup.semicolonltd.data.local.UserPreferencesManager
@@ -11,8 +11,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
+import org.koin.android.annotation.KoinViewModel
 
+@KoinViewModel
 class LoginViewModel constructor(
     private val userPreferencesManager: UserPreferencesManager,
     private val userRepository: UserRepository
@@ -60,7 +61,7 @@ class LoginViewModel constructor(
         }
     }
 
-    @SuppressLint("HardwareIds")
+
     fun login(email: String, password: String) {
         viewModelScope.launch {
             // Fetch FCM token

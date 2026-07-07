@@ -1,6 +1,6 @@
 package com.moveup.semicolonltd.presentation.home
 
-import android.util.Log
+
 import com.moveup.semicolonltd.generated.resources.*
 import org.jetbrains.compose.resources.*
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -86,17 +86,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import com.moveup.semicolonltd.util.rememberLocationPermissionPresenter
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
 
 import com.moveup.semicolonltd.presentation.common.LocalNavAnimatedVisibilityScope
 import com.moveup.semicolonltd.presentation.common.LocalSharedTransitionScope
@@ -110,7 +107,7 @@ val TextBlack = Color(0xFF1A1A1A)
 val TextGray = Color(0xFF8E8E93)
 val BackgroundWhite = Color(0xFFF9F9F9)
 
-@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerHomeScreen(
     viewModel: PlayerHomeViewModel = org.koin.compose.viewmodel.koinViewModel(),
@@ -139,18 +136,13 @@ fun PlayerHomeScreen(
     val isRefreshing by viewModel.isRefreshing.collectAsState()
 
     // Request location permission
-    val locationPermissionState = rememberMultiplePermissionsState(
-        permissions = listOf(
-            android.Manifest.permission.ACCESS_FINE_LOCATION,
-            android.Manifest.permission.ACCESS_COARSE_LOCATION
-        )
-    )
+    val locationPermissionState = rememberLocationPermissionPresenter()
 
     // Load matches and playgrounds only once when screen is first composed
     LaunchedEffect(Unit) {
         // Request permissions first if not granted
         if (!locationPermissionState.allPermissionsGranted) {
-            locationPermissionState.launchMultiplePermissionRequest()
+            locationPermissionState.launchPermissionRequest()
         }
     }
 
@@ -354,7 +346,11 @@ fun PlayerHomeScreen(
                                     gameId = match.id.toString(),
                                     title = match.name,
                                     hostName = "${match.organizer.firstName} ${match.organizer.lastName}",
-                                    distance = match.distance?.let { String.format("%.1f Km", it / 1000) } ?: "N/A",
+                                    distance = match.distance?.let { 
+                                        val km = it / 1000.0
+                                        val formattedKm = if (km % 1.0 == 0.0) km.toInt().toString() else (kotlin.math.round(km * 10) / 10.0).toString()
+                                        "${formattedKm} Km"
+                                    } ?: "N/A",
                                     players = "${match.playersCount}/${match.playersPerSide * 2}",
                                     price = "$${match.price}",
                                     imageUrl = match.playground.image,
@@ -490,7 +486,7 @@ fun PlayerHomeScreen(
     }
 
 // --- 1. HEADER SECTION ---
-@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalPermissionsApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun TopHeaderSection(
     isGuest: Boolean = false,
@@ -502,13 +498,6 @@ fun TopHeaderSection(
     val userProfileImage by viewModel.userProfileImage.collectAsState()
     val isProfileLoading by viewModel.isProfileLoading.collectAsState()
     val userName by viewModel.userName.collectAsState()
-    // Request location permission
-    val locationPermissionState = rememberMultiplePermissionsState(
-        permissions = listOf(
-            android.Manifest.permission.ACCESS_FINE_LOCATION,
-            android.Manifest.permission.ACCESS_COARSE_LOCATION
-        )
-    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -979,13 +968,15 @@ fun SectionHeader(title: String) {
 }
 @Composable
 fun DateRibbonForUpcomming(modifier: Modifier = Modifier,date:String,time:String) {
-    Log.d("DateRibbon", "Date: $date, Time: $time")
     // Parse Date: "2025-12-27 00:00:00" -> "27 Dec"
     val displayDate = try {
         val cleanDate = date.split(" ")[0]
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
-        val formatter = java.text.SimpleDateFormat("dd MMM", java.util.Locale.getDefault())
-        parser.parse(cleanDate)?.let { formatter.format(it) } ?: date
+        val parts = cleanDate.split("-")
+        val day = parts[2].padStart(2, '0')
+        val month = parts[1].toInt()
+        val months = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        val monthName = months.getOrElse(month - 1) { "" }
+        "$day $monthName"
     } catch (e: Exception) {
         date
     }
@@ -993,15 +984,10 @@ fun DateRibbonForUpcomming(modifier: Modifier = Modifier,date:String,time:String
     // Parse Time: "03:00:00" or "2025-12-27 03:00:00" -> "03:00"
     val displayTime = try {
         val cleanTime = if (time.contains(" ")) time.split(" ")[1] else time
-        val parser = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
-        val parserShort = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
-        val formatter = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
-
-        var parsed = try { parser.parse(cleanTime) } catch(e: Exception) { null }
-        if (parsed == null) {
-            parsed = try { parserShort.parse(cleanTime) } catch(e: Exception) { null }
-        }
-        parsed?.let { formatter.format(it) } ?: time
+        val parts = cleanTime.split(":")
+        val hour = parts[0].padStart(2, '0')
+        val minute = parts.getOrNull(1)?.padStart(2, '0') ?: "00"
+        "$hour:$minute"
     } catch (e: Exception) {
         time
     }
@@ -1029,13 +1015,15 @@ fun DateRibbonForUpcomming(modifier: Modifier = Modifier,date:String,time:String
 }
 @Composable
 fun DateRibbon(modifier: Modifier = Modifier,date:String,time:String) {
-    Log.d("DateRibbon", "Date: $date, Time: $time")
     // Parse Date: "2025-12-27 00:00:00" -> "27 Dec"
     val displayDate = try {
         val cleanDate = date.split(" ")[0]
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
-        val formatter = java.text.SimpleDateFormat("dd MMM", java.util.Locale.getDefault())
-        parser.parse(cleanDate)?.let { formatter.format(it) } ?: date
+        val parts = cleanDate.split("-")
+        val day = parts[2].padStart(2, '0')
+        val month = parts[1].toInt()
+        val months = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        val monthName = months.getOrElse(month - 1) { "" }
+        "$day $monthName"
     } catch (e: Exception) {
          date
     }
@@ -1043,15 +1031,10 @@ fun DateRibbon(modifier: Modifier = Modifier,date:String,time:String) {
     // Parse Time: "03:00:00" or "2025-12-27 03:00:00" -> "03:00"
     val displayTime = try {
         val cleanTime = if (time.contains(" ")) time.split(" ")[1] else time
-        val parser = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
-        val parserShort = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
-        val formatter = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
-        
-        var parsed = try { parser.parse(cleanTime) } catch(e: Exception) { null }
-        if (parsed == null) {
-            parsed = try { parserShort.parse(cleanTime) } catch(e: Exception) { null }
-        }
-        parsed?.let { formatter.format(it) } ?: time
+        val parts = cleanTime.split(":")
+        val hour = parts[0].padStart(2, '0')
+        val minute = parts.getOrNull(1)?.padStart(2, '0') ?: "00"
+        "$hour:$minute"
     } catch (e: Exception) {
         time
     }
@@ -1076,13 +1059,6 @@ fun DateRibbon(modifier: Modifier = Modifier,date:String,time:String) {
             Text(displayTime, style = MaterialTheme.typography.labelSmall,color = Color.Black)
         }
     }
-}
-
-
-@Preview
-@Composable
-fun PlayerHomePreview() {
-    PlayerHomeScreen()
 }
 
 
@@ -1133,18 +1109,7 @@ fun RibbonIcon() {
     )
 }
 
-@Preview
-@Composable
-fun PreviewRibbon() {
-    Box(
-        modifier = Modifier
-            .size(200.dp)
-            .background(Color.White),
-        contentAlignment = androidx.compose.ui.Alignment.Center
-    ) {
-        RibbonIcon()
-    }
-}
+
 
 
 

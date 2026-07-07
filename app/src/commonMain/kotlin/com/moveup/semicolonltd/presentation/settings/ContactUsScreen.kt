@@ -14,8 +14,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import com.moveup.semicolonltd.presentation.home.TextBlack
+import com.moveup.semicolonltd.util.openUrl
 
 // --- Colors from your design ---
 private val BluePrimary = Color(0xFF007AFF)
@@ -47,20 +46,21 @@ fun ContactUsScreen(
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     val tabs = listOf(stringResource(Res.string.tab_contact_us), stringResource(Res.string.tab_social_media))
     val state = viewModel.state.value
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(state.successMessage, state.error) {
         if (state.successMessage != null) {
-            android.widget.Toast.makeText(context, state.successMessage, android.widget.Toast.LENGTH_LONG).show()
+            snackbarHostState.showSnackbar(state.successMessage)
             viewModel.onEvent(ContactUsEvent.DismissSuccess)
         }
         if (state.error != null) {
-            android.widget.Toast.makeText(context, state.error, android.widget.Toast.LENGTH_LONG).show()
+            snackbarHostState.showSnackbar(state.error)
             viewModel.onEvent(ContactUsEvent.DismissError)
         }
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -188,7 +188,7 @@ fun ContactTabContent(
             minHeight = 150.dp
         )
 
-        Spacer(modifier = Modifier.weight(1f)) // Push button to bottom if space allows
+        Spacer(modifier = Modifier.weight(1f))
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
@@ -222,12 +222,6 @@ fun SocialMediaTabContent(
     socialLinks: List<SocialMediaLink>,
     contactInfo: ContactInfo
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val errorUnableOpen = stringResource(Res.string.error_unable_open)
-    val errorUnableDialer = stringResource(Res.string.error_unable_dialer)
-    val errorUnableEmail = stringResource(Res.string.error_unable_email)
-    val errorUnableMaps = stringResource(Res.string.error_unable_maps)
-    
     // Convert API list to a map for easy lookup
     val socialLinksMap = socialLinks.associate { it.key.lowercase() to it.value }
     
@@ -258,7 +252,6 @@ fun SocialMediaTabContent(
 
         // Display fixed list of social media with data from API
         fixedSocialMedia.forEach { (key, iconRes, defaultSubtitle) ->
-            // Get the value from API, or use default if not available
             val value = socialLinksMap[key] ?: defaultSubtitle
             
             SocialItemWithDrawable(
@@ -266,37 +259,17 @@ fun SocialMediaTabContent(
                 title = key.replaceFirstChar { it.uppercase() },
                 subtitle = if (value != "null" && value.isNotBlank()) value else defaultSubtitle,
                 onClick = {
-                    // Create platform-specific intent to open native app or web fallback
-                    val uri = when (key.lowercase()) {
-                        "facebook" -> {
-                            // Try to open Facebook app, fallback to web
-                            val pageUrl = if (value.startsWith("http")) value else "https://facebook.com/$value"
-                            android.net.Uri.parse(pageUrl)
-                        }
+                    val url = when (key.lowercase()) {
+                        "facebook" -> if (value.startsWith("http")) value else "https://facebook.com/$value"
                         "whatsapp" -> {
-                            // Open WhatsApp with phone number
                             val phone = value.replace("+", "").replace(" ", "").replace("-", "")
-                            android.net.Uri.parse("https://wa.me/$phone")
+                            "https://wa.me/$phone"
                         }
-                        "youtube" -> {
-                            // Open YouTube
-                            val youtubeUrl = if (value.startsWith("http")) value else "https://youtube.com/@$value"
-                            android.net.Uri.parse(youtubeUrl)
-                        }
-                        "tiktok" -> {
-                            // Open TikTok
-                            val tiktokUrl = if (value.startsWith("http")) value else "https://tiktok.com/@${value.removePrefix("@")}"
-                            android.net.Uri.parse(tiktokUrl)
-                        }
-                        else -> android.net.Uri.parse(value)
+                        "youtube" -> if (value.startsWith("http")) value else "https://youtube.com/@$value"
+                        "tiktok" -> if (value.startsWith("http")) value else "https://tiktok.com/@${value.removePrefix("@")}"
+                        else -> value
                     }
-                    
-                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
-                    try {
-                        context.startActivity(intent)
-                    } catch (e: Exception) {
-                        android.widget.Toast.makeText(context, errorUnableOpen.replace("%s", key), android.widget.Toast.LENGTH_SHORT).show()
-                    }
+                    openUrl(url)
                 }
             )
         }
@@ -318,16 +291,7 @@ fun SocialMediaTabContent(
                 iconTint = BluePrimary, 
                 title = stringResource(Res.string.label_mobile_number), 
                 subtitle = contactInfo.phone,
-                onClick = {
-                    val intent = android.content.Intent(android.content.Intent.ACTION_DIAL).apply {
-                        data = android.net.Uri.parse("tel:${contactInfo.phone}")
-                    }
-                    try {
-                        context.startActivity(intent)
-                    } catch (e: Exception) {
-                        android.widget.Toast.makeText(context, errorUnableDialer, android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                }
+                onClick = { openUrl("tel:${contactInfo.phone}") }
             )
         }
         if (contactInfo.email.isNotBlank() && contactInfo.email != "null") {
@@ -336,16 +300,7 @@ fun SocialMediaTabContent(
                 iconTint = BluePrimary, 
                 title = stringResource(Res.string.label_email_short), 
                 subtitle = contactInfo.email,
-                onClick = {
-                    val intent = android.content.Intent(android.content.Intent.ACTION_SENDTO).apply {
-                        data = android.net.Uri.parse("mailto:${contactInfo.email}")
-                    }
-                    try {
-                        context.startActivity(intent)
-                    } catch (e: Exception) {
-                        android.widget.Toast.makeText(context, errorUnableEmail, android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                }
+                onClick = { openUrl("mailto:${contactInfo.email}") }
             )
         }
         if (contactInfo.address.isNotBlank()) {
@@ -355,14 +310,9 @@ fun SocialMediaTabContent(
                 title = stringResource(Res.string.label_location_short), 
                 subtitle = contactInfo.address,
                 onClick = {
-                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                         data = android.net.Uri.parse("geo:0,0?q=${android.net.Uri.encode(contactInfo.address)}")
-                    }
-                    try {
-                        context.startActivity(intent)
-                    } catch (e: Exception) {
-                        android.widget.Toast.makeText(context, errorUnableMaps, android.widget.Toast.LENGTH_SHORT).show()
-                    }
+                    // URL-encode the address manually (simple spaces → +)
+                    val encoded = contactInfo.address.replace(" ", "+")
+                    openUrl("https://maps.google.com/?q=$encoded")
                 }
             )
         }
@@ -430,8 +380,6 @@ fun SocialItem(
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-
-        // Icon Container (White circle background)
         Box(
             modifier = Modifier
                 .size(40.dp)
@@ -448,7 +396,6 @@ fun SocialItem(
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        // Text Info
         Column {
             Text(
                 text = title,
@@ -482,8 +429,6 @@ fun SocialItemWithDrawable(
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-
-        // Icon Container (White circle background)
         Box(
             modifier = Modifier
                 .size(40.dp)
@@ -491,16 +436,15 @@ fun SocialItemWithDrawable(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painter = painterResource( iconRes),
+                painter = painterResource(iconRes),
                 contentDescription = title,
-                tint = Color.Unspecified,  // Use original colors from drawable
+                tint = Color.Unspecified,
                 modifier = Modifier.size(24.dp)
             )
         }
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        // Text Info
         Column {
             Text(
                 text = title,
@@ -517,9 +461,3 @@ fun SocialItemWithDrawable(
         }
     }
 }
-
-
-
-
-
-
