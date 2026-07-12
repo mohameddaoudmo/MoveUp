@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 
 import com.moveup.semicolonltd.data.remote.dto.PlaygroundDetailsResponseDto
 
+@org.koin.core.annotation.Single
 class PlaygroundRepositoryImpl constructor(
     private val apiService: ApiService,
     private val locationHelper: LocationHelper,

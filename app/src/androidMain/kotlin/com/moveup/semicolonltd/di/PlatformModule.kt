@@ -9,7 +9,6 @@ actual fun platformModule(): Module = module {
     includes(
         AppModule().module,
         DatabaseModule().module,
-        DataStoreModule().module,
-        RepositoryModule().module
+        DataStoreModule().module
     )
 }

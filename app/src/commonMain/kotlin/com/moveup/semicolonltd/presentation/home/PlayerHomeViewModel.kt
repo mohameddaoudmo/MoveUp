@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.home
+package com.moveup.semicolonltd.presentation.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -101,13 +101,17 @@ class PlayerHomeViewModel constructor(
                 _isProfileLoading.value = false
                 
                 // Update Matches
-                data?.nearbyMatches?.let { matches ->
-                    _nearbyMatchesState.value = UiState.Success(matches)
+                if (data?.nearbyMatches != null) {
+                    _nearbyMatchesState.value = UiState.Success(data.nearbyMatches)
+                } else {
+                    _nearbyMatchesState.value = UiState.Error("Failed to load matches")
                 }
                 
                 // Update Playgrounds
-                data?.nearbyPlaygrounds?.let { playgrounds ->
-                    _nearbyPlaygroundsState.value = UiState.Success(playgrounds)
+                if (data?.nearbyPlaygrounds != null) {
+                    _nearbyPlaygroundsState.value = UiState.Success(data.nearbyPlaygrounds)
+                } else {
+                    _nearbyPlaygroundsState.value = UiState.Error("Failed to load playgrounds")
                 }
                 
                 // Update Upcoming

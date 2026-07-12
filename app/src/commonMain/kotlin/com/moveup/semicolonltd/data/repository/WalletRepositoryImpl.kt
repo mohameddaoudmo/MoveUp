@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 
+@org.koin.core.annotation.Single
 class WalletRepositoryImpl constructor(
     private val apiService: ApiService,
     private val userPreferencesManager: UserPreferencesManager
@@ -108,7 +109,7 @@ class WalletRepositoryImpl constructor(
         }
 
         val amountStr = if (amountValue > 0) {
-            amountValue.toBigDecimal().stripTrailingZeros().toPlainString()
+            amountValue.toString().removeSuffix(".0").removeSuffix(".00")
         } else "0.00"
 
         val isCreditValue = when (typeStr) {

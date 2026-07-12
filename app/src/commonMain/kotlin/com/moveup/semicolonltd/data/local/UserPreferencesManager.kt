@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.local
+package com.moveup.semicolonltd.data.local
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 
 
@@ -169,32 +170,32 @@ class UserPreferencesManager(private val dataStore: DataStore<Preferences>) {
     
     // --- RETRIEVE METHODS (as Flow) ---
     
-    val firstName: Flow<String> = dataStore.data.map { it[SignUpKeys.FIRST_NAME] ?: "" }
-    val lastName: Flow<String> = dataStore.data.map { it[SignUpKeys.LAST_NAME] ?: "" }
-    val nickName: Flow<String> = dataStore.data.map { it[SignUpKeys.NICK_NAME] ?: "" }
-    val phoneNumber: Flow<String> = dataStore.data.map { it[SignUpKeys.PHONE_NUMBER] ?: "" }
-    val nationality: Flow<String> = dataStore.data.map { it[SignUpKeys.NATIONALITY] ?: "" }
-    val countryCode: Flow<String> = dataStore.data.map { it[SignUpKeys.COUNTRY_CODE] ?: "" }
-    val skillLevel: Flow<Float> = dataStore.data.map { it[SignUpKeys.SKILL_LEVEL] ?: 1f }
-    val email: Flow<String> = dataStore.data.map { it[SignUpKeys.EMAIL] ?: "" }
-    val dateOfBirth: Flow<String> = dataStore.data.map { it[SignUpKeys.DATE_OF_BIRTH] ?: "" }
-    val position: Flow<String> = dataStore.data.map { it[SignUpKeys.POSITION] ?: "" }
-    val location: Flow<String> = dataStore.data.map { it[SignUpKeys.LOCATION] ?: "" }
+    val firstName: Flow<String> = dataStore.data.map { it[SignUpKeys.FIRST_NAME] ?: "" }.distinctUntilChanged()
+    val lastName: Flow<String> = dataStore.data.map { it[SignUpKeys.LAST_NAME] ?: "" }.distinctUntilChanged()
+    val nickName: Flow<String> = dataStore.data.map { it[SignUpKeys.NICK_NAME] ?: "" }.distinctUntilChanged()
+    val phoneNumber: Flow<String> = dataStore.data.map { it[SignUpKeys.PHONE_NUMBER] ?: "" }.distinctUntilChanged()
+    val nationality: Flow<String> = dataStore.data.map { it[SignUpKeys.NATIONALITY] ?: "" }.distinctUntilChanged()
+    val countryCode: Flow<String> = dataStore.data.map { it[SignUpKeys.COUNTRY_CODE] ?: "" }.distinctUntilChanged()
+    val skillLevel: Flow<Float> = dataStore.data.map { it[SignUpKeys.SKILL_LEVEL] ?: 1f }.distinctUntilChanged()
+    val email: Flow<String> = dataStore.data.map { it[SignUpKeys.EMAIL] ?: "" }.distinctUntilChanged()
+    val dateOfBirth: Flow<String> = dataStore.data.map { it[SignUpKeys.DATE_OF_BIRTH] ?: "" }.distinctUntilChanged()
+    val position: Flow<String> = dataStore.data.map { it[SignUpKeys.POSITION] ?: "" }.distinctUntilChanged()
+    val location: Flow<String> = dataStore.data.map { it[SignUpKeys.LOCATION] ?: "" }.distinctUntilChanged()
     
-    val otpEmail: Flow<String> = dataStore.data.map { it[OTPKeys.OTP_EMAIL] ?: "" }
-    val otpCode: Flow<String> = dataStore.data.map { it[OTPKeys.OTP_CODE] ?: "" }
+    val otpEmail: Flow<String> = dataStore.data.map { it[OTPKeys.OTP_EMAIL] ?: "" }.distinctUntilChanged()
+    val otpCode: Flow<String> = dataStore.data.map { it[OTPKeys.OTP_CODE] ?: "" }.distinctUntilChanged()
     
-    val selectedSport: Flow<String> = dataStore.data.map { it[SportKeys.SELECTED_SPORT] ?: "" }
-    val selectedRole: Flow<String> = dataStore.data.map { it[RoleKeys.SELECTED_ROLE] ?: "" }
+    val selectedSport: Flow<String> = dataStore.data.map { it[SportKeys.SELECTED_SPORT] ?: "" }.distinctUntilChanged()
+    val selectedRole: Flow<String> = dataStore.data.map { it[RoleKeys.SELECTED_ROLE] ?: "" }.distinctUntilChanged()
     
-    val isOnboardingCompleted: Flow<Boolean> = dataStore.data.map { it[OnboardingKeys.COMPLETED] ?: false }
+    val isOnboardingCompleted: Flow<Boolean> = dataStore.data.map { it[OnboardingKeys.COMPLETED] ?: false }.distinctUntilChanged()
     
-    val authToken: Flow<String?> = dataStore.data.map { it[AuthKeys.TOKEN] }
-    val userId: Flow<String?> = dataStore.data.map { it[AuthKeys.USER_ID] }
-    val userLatitude: Flow<Double?> = dataStore.data.map { it[AuthKeys.USER_LAT]?.toDoubleOrNull() }
-    val userLongitude: Flow<Double?> = dataStore.data.map { it[AuthKeys.USER_LNG]?.toDoubleOrNull() }
-    val currency: Flow<String?> = dataStore.data.map { it[SettingsKeys.CURRENCY] }
-    val language: Flow<String> = dataStore.data.map { it[SettingsKeys.LANGUAGE] ?: "en" } // Default to English
+    val authToken: Flow<String?> = dataStore.data.map { it[AuthKeys.TOKEN] }.distinctUntilChanged()
+    val userId: Flow<String?> = dataStore.data.map { it[AuthKeys.USER_ID] }.distinctUntilChanged()
+    val userLatitude: Flow<Double?> = dataStore.data.map { it[AuthKeys.USER_LAT]?.toDoubleOrNull() }.distinctUntilChanged()
+    val userLongitude: Flow<Double?> = dataStore.data.map { it[AuthKeys.USER_LNG]?.toDoubleOrNull() }.distinctUntilChanged()
+    val currency: Flow<String?> = dataStore.data.map { it[SettingsKeys.CURRENCY] }.distinctUntilChanged()
+    val language: Flow<String> = dataStore.data.map { it[SettingsKeys.LANGUAGE] ?: "en" }.distinctUntilChanged() // Default to English
 
     suspend fun saveCurrency(currency: String) {
         dataStore.edit { preferences ->

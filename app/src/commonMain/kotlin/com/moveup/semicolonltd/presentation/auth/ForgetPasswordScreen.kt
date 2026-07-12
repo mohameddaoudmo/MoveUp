@@ -354,10 +354,16 @@ fun NewPasswordScreen(
     onBackClick: () -> Unit = {},
     onUpdatePasswordClick: () -> Unit = {}, // Kept for compatibility if needed, but logic moved to VM
     onNavigateToSuccess: () -> Unit = {},
+    email: String = "",
+    otp: String = "",
     viewModel: NewPasswordViewModel = org.koin.compose.viewmodel.koinViewModel()
 ) {
     val state by viewModel.state
     val snackbarHostState2 = remember { SnackbarHostState() }
+
+    androidx.compose.runtime.LaunchedEffect(email, otp) {
+        viewModel.init(email, otp)
+    }
 
     androidx.compose.runtime.LaunchedEffect(key1 = state.successMessage) {
         state.successMessage?.let { message ->

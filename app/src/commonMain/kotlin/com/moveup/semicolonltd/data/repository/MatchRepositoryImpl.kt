@@ -1,9 +1,5 @@
 package com.moveup.semicolonltd.data.repository
 
-import com.moveup.semicolonltd.data.local.dao.MatchDao
-import com.moveup.semicolonltd.data.local.entity.MatchEntity
-import com.moveup.semicolonltd.data.local.entity.toDomain
-import com.moveup.semicolonltd.data.local.entity.toEntity
 import com.moveup.semicolonltd.data.remote.api.ApiService
 import com.moveup.semicolonltd.data.remote.dto.toDomain
 import com.moveup.semicolonltd.domain.model.Match
@@ -17,9 +13,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
 
+@org.koin.core.annotation.Single
 class MatchRepositoryImpl constructor(
     private val apiService: ApiService,
-    private val matchDao: MatchDao,
     private val userPreferencesManager: com.moveup.semicolonltd.data.local.UserPreferencesManager
 ) : MatchRepository {
 
@@ -35,37 +31,17 @@ class MatchRepositoryImpl constructor(
             // Fetch fresh data from network first (correct by-distance order from API)
             try {
                 val response = apiService.getNearbyMatches(latitude, longitude)
-                android.util.Log.d("MatchRepo", "API Response status: ${response.status}")
                 if (response.status == 200) {
                     val matches = response.data.map { it.toDomain() }
-                    android.util.Log.d("MatchRepo", "Parsed matches count: ${matches.size}")
-                    matches.forEach { android.util.Log.d("MatchRepo", "Match: ${it.id} - ${it.name}") }
 
                     // Update cache for future offline use
-                    matchDao.clearAllMatches()
-                    matchDao.insertMatches(matches.map { it.toEntity() })
-
                     // Emit fresh API data (already sorted by distance from the server)
                     emit(Result.Success(matches.take(limit)))
                 } else {
-                    android.util.Log.e("MatchRepo", "API Error: ${response.message}")
-                    // Network call failed — fall back to cache so the screen isn't empty
-                    val cachedMatches = matchDao.getNearbyMatches(limit).first()
-                    if (cachedMatches.isNotEmpty()) {
-                        emit(Result.Success(cachedMatches.map { it.toDomain() }))
-                    } else {
-                        emit(Result.Error(Exception("Failed to fetch matches: ${response.message}")))
-                    }
+                    emit(Result.Error(Exception("Failed to fetch matches: ${response.message}")))
                 }
             } catch (e: Exception) {
-                android.util.Log.e("MatchRepo", "Exception fetching matches", e)
-                // Network error — fall back to cache
-                val cachedMatches = matchDao.getNearbyMatches(limit).first()
-                if (cachedMatches.isNotEmpty()) {
-                    emit(Result.Success(cachedMatches.map { it.toDomain() }))
-                } else {
-                    emit(Result.Error(e))
-                }
+                emit(Result.Error(e))
             }
         } catch (e: Exception) {
             emit(Result.Error(e))
@@ -269,7 +245,7 @@ class MatchRepositoryImpl constructor(
             }
         } catch (e: Exception) {
             val errorMessage = when {
-                e is java.net.ProtocolException && e.message?.contains("407") == true ->
+                e.message?.contains("407") == true ->
                     "INSUFFICIENT_FUNDS"
                 e.message?.contains("No authentication token") == true ->
                     "Please login to join matches."

@@ -10,7 +10,7 @@ data class AddReviewRequestDto(
     @SerialName("comment")
     val comment: String,
     @SerialName("rating")
-    val rating: String?,
+    val rating: String? = null,
     @SerialName("reviewable_id")
     val reviewableId: Int,
     @SerialName("reviewable_type")

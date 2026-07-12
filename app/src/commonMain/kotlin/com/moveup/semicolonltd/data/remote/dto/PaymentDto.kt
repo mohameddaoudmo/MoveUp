@@ -28,10 +28,10 @@ data class PaymentSheetDataDto(
     val paymentIntent: String,
     
     @SerialName("ephemeralKey")
-    val ephemeralKey: String?,
+    val ephemeralKey: String? = null,
     
     @SerialName("customer")
-    val customer: String?,
+    val customer: String? = null,
     
     @SerialName("publishableKey")
     val publishableKey: String

@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.repository
+package com.moveup.semicolonltd.data.repository
 
 import com.moveup.semicolonltd.data.remote.api.ApiService
 import com.moveup.semicolonltd.data.remote.dto.toDomain
@@ -8,6 +8,7 @@ import com.moveup.semicolonltd.domain.repository.Result
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
+@org.koin.core.annotation.Single
 class NotificationRepositoryImpl constructor(
     private val apiService: ApiService
 ) : NotificationRepository {

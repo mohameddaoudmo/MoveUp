@@ -25,7 +25,7 @@ data class PaginatedPlaygroundResponseDto(
     @SerialName("data")
     val data: PaginatedPlaygroundDataDto,
     @SerialName("pagination")
-    val pagination: PaginationDto?
+    val pagination: PaginationDto? = null
 )
 
 @Serializable

@@ -410,6 +410,9 @@ fun NavGraph(
                     },
                     onWithdrawClick = {
                         navController.navigate(Screen.Withdraw.route)
+                    },
+                    onLoginClick = {
+                        navController.navigate(Screen.Login.route)
                     }
                 )
             }
@@ -773,6 +776,7 @@ fun NavGraph(
             composable(route = Screen.PlayerProfile.route) { backStackEntry ->
                 val name = backStackEntry.arguments?.getString("name") ?: "Player"
                 val image = backStackEntry.arguments?.getString("image")
+                val userId = backStackEntry.arguments?.getString("userId")?.toIntOrNull()
 
                 CompositionLocalProvider(
                     LocalNavAnimatedVisibilityScope provides this,
@@ -792,15 +796,16 @@ fun NavGraph(
                                 )
                             )
                         },
-                        onNavigateToProfile = { userId, name, image ->
+                        onNavigateToProfile = { uid, n, i ->
                             navController.navigate(
                                 Screen.PlayerProfile.createRoute(
-                                    name = name,
-                                    image = image,
-                                    userId = userId
+                                    name = n,
+                                    image = i,
+                                    userId = uid
                                 )
                             )
-                        }
+                        },
+                        userId = userId
                     )
                 }
             }
@@ -1038,7 +1043,9 @@ fun NavGraph(
                 )
             }
 
-            composable(route = Screen.NewPassword.route) {
+            composable(route = Screen.NewPassword.route) { backStackEntry ->
+                val email = backStackEntry.arguments?.getString("email") ?: ""
+                val otp = backStackEntry.arguments?.getString("otp") ?: ""
                 NewPasswordScreen(
                     onBackClick = {
                         navController.popBackStack()
@@ -1051,7 +1058,9 @@ fun NavGraph(
                         navController.navigate(Screen.PasswordResetSuccess.route) {
                             popUpTo(Screen.ForgetPassword.route) { inclusive = true }
                         }
-                    }
+                    },
+                    email = email,
+                    otp = otp
                 )
             }
 
@@ -1096,7 +1105,8 @@ fun NavGraph(
                     },
                     onNavigateToMap = { lat, lng, title ->
                         navController.navigate(Screen.FullScreenMap.createRoute(lat, lng, title))
-                    }
+                    },
+                    playgroundId = playgroundId
                 )
             }
 

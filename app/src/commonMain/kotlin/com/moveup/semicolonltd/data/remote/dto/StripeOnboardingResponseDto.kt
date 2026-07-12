@@ -6,8 +6,8 @@ import kotlinx.serialization.SerialName
 @Serializable
 data class StripeOnboardingResponseDto(
     @SerialName("status") val status: Int,
-    @SerialName("message") val message: String?,
-    @SerialName("data") val data: StripeOnboardingDataDto?
+    @SerialName("message") val message: String? = null,
+    @SerialName("data") val data: StripeOnboardingDataDto? = null
 )
 
 @Serializable

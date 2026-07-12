@@ -1,10 +1,11 @@
-﻿package com.moveup.semicolonltd.data.repository
+package com.moveup.semicolonltd.data.repository
 
 import com.moveup.semicolonltd.core.util.Resource
 import com.moveup.semicolonltd.data.remote.api.ApiService
 import com.moveup.semicolonltd.domain.model.Category
 import com.moveup.semicolonltd.domain.repository.CategoryRepository
 
+@org.koin.core.annotation.Single
 class CategoryRepositoryImpl constructor(
     private val api: ApiService
 ) : CategoryRepository {
@@ -33,7 +34,7 @@ class CategoryRepositoryImpl constructor(
                 Resource.Error(response.message)
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "An unexpected error occurred")
+            Resource.Error(e.message ?: "An unexpected error occurred")
         }
     }
 }

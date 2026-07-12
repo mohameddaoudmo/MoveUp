@@ -5,8 +5,9 @@ import com.moveup.semicolonltd.data.remote.api.ApiService
 import com.moveup.semicolonltd.data.remote.dto.GenericPageResponseDto
 import com.moveup.semicolonltd.data.remote.dto.SettingsResponseDto
 import com.moveup.semicolonltd.domain.repository.SettingsRepository
-import java.io.IOException
 
+
+@org.koin.core.annotation.Single
 class SettingsRepositoryImpl constructor(
     private val api: ApiService
 ) : SettingsRepository {
@@ -20,7 +21,7 @@ class SettingsRepositoryImpl constructor(
                 Resource.Error(response.message)
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "An unexpected error occurred")
+            Resource.Error(e.message ?: "An unexpected error occurred")
         }
     }
 
@@ -64,10 +65,6 @@ class SettingsRepositoryImpl constructor(
     }
 
     private fun <T> handleException(e: Exception): Resource<T> {
-        return when (e) {
-            is IOException -> Resource.Error("Couldn't reach server. Check your internet connection.")
-            else -> Resource.Error(e.localizedMessage ?: "An unexpected error occurred")
-        }
+        return Resource.Error(e.message ?: "An unexpected error occurred")
     }
 }
-

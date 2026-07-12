@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.auth
+package com.moveup.semicolonltd.presentation.auth
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -18,12 +18,16 @@ import kotlinx.coroutines.launch
 
 @KoinViewModel
 class NewPasswordViewModel constructor(
-    private val repository: UserRepository,
-    savedStateHandle: SavedStateHandle
+    private val repository: UserRepository
 ) : ViewModel() {
 
-    private val email: String = savedStateHandle["email"] ?: ""
-    private val otp: String = savedStateHandle["otp"] ?: ""
+    private var email: String = ""
+    private var otp: String = ""
+
+    fun init(email: String, otp: String) {
+        this.email = email
+        this.otp = otp
+    }
 
     private val _state = mutableStateOf(NewPasswordState())
     val state: State<NewPasswordState> = _state

@@ -30,7 +30,7 @@ data class SettingItemDto(
     @SerialName("type")
     val type: String,
     @SerialName("value")
-    val value: JsonElement?, // Can be String or Int or Double
+    val value: JsonElement? = null, // Can be String or Int or Double
     @SerialName("image")
-    val image: String?
+    val image: String? = null
 )

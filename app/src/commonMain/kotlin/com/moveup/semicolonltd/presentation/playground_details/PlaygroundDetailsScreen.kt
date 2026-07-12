@@ -31,9 +31,15 @@ fun PlaygroundDetailsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToMatchDetails: (String) -> Unit = {},
     onNavigateToMap: (String, String, String) -> Unit = { _, _, _ -> },
+    playgroundId: String,
     viewModel: PlaygroundDetailsViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    
+    LaunchedEffect(playgroundId) {
+        viewModel.init(playgroundId)
+    }
+    
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(
         stringResource(Res.string.tab_info),

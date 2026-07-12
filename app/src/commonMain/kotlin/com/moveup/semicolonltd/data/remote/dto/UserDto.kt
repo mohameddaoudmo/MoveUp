@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
 
 import com.moveup.semicolonltd.domain.model.User
 import kotlinx.serialization.Serializable
@@ -10,64 +10,64 @@ data class UserDto(
     @SerialName("id")
     val id: Int,
     @SerialName("FirstName")
-    val firstName: String?, 
+    val firstName: String? = null, 
     @SerialName("LastName")
-    val lastName: String?,
+    val lastName: String? = null,
     @SerialName("name") 
-    val name: String?,
+    val name: String? = null,
     @SerialName("NickName")
-    val nickName: String?,
+    val nickName: String? = null,
     @SerialName("email")
     val email: String,
     @SerialName("role_id")
-    val roleId: Int?,
+    val roleId: Int? = null,
     @SerialName("role")
-    val role: RoleDto?, // Keep RoleDto as distinct from String if possible, or just use it
+    val role: RoleDto? = null, // Keep RoleDto as distinct from String if possible, or just use it
     @SerialName("status")
-    val status: Boolean?,
+    val status: Boolean? = null,
     @SerialName("image")
-    val image: String?,
+    val image: String? = null,
     @SerialName("latitude")
-    val latitude: String?,
+    val latitude: String? = null,
     @SerialName("longitude")
-    val longitude: String?,
+    val longitude: String? = null,
     
     // Profile Fields
     @SerialName("phone")
-    val phone: String?,
+    val phone: String? = null,
     @SerialName("Date_Of_Birth")
-    val dateOfBirth: String?,
+    val dateOfBirth: String? = null,
     @SerialName("gender")
-    val gender: String?,
+    val gender: String? = null,
     @SerialName("balance")
-    val balance: String?,
+    val balance: String? = null,
     @SerialName("currency")
-    val currency: String?,
+    val currency: String? = null,
     @SerialName("self_Ranking")
-    val selfRanking: String?,
+    val selfRanking: String? = null,
     @SerialName("Nationality")
-    val nationality: String?,
+    val nationality: String? = null,
     @SerialName("Bio")
-    val bio: String?,
+    val bio: String? = null,
     @SerialName("Games_Played")
-    val gamesPlayed: Int?,
+    val gamesPlayed: Int? = null,
     @SerialName("reliability_score")
-    val reliabilityScore: Int?,
+    val reliabilityScore: Int? = null,
     
     @SerialName("location")
-    val location: LocationItemDto?, // Reusing LocationItemDto from LocationsResponseDto or defining here if not imported
+    val location: LocationItemDto? = null, // Reusing LocationItemDto from LocationsResponseDto or defining here if not imported
     
     @SerialName("category")
-    val category: CategoryDto?, // Reusing CategoryDto
+    val category: CategoryDto? = null, // Reusing CategoryDto
 
     @SerialName("notification_settings")
-    val notificationSettings: NotificationSettingsDto?
+    val notificationSettings: NotificationSettingsDto? = null
 )
 
 @Serializable
 data class NotificationSettingsDto(
     @SerialName("Toggle")
-    val toggle: Boolean?
+    val toggle: Boolean? = null
 )
 
 @Serializable

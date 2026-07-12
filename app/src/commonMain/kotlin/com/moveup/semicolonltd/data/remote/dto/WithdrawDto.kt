@@ -16,7 +16,7 @@ data class WithdrawResponseDto(
     @SerialName("message")
     val message: String,
     @SerialName("data")
-    val data: WithdrawDataDto?
+    val data: WithdrawDataDto? = null
 )
 
 @Serializable

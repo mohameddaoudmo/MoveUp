@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.playground_details
+package com.moveup.semicolonltd.presentation.playground_details
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -14,17 +14,18 @@ import kotlinx.coroutines.launch
 
 @KoinViewModel
 class PlaygroundDetailsViewModel constructor(
-    private val playgroundRepository: PlaygroundRepository,
-    private val savedStateHandle: SavedStateHandle
+    private val playgroundRepository: PlaygroundRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<PlaygroundDetailsState>(PlaygroundDetailsState.Loading)
     val state: StateFlow<PlaygroundDetailsState> = _state.asStateFlow()
 
-    init {
-        // Retrieve playground ID from navigation arguments
-        val playgroundId = savedStateHandle.get<String>("playgroundId")
-        if (playgroundId != null) {
+    private var isInitialized = false
+
+    fun init(playgroundId: String) {
+        if (isInitialized) return
+        isInitialized = true
+        if (playgroundId.isNotEmpty()) {
             loadPlaygroundDetails(playgroundId)
         } else {
             _state.value = PlaygroundDetailsState.Error("Playground ID not found")

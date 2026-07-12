@@ -11,7 +11,7 @@ data class PlaygroundSpecificDashboardResponseDto(
     @SerialName("status") val status: Int,
     @SerialName("message") val message: String,
     @SerialName("data") val data: PlaygroundSpecificDashboardDataDto,
-    @SerialName("pagination") val pagination: PaginationDto?
+    @SerialName("pagination") val pagination: PaginationDto? = null
 )
 
 @Serializable

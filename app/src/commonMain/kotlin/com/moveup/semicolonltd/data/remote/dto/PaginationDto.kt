@@ -10,6 +10,6 @@ data class PaginationDto(
     @SerialName("total_pages") val totalPages: Int,
     @SerialName("perPage") val perPage: Int,
     @SerialName("currentPage") val currentPage: Int,
-    @SerialName("next_page_url") val nextPageUrl: String?,
-    @SerialName("prev_page_url") val prevPageUrl: String?
+    @SerialName("next_page_url") val nextPageUrl: String? = null,
+    @SerialName("prev_page_url") val prevPageUrl: String? = null
 )

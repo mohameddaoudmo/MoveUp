@@ -28,13 +28,13 @@ data class ReviewDto(
     @SerialName("user")
     val user: UserDto,
     @SerialName("rating")
-    val rating: Int?,
+    val rating: Int? = null,
     @SerialName("comment")
-    val comment: String?,
+    val comment: String? = null,
     @SerialName("review_type")
     val reviewType: String,
     @SerialName("reviewable")
-    val reviewable: ReviewablePlaygroundDto?,
+    val reviewable: ReviewablePlaygroundDto? = null,
     @SerialName("created_at")
     val createdAt: String,
     @SerialName("updated_at")
@@ -46,25 +46,25 @@ data class ReviewablePlaygroundDto(
     @SerialName("id")
     val id: Int,
     @SerialName("Site_ID")
-    val siteId: String?,
+    val siteId: String? = null,
     @SerialName("Name")
-    val name: String?,
+    val name: String? = null,
     @SerialName("Owner")
-    val owner: String?,
+    val owner: String? = null,
     @SerialName("Address")
-    val address: String?,
+    val address: String? = null,
     @SerialName("City")
-    val city: String?,
+    val city: String? = null,
     @SerialName("Telephone")
-    val telephone: String?,
+    val telephone: String? = null,
     @SerialName("Email")
-    val email: String?,
+    val email: String? = null,
     @SerialName("Grass_Type")
-    val grassType: String?,
+    val grassType: String? = null,
     @SerialName("Accessibility")
-    val accessibility: String?,
+    val accessibility: String? = null,
     @SerialName("status")
-    val status: String?,
+    val status: String? = null,
     @SerialName("Latitude")
     val latitude: Double,
     @SerialName("Longitude")

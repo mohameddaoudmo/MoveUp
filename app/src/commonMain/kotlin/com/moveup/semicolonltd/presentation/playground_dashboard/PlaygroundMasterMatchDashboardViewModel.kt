@@ -16,8 +16,7 @@ import kotlinx.coroutines.launch
 @KoinViewModel
 class PlaygroundMasterMatchDashboardViewModel constructor(
     private val userRepository: UserRepository,
-    private val userPreferencesManager: UserPreferencesManager,
-    private val savedStateHandle: SavedStateHandle
+    private val userPreferencesManager: UserPreferencesManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PlaygroundMasterMatchDashboardState())

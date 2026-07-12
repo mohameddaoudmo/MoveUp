@@ -80,6 +80,7 @@ fun WalletScreen(
     onProfileClick: () -> Unit = {},
     onTopUpClick: () -> Unit = {},
     onWithdrawClick: () -> Unit = {},
+    onLoginClick: () -> Unit = {},
     viewModel: WalletViewModel = koinViewModel()
 ) {
 
@@ -89,6 +90,7 @@ fun WalletScreen(
         viewModel.loadStripeConnectStatus()
     }
     val userRole by viewModel.userRole.collectAsState()
+    val isGuest by viewModel.isGuest.collectAsState()
     val balanceState by viewModel.balanceState.collectAsState()
     val transactionsState by viewModel.transactionsState.collectAsState()
     val stripeConnectStatus by viewModel.stripeConnectStatus.collectAsState()
@@ -115,7 +117,15 @@ fun WalletScreen(
         }
     }
 
-    if (isManager) {
+    if (isGuest) {
+        GuestWalletContent(
+            onHomeClick = onHomeClick,
+            onLoginClick = onLoginClick,
+            onSearchClick = onSearchClick,
+            onMatchesClick = onMatchesClick,
+            onProfileClick = { onLoginClick() }
+        )
+    } else if (isManager) {
         ManagerWalletContent(
             balanceState = balanceState,
             transactionsState = transactionsState,
@@ -150,6 +160,89 @@ fun WalletScreen(
             connectBalanceState = connectBalanceState,
             snackbarHostState = snackbarHostState
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GuestWalletContent(
+    onHomeClick: () -> Unit,
+    onLoginClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    onMatchesClick: () -> Unit,
+    onProfileClick: () -> Unit
+) {
+    val BackgroundColor = Color(0xFFF9F9F9)
+    Scaffold(
+        modifier = Modifier.systemBarsPadding(),
+        containerColor = BackgroundColor,
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(Res.string.wallet_title),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextBlack
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = { onHomeClick() }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = TextBlack
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = BackgroundColor)
+            )
+        },
+        bottomBar = {
+            HomeBottomNavigation(
+                currentRoute = "wallet",
+                onHomeClick = onHomeClick,
+                onSearchClick = onSearchClick,
+                onMatchesClick = onMatchesClick,
+                onPlaygroundsClick = {},
+                onWalletClick = {},
+                onProfileClick = onProfileClick
+            )
+        }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier.fillMaxSize().padding(paddingValues),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = Icons.Default.AccountBalanceWallet,
+                    contentDescription = null,
+                    tint = TextGray,
+                    modifier = Modifier.size(64.dp)
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = stringResource(Res.string.hello_guest),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextBlack
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Please login to view your wallet",
+                    fontSize = 14.sp,
+                    color = TextGray
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+                Button(
+                    onClick = onLoginClick,
+                    colors = ButtonDefaults.buttonColors(containerColor = AppBlue)
+                ) {
+                    Text("Login", color = Color.White)
+                }
+            }
+        }
     }
 }
 

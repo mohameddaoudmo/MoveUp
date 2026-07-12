@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.presentation.profile
+package com.moveup.semicolonltd.presentation.profile
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -18,17 +18,17 @@ import kotlinx.coroutines.launch
 @KoinViewModel
 class ProfileViewModel constructor(
     private val userRepository: UserRepository,
-    private val userPreferencesManager: UserPreferencesManager,
-    savedStateHandle: SavedStateHandle
+    private val userPreferencesManager: UserPreferencesManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
     
-    // Extract userId from navigation arguments (null means current user)
-    private val userId: Int? = savedStateHandle.get<String>("userId")?.toIntOrNull()
+    private var isInitialized = false
 
-    init {
+    fun init(userId: Int?) {
+        if (isInitialized) return
+        isInitialized = true
         loadProfile(userId)
     }
 

@@ -8,7 +8,7 @@ data class UserReviewsResponseDto(
     val status: Int,
     val message: String,
     val data: UserReviewsDataDto, // data object wrapping the list
-    val pagination: PaginationDto?
+    val pagination: PaginationDto? = null
 )
 
 @Serializable
@@ -21,11 +21,11 @@ data class UserReviewDto(
     val id: Int,
     val user: UserDto, // The reviewer
     val rating: Int,
-    val comment: String?,
+    val comment: String? = null,
     @SerialName("review_type")
-    val reviewType: String?,
+    val reviewType: String? = null,
     @SerialName("created_at")
-    val createdAt: String?
+    val createdAt: String? = null
     // We ignore 'reviewable' here since strictly we don't need it to show the review
 )
 

@@ -18,6 +18,7 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
         modules(
             platformModule(),
             NetworkModule().module,
+            RepositoryModule().module,
             defaultModule
         )
     }

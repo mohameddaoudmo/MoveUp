@@ -41,7 +41,9 @@ class GetHomeDataUseCase constructor(
                 var userLocation: com.moveup.semicolonltd.util.LocationCoordinates? = null
 
                 if (!token.isNullOrEmpty()) {
+                    println("GetHomeDataUseCase: token is present, fetching profile...")
                     val profileResult = userRepository.getProfile("Bearer $token").first { it !is Resource.Loading }
+                    println("GetHomeDataUseCase: profileResult: $profileResult")
                     if (profileResult is Resource.Success) {
                         val userDto = profileResult.data?.data?.user
                          // Manual mapping from DTO to Domain User if needed, or use existing mapper
@@ -54,7 +56,7 @@ class GetHomeDataUseCase constructor(
                          userDto?.let { dto ->
                             userProfile = com.moveup.semicolonltd.domain.model.User(
                                 id = dto.id,
-                                name = "${dto.firstName} ${dto.lastName}",
+                                name = listOfNotNull(dto.firstName, dto.lastName).joinToString(" ").ifBlank { dto.name ?: "" },
                                 nickName = dto.nickName,
                                 email = dto.email,
                                 role = dto.role?.name ?: "player",
@@ -73,9 +75,12 @@ class GetHomeDataUseCase constructor(
                             }
                          }
                     } else if (profileResult is Resource.Error) {
+                        println("GetHomeDataUseCase: profile error: ${profileResult.message}")
                         emit(Resource.Error(profileResult.message ?: "Failed to fetch profile"))
                         return@flow
                     }
+                } else {
+                    println("GetHomeDataUseCase: token is null or empty!")
                 }
                 
                 // 3. Determine Location — priority: profile API > saved login coords > GPS > default
@@ -129,9 +134,10 @@ class GetHomeDataUseCase constructor(
                         return@combine Resource.Loading<HomeData>()
                     }
                     
-                    if (upcomingResult is Resource.Error) {
-                        return@combine Resource.Error<HomeData>(upcomingResult.message ?: "Failed to load upcoming match")
-                    }
+                    // Allow upcoming match to fail gracefully without breaking the home screen
+                    // if (upcomingResult is Resource.Error) {
+                    //    return@combine Resource.Error<HomeData>(upcomingResult.message ?: "Failed to load upcoming match")
+                    // }
 
                     val matches = if (matchesResult is Result.Success) matchesResult.data else null
                     val playgrounds = if (playgroundsResult is Result.Success) playgroundsResult.data else null
@@ -160,6 +166,8 @@ class GetHomeDataUseCase constructor(
                 }
                 
             } catch (e: Exception) {
+                println("GetHomeDataUseCase: outer Exception: ${e.message}")
+                e.printStackTrace()
                 emit(Resource.Error(e.message ?: "An unexpected error occurred"))
             }
         }

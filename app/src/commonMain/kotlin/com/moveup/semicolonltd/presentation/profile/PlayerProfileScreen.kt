@@ -90,6 +90,7 @@ fun PlayerProfileScreen(
     onBackClick: () -> Unit = {},
     onNavigateToMatchDetails: (String) -> Unit = {},
     onNavigateToProfile: (Int, String, String?) -> Unit = { _, _, _ -> },
+    userId: Int? = null,
     viewModel: ProfileViewModel = koinViewModel()
 ) {
 
@@ -97,6 +98,10 @@ fun PlayerProfileScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val user = uiState.user
     val averageRating = uiState.averageRating
+
+    LaunchedEffect(userId) {
+        viewModel.init(userId)
+    }
 
     // Use user data if available, otherwise fallback to params
     val currentName = user?.name?.ifEmpty { user.name } ?: name

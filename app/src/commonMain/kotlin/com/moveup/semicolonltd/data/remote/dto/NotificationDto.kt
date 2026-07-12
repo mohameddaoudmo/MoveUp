@@ -24,13 +24,13 @@ data class NotificationContentDto(
     @SerialName("title")
     val title: String,
     @SerialName("message")
-    val message: String?,
+    val message: String? = null,
     @SerialName("type")
     val type: String,
     @SerialName("match_id")
-    val matchId: Long?,
+    val matchId: Long? = null,
     @SerialName("playground_id")
-    val playgroundId: Long?
+    val playgroundId: Long? = null
 )
 
 @Serializable

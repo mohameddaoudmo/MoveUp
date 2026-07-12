@@ -48,13 +48,24 @@ class WalletViewModel constructor(
     private val _refundFees = MutableStateFlow<String>("2.9%")
     val refundFees: StateFlow<String> = _refundFees.asStateFlow()
 
+    private val _isGuest = MutableStateFlow(false)
+    val isGuest: StateFlow<Boolean> = _isGuest.asStateFlow()
+
     init {
+        checkGuestStatus()
         loadTransactions()
         loadBalance()
         loadStripeConnectStatus()
         loadUserRole()
         checkAndLoadConnectBalance()
         loadSettings()
+    }
+
+    private fun checkGuestStatus() {
+        viewModelScope.launch {
+            val token = userPreferencesManager.authToken.first()
+            _isGuest.value = token.isNullOrEmpty()
+        }
     }
 
     private fun loadSettings() {

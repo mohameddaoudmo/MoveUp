@@ -8,14 +8,6 @@ import com.moveup.semicolonltd.domain.repository.*
 
 @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 actual fun platformModule(): Module = module {
-    single<CategoryRepository> { MockCategoryRepository() }
-    single<ContactRepository> { MockContactRepository() }
-    single<MatchRepository> { MockMatchRepository() }
-    single<NotificationRepository> { MockNotificationRepository() }
-    single<PlaygroundRepository> { MockPlaygroundRepository() }
-    single<SettingsRepository> { MockSettingsRepository() }
-    single<UserRepository> { MockUserRepository() }
-    single<WalletRepository> { MockWalletRepository() }
     single<com.moveup.semicolonltd.util.LocationHelper> { com.moveup.semicolonltd.util.IosLocationHelper() }
 
     single<androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>> {
