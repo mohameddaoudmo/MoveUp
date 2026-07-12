@@ -103,6 +103,7 @@ class UserRepositoryImpl constructor(
             val response = api.getProfile(formattedToken)
             emit(Resource.Success(response))
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             println("UserRepositoryImpl: getProfile error: ${e.message}")
             e.printStackTrace()
             emit(Resource.Error(
@@ -316,6 +317,7 @@ class UserRepositoryImpl constructor(
             val response = api.getProfileById(userId)
             emit(Resource.Success(response))
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             emit(Resource.Error(
                 message = e.message ?: "Failed to load profile",
                 data = null

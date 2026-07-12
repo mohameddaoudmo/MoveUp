@@ -14,49 +14,49 @@ data class MatchDto(
     @SerialName("id")
     val id: Int,
     @SerialName("date")
-    val date: String?,
+    val date: String? = null,
     @SerialName("gender")
-    val gender: String?,
+    val gender: String? = null,
     @SerialName("price")
-    val price: String?,
+    val price: String? = null,
     @SerialName("currency")
-    val currency: String?,
+    val currency: String? = null,
     @SerialName("status")
-    val status: String?,
+    val status: String? = null,
     @SerialName("name")
-    val name: String?,
+    val name: String? = null,
     @SerialName("players_per_side")
-    val playersPerSide: JsonElement?, // Can be String or Int
+    val playersPerSide: JsonElement? = null, // Can be String or Int
     @SerialName("start_time")
-    val startTime: String?,
+    val startTime: String? = null,
     @SerialName("end_time")
-    val endTime: String?,
+    val endTime: String? = null,
     @SerialName("About")
-    val About: String?,
+    val About: String? = null,
     @SerialName("playground")
-    val playground: PlaygroundDto?,
+    val playground: PlaygroundDto? = null,
     @SerialName("organizer")
-    val organizer: OrganizerDto?,
+    val organizer: OrganizerDto? = null,
     @SerialName("players")
-    val players: List<PlayerDto>?,
+    val players: List<PlayerDto>? = null,
     @SerialName("players_count")
-    val playersCount: Int?,
+    val playersCount: Int? = null,
     @SerialName("white_team_players_count")
-    val whiteTeamPlayersCount: Int?,
+    val whiteTeamPlayersCount: Int? = null,
     @SerialName("dark_team_players_count")
-    val darkTeamPlayersCount: Int?,
+    val darkTeamPlayersCount: Int? = null,
     @SerialName("paid_online")
-    val paidOnline: JsonElement?, // Can be Boolean or Int (1/0)
+    val paidOnline: JsonElement? = null, // Can be Boolean or Int (1/0)
     @SerialName("refund")
-    val refund: JsonElement?, // Can be Boolean or Int (1/0)
+    val refund: JsonElement? = null, // Can be Boolean or Int (1/0)
     @SerialName("created_at")
-    val createdAt: String?,
+    val createdAt: String? = null,
     @SerialName("total_price")
-    val totalPrice: Double?,
+    val totalPrice: Double? = null,
     @SerialName("updated_at")
-    val updatedAt: String?,
+    val updatedAt: String? = null,
     @SerialName("distance")
-    val distance: Double?
+    val distance: Double? = null
 )
 
 @Serializable
@@ -64,67 +64,67 @@ data class PlaygroundDto(
     @SerialName("id")
     val id: Int,
     @SerialName("site_id")
-    val siteId: JsonElement?, // Can be Int or String
+    val siteId: JsonElement? = null, // Can be Int or String
     @SerialName("name")
-    val name: String?,
+    val name: String? = null,
     @SerialName("owner")
-    val owner: String?,
+    val owner: String? = null,
     @SerialName("owner_id")
-    val ownerId: Int?,
+    val ownerId: Int? = null,
     @SerialName("address")
-    val address: String?,
+    val address: String? = null,
     @SerialName("city")
-    val city: String?,
+    val city: String? = null,
     @SerialName("telephone")
-    val telephone: String?,
+    val telephone: String? = null,
     @SerialName("email")
-    val email: String?,
+    val email: String? = null,
     @SerialName("grass_type")
-    val grassType: String?,
+    val grassType: String? = null,
     @SerialName("accessibility")
-    val accessibility: Int?,
+    val accessibility: Int? = null,
     @SerialName("status")
-    val status: JsonElement?, // Can be String or Boolean
+    val status: JsonElement? = null, // Can be String or Boolean
     @SerialName("disability_parking")
-    val disabilityParking: Boolean?,
+    val disabilityParking: Boolean? = null,
     @SerialName("disability_activity_areas")
-    val disabilityActivityAreas: Boolean?,
+    val disabilityActivityAreas: Boolean? = null,
     @SerialName("disability_social_areas")
-    val disabilitySocialAreas: Boolean?,
+    val disabilitySocialAreas: Boolean? = null,
     @SerialName("disability_spectator_areas")
-    val disabilitySpectatorAreas: Boolean?,
+    val disabilitySpectatorAreas: Boolean? = null,
     @SerialName("disability_changing_facilities")
-    val disabilityChangingFacilities: Boolean?,
+    val disabilityChangingFacilities: Boolean? = null,
     @SerialName("disability_toilets")
-    val disabilityToilets: Boolean?,
+    val disabilityToilets: Boolean? = null,
     @SerialName("disability_finding_and_reaching_the_entrance")
-    val disabilityFindingAndReachingTheEntrance: Boolean?,
+    val disabilityFindingAndReachingTheEntrance: Boolean? = null,
     @SerialName("disability_reception_area")
-    val disabilityReceptionArea: Boolean?,
+    val disabilityReceptionArea: Boolean? = null,
     @SerialName("disability_doorways")
-    val disabilityDoorways: Boolean?,
+    val disabilityDoorways: Boolean? = null,
     @SerialName("disability_emergency_exits")
-    val disabilityEmergencyExits: Boolean?,
+    val disabilityEmergencyExits: Boolean? = null,
     @SerialName("latitude")
-    val latitude: JsonElement?, // Can be Double or String
+    val latitude: JsonElement? = null, // Can be Double or String
     @SerialName("longitude")
-    val longitude: JsonElement?, // Can be Double or String
+    val longitude: JsonElement? = null, // Can be Double or String
     @SerialName("distance")
-    val distance: Double?,
+    val distance: Double? = null,
     @SerialName("average_rating")
-    val averageRating: JsonElement?, // Can be String or Number
+    val averageRating: JsonElement? = null, // Can be String or Number
     @SerialName("category_id")
-    val categoryId: Int?,
+    val categoryId: Int? = null,
     @SerialName("category")
-    val category: CategoryDto?,
+    val category: CategoryDto? = null,
     @SerialName("user")
-    val user: OrganizerDto?,
+    val user: OrganizerDto? = null,
     @SerialName("media")
-    val media: List<MediaDto>?,
+    val media: List<MediaDto>? = null,
     @SerialName("slots")
-    val slots: List<String>?,
+    val slots: List<String>? = null,
     @SerialName("about")
-    val about: String?
+    val about: String? = null
 )
 
 @Serializable
@@ -144,35 +144,35 @@ data class OrganizerDto(
     @SerialName("id")
     val id: Int,
     @SerialName("FirstName")
-    val firstName: String?,
+    val firstName: String? = null,
     @SerialName("LastName")
-    val lastName: String?,
+    val lastName: String? = null,
     @SerialName("NickName")
-    val nickName: String?,
+    val nickName: String? = null,
     @SerialName("email")
-    val email: String?,
+    val email: String? = null,
     @SerialName("phone")
-    val phone: String?,
+    val phone: String? = null,
     @SerialName("Date_Of_Birth")
-    val dateOfBirth: String?,
+    val dateOfBirth: String? = null,
     @SerialName("image")
-    val image: String?,
+    val image: String? = null,
     @SerialName("status")
-    val status: Boolean?,
+    val status: Boolean? = null,
     @SerialName("gender")
-    val gender: String?,
+    val gender: String? = null,
     @SerialName("balance")
-    val balance: String?,
+    val balance: String? = null,
     @SerialName("currency")
-    val currency: String?,
+    val currency: String? = null,
     @SerialName("self_Ranking")
-    val selfRanking: String?,
+    val selfRanking: String? = null,
     @SerialName("longitude")
-    val longitude: String?,
+    val longitude: String? = null,
     @SerialName("latitude")
-    val latitude: String?,
+    val latitude: String? = null,
     @SerialName("average_rating")
-    val averageRating: JsonElement? // Can be String or Number
+    val averageRating: JsonElement? = null // Can be String or Number
 )
 
 @Serializable
@@ -180,39 +180,39 @@ data class PlayerDto(
     @SerialName("id")
     val id: Int,
     @SerialName("FirstName")
-    val firstName: String?,
+    val firstName: String? = null,
     @SerialName("LastName")
-    val lastName: String?,
+    val lastName: String? = null,
     @SerialName("NickName")
-    val nickName: String?,
+    val nickName: String? = null,
     @SerialName("email")
-    val email: String?,
+    val email: String? = null,
     @SerialName("phone")
-    val phone: String?,
+    val phone: String? = null,
     @SerialName("Date_Of_Birth")
-    val dateOfBirth: String?,
+    val dateOfBirth: String? = null,
     @SerialName("image")
-    val image: String?,
+    val image: String? = null,
     @SerialName("status")
-    val status: Boolean?,
+    val status: Boolean? = null,
     @SerialName("gender")
-    val gender: String?,
+    val gender: String? = null,
     @SerialName("balance")
-    val balance: String?,
+    val balance: String? = null,
     @SerialName("currency")
-    val currency: String?,
+    val currency: String? = null,
     @SerialName("self_Ranking")
-    val selfRanking: String?,
+    val selfRanking: String? = null,
     @SerialName("longitude")
-    val longitude: String?,
+    val longitude: String? = null,
     @SerialName("latitude")
-    val latitude: String?,
+    val latitude: String? = null,
     @SerialName("team_side")
-    val teamSide: String?,
+    val teamSide: String? = null,
     @SerialName("location")
-    val location: PlayerLocationDto?,
+    val location: PlayerLocationDto? = null,
     @SerialName("average_rating")
-    val averageRating: JsonElement? // Can be String or Number
+    val averageRating: JsonElement? = null // Can be String or Number
 )
 
 @Serializable
@@ -259,7 +259,7 @@ data class PaginatedDataDto(
     @SerialName("data")
     val data: List<MatchDto>,
     @SerialName("pagination")
-    val pagination: PaginationDto?
+    val pagination: PaginationDto? = null
 )
 
 
@@ -274,7 +274,7 @@ data class SearchMatchResponseDto(
     @SerialName("data")
     val data: SearchMatchDataDto,
     @SerialName("pagination")
-    val pagination: PaginationDto?
+    val pagination: PaginationDto? = null
 )
 
 @Serializable

@@ -116,8 +116,9 @@ class MainActivity : ComponentActivity() {
     // -----------------------------------------------------------------------
     // Lifecycle
     // -----------------------------------------------------------------------
-    @OptIn(ExperimentalPermissionsApi::class)
+    @OptIn(ExperimentalPermissionsApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        androidx.compose.foundation.ComposeFoundationFlags.isNonComposedClickableEnabled = false
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Make application context available for KMP UrlOpener
@@ -211,7 +212,7 @@ class MainActivity : ComponentActivity() {
 
                             // Control icon colors in status + nav bar
                             val controller = WindowCompat.getInsetsController(window, view)
-                            controller.isAppearanceLightStatusBars = !darkTheme
+                            controller.isAppearanceLightStatusBars = true
                             controller.isAppearanceLightNavigationBars = !darkTheme
                         }
 
