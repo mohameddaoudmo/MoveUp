@@ -530,6 +530,11 @@ fun NavGraph(
                     },
                     onNavigateToPlaygroundDashboard = { playgroundId ->
                         navController.navigate(Screen.PlaygroundMasterDashboard.createRoute(playgroundId))
+                    },
+                    onNavigateToLogin = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.Home.route) { inclusive = true }
+                        }
                     }
                 )
             }

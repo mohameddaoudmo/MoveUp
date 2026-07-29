@@ -2,6 +2,7 @@ package com.moveup.semicolonltd.presentation.profile
 
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -29,6 +30,8 @@ import com.moveup.semicolonltd.generated.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.moveup.semicolonltd.util.rememberImagePickerLauncher
+import com.moveup.semicolonltd.util.formatWith
 
 
 
@@ -354,7 +357,7 @@ fun PlayerProfileEditScreen(
                 
                 LabeledReadOnlyField(
                     label = stringResource(Res.string.label_self_ranking),
-                    value = if (state.selfRanking.isNotEmpty()) stringResource(Res.string.skill_level_format, state.selfRanking.toIntOrNull() ?: 0) else stringResource(Res.string.hint_select_skill),
+                    value = if (state.selfRanking.isNotEmpty()) stringResource(Res.string.skill_level_format).formatWith(state.selfRanking.toIntOrNull() ?: 0) else stringResource(Res.string.hint_select_skill),
                     trailingContent = { 
                         Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray) 
                     },
@@ -397,7 +400,7 @@ fun PlayerProfileEditScreen(
                                             .padding(vertical = 12.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text(text = "${stringResource(Res.string.skill_level_format, level)} - $levelLabel", style = MaterialTheme.typography.bodyLarge)
+                                        Text(text = "${stringResource(Res.string.skill_level_format).formatWith(level)} - $levelLabel", style = MaterialTheme.typography.bodyLarge)
                                         if (state.selfRanking == level.toString()) {
                                             Icon(
                                                 imageVector = Icons.Default.Check,
@@ -461,7 +464,59 @@ fun PlayerProfileEditScreen(
 
 @Composable
 fun ProfileImageUpload(initialImageBytes: ByteArray?, currentImageUrl: String?, onImageSelected: (ByteArray?) -> Unit) {
-    // TODO: Implement KMP Image Picker
+    val imageLauncher = rememberImagePickerLauncher { bytes ->
+        onImageSelected(bytes)
+    }
+
+    Box(
+        contentAlignment = Alignment.BottomEnd,
+        modifier = Modifier.padding(vertical = 8.dp)
+    ) {
+        val painter = when {
+            initialImageBytes != null -> {
+                // Selected local image bytes
+                rememberAsyncImagePainter(model = initialImageBytes)
+            }
+            !currentImageUrl.isNullOrBlank() && currentImageUrl != "http://move-up.gostcode.com/public/placeholders/user.png" -> {
+                // Current profile image URL
+                rememberAsyncImagePainter(model = currentImageUrl)
+            }
+            else -> {
+                // Placeholder
+                painterResource(Res.drawable.profileofplayer)
+            }
+        }
+
+        Image(
+            painter = painter,
+            contentDescription = stringResource(Res.string.desc_profile_picture),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(140.dp)
+                .clip(CircleShape)
+                .border(2.dp, Color(0xFF007AFF).copy(alpha = 0.5f), CircleShape)
+                .clickable { imageLauncher() }
+        )
+
+        // The Camera Icon Badge
+        Box(
+            modifier = Modifier
+                .offset(x = (-4).dp, y = (-4).dp)
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFFFD740))
+                .border(2.dp, Color.White, CircleShape)
+                .clickable { imageLauncher() },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.CameraAlt,
+                contentDescription = stringResource(Res.string.action_edit_photo),
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
 }
 @Composable
 fun LabeledReadOnlyField(

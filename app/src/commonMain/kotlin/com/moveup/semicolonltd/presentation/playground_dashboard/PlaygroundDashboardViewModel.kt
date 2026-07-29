@@ -22,6 +22,9 @@ class PlaygroundDashboardViewModel constructor(
     private val _dashboardState = MutableStateFlow<com.moveup.semicolonltd.core.util.Resource<com.moveup.semicolonltd.domain.model.OrganizerDashboard>>(com.moveup.semicolonltd.core.util.Resource.Loading())
     val dashboardState: StateFlow<com.moveup.semicolonltd.core.util.Resource<com.moveup.semicolonltd.domain.model.OrganizerDashboard>> = _dashboardState.asStateFlow()
 
+    private val _sessionExpired = MutableStateFlow(false)
+    val sessionExpired: StateFlow<Boolean> = _sessionExpired.asStateFlow()
+
     init {
         loadData()
     }
@@ -34,9 +37,17 @@ class PlaygroundDashboardViewModel constructor(
             if (token.isNotEmpty()) {
                 getOrganizerDashboardUseCase(token).collect { result ->
                     _dashboardState.value = result
+                    if (result is com.moveup.semicolonltd.core.util.Resource.Error) {
+                        val msg = result.message ?: ""
+                        if (msg.contains("Session expired", ignoreCase = true) || msg.contains("Unauthorized", ignoreCase = true) || msg.contains("401", ignoreCase = true)) {
+                            userPreferencesManager.clearAuthToken()
+                            _sessionExpired.value = true
+                        }
+                    }
                 }
             } else {
                 _dashboardState.value = com.moveup.semicolonltd.core.util.Resource.Error("Unauthorized")
+                _sessionExpired.value = true
             }
         }
     }

@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
@@ -7,7 +7,7 @@ import kotlinx.serialization.SerialName
 data class WalletBalanceResponseDto(
     @SerialName("status") val status: Int,
     @SerialName("message") val message: String,
-    @SerialName("data") val data: WalletBalanceDataDto
+    @SerialName("data") val data: WalletBalanceDataDto? = null
 )
 
 @Serializable

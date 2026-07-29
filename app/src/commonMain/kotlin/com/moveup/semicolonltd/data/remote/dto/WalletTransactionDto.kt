@@ -27,7 +27,7 @@ data class WalletTransactionDto(
 data class PaginatedWalletResponseDto(
     @SerialName("status") val status: Int,
     @SerialName("message") val message: String,
-    @SerialName("data") val data: WalletDataWrapperDto,
+    @SerialName("data") val data: WalletDataWrapperDto? = null,
     @SerialName("pagination") val pagination: PaginationDto? = null
 )
 

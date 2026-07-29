@@ -99,6 +99,7 @@ import com.moveup.semicolonltd.core.util.Resource
 import com.moveup.semicolonltd.core.util.CountryHelper
 import com.moveup.semicolonltd.core.util.Country
 import com.moveup.semicolonltd.presentation.auth.components.CountryPickerBottomSheet
+import com.moveup.semicolonltd.util.rememberImagePickerLauncher
 
 
 
@@ -1169,7 +1170,9 @@ fun ProfileImageUpload(
     initialImageBytes: ByteArray?,
     onImageSelected: (ByteArray?) -> Unit
 ) {
-    // TODO: Implement KMP Image Picker
+    val imageLauncher = rememberImagePickerLauncher { bytes ->
+        onImageSelected(bytes)
+    }
 
     Box(
         contentAlignment = Alignment.BottomEnd,
@@ -1191,7 +1194,7 @@ fun ProfileImageUpload(
                 .size(140.dp)
                 .clip(CircleShape)
                 .border(2.dp, Color(0xFF007AFF).copy(alpha = 0.5f), CircleShape)
-                .clickable { /* TODO: Image picker */ }
+                .clickable { imageLauncher() }
         )
 
         // The Camera Icon Badge
@@ -1201,7 +1204,8 @@ fun ProfileImageUpload(
                 .size(36.dp)
                 .clip(CircleShape)
                 .background(Color(0xFFFFD740))
-                .border(2.dp, Color.White, CircleShape),
+                .border(2.dp, Color.White, CircleShape)
+                .clickable { imageLauncher() },
             contentAlignment = Alignment.Center
         ) {
             Icon(

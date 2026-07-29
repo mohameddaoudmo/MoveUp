@@ -228,10 +228,21 @@ class MatchRepositoryImpl constructor(
             )
             
             if (response.status == 200) {
-                emit(Result.Success(response.data.toDomain()))
+                val match = response.data?.toDomain()
+                if (match != null) {
+                    emit(Result.Success(match))
+                } else {
+                    emit(Result.Error(Exception("Join match succeeded but no data was returned.")))
+                }
             } else {
                 // Parse error message from response
+                val serverError = response.error?.firstOrNull() ?: ""
                 val errorMessage = when {
+                    response.status == 407 || 
+                    serverError.contains("balance", ignoreCase = true) ||
+                    serverError.contains("fund", ignoreCase = true) ||
+                    response.message.contains("balance", ignoreCase = true) ->
+                        "INSUFFICIENT_FUNDS"
                     response.message.contains("match_is_closed_or_already_started", ignoreCase = true) -> 
                         "This match is closed or already started. You cannot join at this time."
                     response.message.contains("Invalid credentials", ignoreCase = true) ||
@@ -239,13 +250,16 @@ class MatchRepositoryImpl constructor(
                         "Authentication failed. Please login again."
                     response.message.contains("match is full", ignoreCase = true) ->
                         "This match is already full."
+                    serverError.isNotEmpty() -> serverError
                     else -> response.message.ifEmpty { "Failed to join match. Please try again." }
                 }
                 emit(Result.Error(Exception(errorMessage)))
             }
         } catch (e: Exception) {
             val errorMessage = when {
-                e.message?.contains("407") == true ->
+                e.message?.contains("407") == true ||
+                e.message?.contains("balance", ignoreCase = true) == true ||
+                e.message?.contains("fund", ignoreCase = true) == true ->
                     "INSUFFICIENT_FUNDS"
                 e.message?.contains("No authentication token") == true ->
                     "Please login to join matches."

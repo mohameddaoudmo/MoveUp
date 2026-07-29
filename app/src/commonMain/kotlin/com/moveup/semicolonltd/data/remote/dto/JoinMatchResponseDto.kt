@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
@@ -10,5 +10,7 @@ data class JoinMatchResponseDto(
     @SerialName("message")
     val message: String,
     @SerialName("data")
-    val data: MatchDto
+    val data: MatchDto? = null,
+    @SerialName("error")
+    val error: List<String>? = null
 )

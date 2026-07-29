@@ -134,9 +134,16 @@ fun PlayerHomeScreen(
     val userName by viewModel.userName.collectAsState()
     val upcomingMatch by viewModel.upcomingMatch.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
+    val sessionExpired by viewModel.sessionExpired.collectAsState()
 
     // Request location permission
     val locationPermissionState = rememberLocationPermissionPresenter()
+
+    LaunchedEffect(sessionExpired) {
+        if (sessionExpired) {
+            onNavigateToLogin()
+        }
+    }
 
     // Load matches and playgrounds only once when screen is first composed
     LaunchedEffect(Unit) {

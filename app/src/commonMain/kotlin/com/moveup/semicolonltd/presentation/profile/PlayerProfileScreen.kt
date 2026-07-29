@@ -3,6 +3,8 @@ package com.moveup.semicolonltd.presentation.profile
 
 import com.moveup.semicolonltd.generated.resources.*
 import org.jetbrains.compose.resources.*
+import com.moveup.semicolonltd.common.SvgImage
+import com.moveup.semicolonltd.ui.theme.ChivoFontFamily
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -1068,162 +1070,256 @@ fun RealFifaCard(
     name: String = "MOHAMED ALAA",
     profileImage: String? = null,
     rating: String = "88",
-    position: String = "", // This will be extracted from user location
+    position: String = "",
     selfRanking: String = "7",
     matches: String = "100",
     location: String? = "Berlin, Germany",
     nationality: String? = null
 ) {
-    // The main container for the card
+    val font = ChivoFontFamily
+
+    val locParts = location?.split(",")?.map { it.trim() } ?: listOf("BERLIN", "GERMANY")
+    val displayCountry = if (!nationality.isNullOrEmpty()) {
+        nationality.uppercase()
+    } else {
+        (locParts.getOrNull(1) ?: "GERMANY").uppercase()
+    }
+
+    // Fixed card dimensions — portrait aspect ratio
+    val cardWidth = 290.dp
+    val cardHeight = 400.dp
+
     Box(
         modifier = Modifier
-            .width(320.dp) // Adjust width as needed
-            .wrapContentHeight()
+            .width(cardWidth)
+            .height(cardHeight)
     ) {
-        // 1. BACKGROUND PNG (The empty gold card)
+        // Background card PNG fills entirely
         Image(
-            painter = painterResource( Res.drawable.real_fifa_card),
+            painter = painterResource(Res.drawable.real_fifa_card),
             contentDescription = null,
-            modifier = Modifier.fillMaxWidth().height(460.dp),
-            contentScale = ContentScale.FillWidth
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds
         )
 
-        // 2. PLAYER IMAGE 
-        // We place this inside the card. Usually, FIFA cards have the player 
-        // cut out with a transparent background.
-        Column(modifier = Modifier              .align(Alignment.TopEnd)
-        ) {
-            Spacer(Modifier.height(50.dp))
-            Image(
-                painter = rememberAsyncImagePainter(model = profileImage ?: Res.drawable.profileofplayer),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(180.dp)
-                    .padding(top = 10.dp, end = 20.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.FillBounds
-            )
- }
-
-        // 3. TOP LEFT STATS (Rating, Position, Flag)
-        Column(
+        // Top section: left stats + right player image — occupies top 62% of card
+        Row(
             modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 15.dp, top = 50.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxWidth()
+                .padding(
+                    top = 24.dp,
+                    start = 12.dp,
+                    end = 12.dp
+                )
+                .height(cardHeight * 0.55f),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.Bottom) {
+            // LEFT: Rating / Position / Flag
+            Column(
+                modifier = Modifier.width(100.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                // Rating number big
                 Text(
                     text = (rating.toFloatOrNull()?.toInt() ?: 0).toString(),
-                    fontSize = 42.sp,
+                    fontSize = 44.sp,
                     fontWeight = FontWeight.Black,
-                    color = FifaCardText
-                )
-                Text(
-                    text = " AVG",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
                     color = FifaCardText,
-                    modifier = Modifier.padding(bottom = 6.dp)
+                    fontFamily = font,
+                    lineHeight = 44.sp
+                )
+                // AVG label
+                Text(
+                    text = "AVG",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = FifaCardText.copy(alpha = 0.8f),
+                    fontFamily = font,
+                    letterSpacing = 2.sp
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                // Position
+                Text(
+                    text = position,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Black,
+                    color = FifaCardText,
+                    fontFamily = font,
+                    maxLines = 1,
+                    letterSpacing = 1.sp
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                // Flag badge
+                if (!nationality.isNullOrEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .width(38.dp)
+                            .height(26.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .border(1.dp, FifaCardText.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
+                    ) {
+                        SvgImage(
+                            url = "https://flagcdn.com/${nationality.lowercase()}.svg",
+                            contentDescription = "Flag",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            // RIGHT: Player photo with metallic border
+            Box(
+                modifier = Modifier
+                    .size(145.dp)
+                    .clip(CircleShape)
+                    .border(
+                        width = 3.dp,
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFFF6E29E),
+                                Color(0xFFD4AF37),
+                                Color(0xFF996515)
+                            )
+                        ),
+                        shape = CircleShape
+                    )
+            ) {
+                Image(
+                    painter = rememberAsyncImagePainter(
+                        model = profileImage ?: Res.drawable.profileofplayer
+                    ),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                    contentScale = ContentScale.Crop
                 )
             }
-            
-            Text(
-                text = position,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Medium,
-                color = FifaCardText
-            )
-
-            // Flag Image - Dynamic based on Nationality
-            if (!nationality.isNullOrEmpty()) {
-                AsyncImage(model = "https://flagcdn.com/${nationality.lowercase()}.svg", contentDescription = "Nationality Flag", modifier = Modifier.width(36.dp).height(24.dp).padding(top = 4.dp))
-            }
-
         }
 
-        // 4. LOWER CARD CONTENT (Name and Stats)
+        // Bottom panel: name + stats — pushed up into the card's lower gold panel
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 60.dp), // Adjust based on PNG shape
+                .padding(
+                    bottom = (cardHeight * 0.165f),
+                    start = 12.dp,
+                    end = 12.dp
+                ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Horizontal Line above name
+            // Top divider
             HorizontalDivider(
-                modifier = Modifier.fillMaxWidth(0.7f),
-                thickness = 1.dp,
+                modifier = Modifier.fillMaxWidth(0.72f),
+                thickness = 1.2.dp,
                 color = FifaCardText.copy(alpha = 0.3f)
             )
 
-            // Player Name
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Player name
             Text(
                 text = name.uppercase(),
-                fontSize = 26.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Black,
                 color = FifaCardText,
-                modifier = Modifier.padding(vertical = 4.dp)
+                fontFamily = font,
+                letterSpacing = 1.5.sp,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 8.dp)
             )
 
-            // Horizontal Line below name
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Bottom divider
             HorizontalDivider(
-                modifier = Modifier.fillMaxWidth(0.7f),
-                thickness = 1.dp,
+                modifier = Modifier.fillMaxWidth(0.72f),
+                thickness = 1.2.dp,
                 color = FifaCardText.copy(alpha = 0.3f)
             )
 
-            // STATS GRID
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            // First Row: Ranking | Matches
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Stats row: Ranking | Matches | Country
             Row(
-                modifier = Modifier.fillMaxWidth(0.8f),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(0.88f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
             ) {
-                Text(
-                    text = "${selfRanking} SELF RANKING",
+                // Self Ranking
+                Column(
                     modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = FifaCardText
-                )
-                VerticalDivider(modifier = Modifier.height(20.dp), color = FifaCardText.copy(alpha = 0.3f))
-                Text(
-                    text = "MATCHES : $matches",
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = selfRanking,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Black,
+                        color = FifaCardText,
+                        fontFamily = font
+                    )
+                    Text(
+                        text = "RANK",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = FifaCardText.copy(alpha = 0.7f),
+                        fontFamily = font,
+                        letterSpacing = 1.sp
+                    )
+                }
+
+                // Divider
+                Box(modifier = Modifier.width(1.dp).height(28.dp).background(FifaCardText.copy(alpha = 0.25f)))
+
+                // Matches
+                Column(
                     modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = FifaCardText
-                )
-            }
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = matches,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Black,
+                        color = FifaCardText,
+                        fontFamily = font
+                    )
+                    Text(
+                        text = "MATCHES",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = FifaCardText.copy(alpha = 0.7f),
+                        fontFamily = font,
+                        letterSpacing = 1.sp
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(8.dp))
+                // Divider
+                Box(modifier = Modifier.width(1.dp).height(28.dp).background(FifaCardText.copy(alpha = 0.25f)))
 
-            // Second Row: City | Country (Split location if possible)
-            val locParts = location?.split(",")?.map { it.trim() } ?: listOf("BERLIN", "GERMANY")
-            val city = locParts.getOrNull(0) ?: "BERLIN"
-            
-            val displayCountry = if (!nationality.isNullOrEmpty()) {
-                nationality
-            } else {
-                locParts.getOrNull(1) ?: "GERMANY"
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(0.8f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = displayCountry.uppercase(),
+                // Country
+                Column(
                     modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = FifaCardText
-                )
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = displayCountry,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Black,
+                        color = FifaCardText,
+                        fontFamily = font,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "COUNTRY",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = FifaCardText.copy(alpha = 0.7f),
+                        fontFamily = font,
+                        letterSpacing = 1.sp
+                    )
+                }
             }
         }
     }
@@ -1239,14 +1335,20 @@ fun FifaCardWithDownload(
     val graphicsLayer = rememberGraphicsLayer()
     val coroutineScope = rememberCoroutineScope()
     
-    // Extract position from user location (e.g., "Striker - ST" -> "ST" or "Striker" -> "Striker")
+    // Extract position from user location and map to abbreviation
     val position = user?.location?.let { locationName ->
-        if (locationName.contains(" - ")) {
-            // Extract part after " - " (e.g., "Striker - ST" -> "ST")
+        val rawPosition = if (locationName.contains(" - ")) {
             locationName.substringAfter(" - ").trim()
         } else {
-            // Take first word (e.g., "Striker" -> "Striker")
             locationName.split(" ").firstOrNull() ?: "ST"
+        }
+        
+        when (rawPosition.lowercase()) {
+            "defender" -> "DEF"
+            "midfielder" -> "MID"
+            "attacker", "forward", "striker" -> "ATT"
+            "goalkeeper" -> "GK"
+            else -> if (rawPosition.length > 3) rawPosition.take(3).uppercase() else rawPosition.uppercase()
         }
     } ?: "ST"
     

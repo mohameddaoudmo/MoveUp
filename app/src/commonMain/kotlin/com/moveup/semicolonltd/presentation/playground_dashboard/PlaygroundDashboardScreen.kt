@@ -47,10 +47,18 @@ fun PlaygroundDashboardScreen(
     onNavigateProfile: () -> Unit = {},
     onNavigateNotifications: () -> Unit = {},
     onNavigateToPlaygroundDashboard: (String) -> Unit = {},
+    onNavigateToLogin: () -> Unit = {},
     viewModel: PlaygroundDashboardViewModel = koinViewModel()
 ) {
     val userName by viewModel.userName.collectAsState()
     val dashboardState by viewModel.dashboardState.collectAsState()
+    val sessionExpired by viewModel.sessionExpired.collectAsState()
+
+    androidx.compose.runtime.LaunchedEffect(sessionExpired) {
+        if (sessionExpired) {
+            onNavigateToLogin()
+        }
+    }
 
     Scaffold(
         containerColor = BackgroundGray,

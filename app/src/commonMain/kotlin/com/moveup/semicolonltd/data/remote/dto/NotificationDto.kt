@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
 
 import com.moveup.semicolonltd.domain.model.Notification
 import com.moveup.semicolonltd.domain.model.PaginatedNotifications
@@ -40,9 +40,9 @@ data class PaginatedNotificationResponseDto(
     @SerialName("message")
     val message: String,
     @SerialName("data")
-    val data: NotificationDataWrapperDto,
+    val data: NotificationDataWrapperDto? = null,
     @SerialName("pagination")
-    val pagination: PaginationDto
+    val pagination: PaginationDto? = null
 )
 
 @Serializable
@@ -66,15 +66,15 @@ fun NotificationDto.toDomain(): Notification {
 
 fun PaginatedNotificationResponseDto.toDomain(): PaginatedNotifications {
     return PaginatedNotifications(
-        notifications = data.notifications.map { it.toDomain() },
+        notifications = data?.notifications?.map { it.toDomain() } ?: emptyList(),
         pagination = Pagination(
-            total = pagination.total,
-            lastPage = pagination.lastPage,
-            totalPages = pagination.totalPages,
-            perPage = pagination.perPage,
-            currentPage = pagination.currentPage,
-            nextPageUrl = pagination.nextPageUrl,
-            prevPageUrl = pagination.prevPageUrl
+            total = pagination?.total ?: 0,
+            lastPage = pagination?.lastPage ?: 0,
+            totalPages = pagination?.totalPages ?: 0,
+            perPage = pagination?.perPage ?: 0,
+            currentPage = pagination?.currentPage ?: 1,
+            nextPageUrl = pagination?.nextPageUrl,
+            prevPageUrl = pagination?.prevPageUrl
         )
     )
 }

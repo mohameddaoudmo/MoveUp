@@ -25,7 +25,7 @@ class WalletRepositoryImpl constructor(
             val response = apiService.getWalletTransactions(formattedToken, page = page)
 
             if (response.status == 200) {
-                val transactions = response.data.transactions.map { it.toDomain() }
+                val transactions = response.data?.transactions?.map { it.toDomain() } ?: emptyList()
                 emit(Result.Success(transactions))
             } else {
                 emit(Result.Error(Exception(response.message)))

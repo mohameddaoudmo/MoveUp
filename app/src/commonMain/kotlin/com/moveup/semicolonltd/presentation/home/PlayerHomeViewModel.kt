@@ -8,6 +8,7 @@ import com.moveup.semicolonltd.domain.model.Playground
 import com.moveup.semicolonltd.domain.use_case.home.GetHomeDataUseCase
 import com.moveup.semicolonltd.util.GlobalErrorManager
 import com.moveup.semicolonltd.util.LocationHelper
+import com.moveup.semicolonltd.data.local.UserPreferencesManager
 import org.koin.android.annotation.KoinViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +27,8 @@ sealed class UiState<out T> {
 class PlayerHomeViewModel constructor(
     private val getHomeDataUseCase: GetHomeDataUseCase,
     private val locationHelper: LocationHelper,
-    private val globalErrorManager: GlobalErrorManager
+    private val globalErrorManager: GlobalErrorManager,
+    private val userPreferencesManager: UserPreferencesManager
 ) : ViewModel() {
 
     private val _nearbyMatchesState = MutableStateFlow<UiState<List<Match>>>(UiState.Loading)
@@ -49,6 +51,9 @@ class PlayerHomeViewModel constructor(
 
     private val _upcomingMatch = MutableStateFlow<Match?>(null)
     val upcomingMatch: StateFlow<Match?> = _upcomingMatch.asStateFlow()
+
+    private val _sessionExpired = MutableStateFlow(false)
+    val sessionExpired: StateFlow<Boolean> = _sessionExpired.asStateFlow()
 
     init {
         loadData()
@@ -121,11 +126,17 @@ class PlayerHomeViewModel constructor(
                 _isProfileLoading.value = false
                 val msg = result.message ?: "Unknown error occurred"
                 
-                // Propagate error to all relevant states so UI shows error / retry
-                _nearbyMatchesState.value = UiState.Error(msg)
-                _nearbyPlaygroundsState.value = UiState.Error(msg)
-                
-                globalErrorManager.showApiError { loadData() }
+                if (msg.contains("Session expired", ignoreCase = true) || msg.contains("Unauthorized", ignoreCase = true) || msg.contains("401", ignoreCase = true)) {
+                    viewModelScope.launch {
+                        userPreferencesManager.clearAuthToken()
+                        _sessionExpired.value = true
+                    }
+                } else {
+                    // Propagate error to all relevant states so UI shows error / retry
+                    _nearbyMatchesState.value = UiState.Error(msg)
+                    _nearbyPlaygroundsState.value = UiState.Error(msg)
+                    globalErrorManager.showApiError { loadData() }
+                }
             }
         }
     }

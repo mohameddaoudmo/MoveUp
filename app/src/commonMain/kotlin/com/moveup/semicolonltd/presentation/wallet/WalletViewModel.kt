@@ -208,6 +208,7 @@ class WalletViewModel constructor(
                 val response = apiService.getStripeConnectStatus(formattedToken)
                 val data = response.data
                 val stripeStatus = when {
+                    data == null -> StripeStatus.NotConnected
                     data.status == "active"
                             && data.chargesEnabled == true
                             && data.payoutsEnabled == true -> StripeStatus.Connected

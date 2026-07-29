@@ -101,7 +101,15 @@ class UserRepositoryImpl constructor(
         try {
             val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
             val response = api.getProfile(formattedToken)
-            emit(Resource.Success(response))
+            if (response.status == 200) {
+                emit(Resource.Success(response))
+            } else {
+                val errorMsg = if (response.status == 401 || response.status == 403) "Session expired" else response.message ?: "Validation Error"
+                emit(Resource.Error(
+                    message = errorMsg,
+                    data = response
+                ))
+            }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             println("UserRepositoryImpl: getProfile error: ${e.message}")
@@ -372,7 +380,15 @@ class UserRepositoryImpl constructor(
         try {
             val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
             val response = api.getOrganizerDashboard(formattedToken)
-            emit(Resource.Success(response.toDomain()))
+            if (response.status == 200) {
+                emit(Resource.Success(response.toDomain()))
+            } else {
+                val errorMsg = if (response.status == 401 || response.status == 403) "Session expired" else response.message.ifEmpty { "Failed to load dashboard data" }
+                emit(Resource.Error(
+                    message = errorMsg,
+                    data = null
+                ))
+            }
         } catch (e: Exception) {
             emit(Resource.Error(
                 message = e.message ?: "Failed to load dashboard data",

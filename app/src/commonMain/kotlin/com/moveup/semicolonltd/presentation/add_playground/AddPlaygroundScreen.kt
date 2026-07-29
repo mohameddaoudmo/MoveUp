@@ -40,6 +40,7 @@ import com.moveup.semicolonltd.presentation.auth.components.CountryPickerBottomS
 import com.moveup.semicolonltd.core.util.CountryHelper
 import com.moveup.semicolonltd.core.util.Country
 import coil3.compose.rememberAsyncImagePainter
+import com.moveup.semicolonltd.util.rememberImagePickerLauncher
 import coil3.svg.SvgDecoder
 import coil3.request.ImageRequest
 import androidx.compose.ui.platform.LocalDensity
@@ -782,8 +783,9 @@ fun Step4Media(
     notes: String,
     onNotesChange: (String) -> Unit
 ) {
-    // TODO: Implement KMP Image Picker
-    // val launcher = rememberLauncherForActivityResult...
+    val imageLauncher = rememberImagePickerLauncher { bytes ->
+        onAddImage(bytes)
+    }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         Text(stringResource(Res.string.title_media_location), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
@@ -805,7 +807,7 @@ fun Step4Media(
         // Media Grid
         MediaGrid(
             mediaItems = mediaItems,
-            onAddClick = { /* TODO: Launch KMP Image Picker */ },
+            onAddClick = { imageLauncher() },
             onRemoveClick = onRemoveImage
         )
 

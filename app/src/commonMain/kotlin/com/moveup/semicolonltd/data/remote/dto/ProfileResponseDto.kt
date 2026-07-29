@@ -1,4 +1,4 @@
-﻿package com.moveup.semicolonltd.data.remote.dto
+package com.moveup.semicolonltd.data.remote.dto
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
@@ -13,7 +13,7 @@ data class ProfileResponseDto(
 
 @Serializable
 data class ProfileData(
-    val user: UserDto
+    val user: UserDto? = null
 )
 
 @Serializable

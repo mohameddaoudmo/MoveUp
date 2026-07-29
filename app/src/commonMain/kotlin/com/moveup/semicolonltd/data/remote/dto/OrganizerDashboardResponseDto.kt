@@ -7,8 +7,8 @@ import kotlinx.serialization.SerialName
 data class OrganizerDashboardResponseDto(
     @SerialName("status") val status: Int,
     @SerialName("message") val message: String,
-    @SerialName("data") val data: OrganizerDashboardDataDto,
-    @SerialName("pagination") val pagination: PaginationDto
+    @SerialName("data") val data: OrganizerDashboardDataDto? = null,
+    @SerialName("pagination") val pagination: PaginationDto? = null
 )
 
 @Serializable
@@ -34,8 +34,8 @@ data class OrganizerInsightsDto(
 
 fun OrganizerDashboardResponseDto.toDomain(): com.moveup.semicolonltd.domain.model.OrganizerDashboard {
     return com.moveup.semicolonltd.domain.model.OrganizerDashboard(
-        playgrounds = data.playgrounds.map { it.toDomain() },
-        insights = data.insights.toDomain()
+        playgrounds = data?.playgrounds?.map { it.toDomain() } ?: emptyList(),
+        insights = data?.insights?.toDomain() ?: com.moveup.semicolonltd.domain.model.OrganizerInsights(0, 0.0)
     )
 }
 

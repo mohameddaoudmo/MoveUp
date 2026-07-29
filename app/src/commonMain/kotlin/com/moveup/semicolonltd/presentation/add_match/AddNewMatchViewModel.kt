@@ -96,14 +96,18 @@ class AddNewMatchViewModel constructor(
                 val formattedToken = if (token.startsWith("Bearer ")) token else "Bearer $token"
                 val response = apiService.getStripeConnectStatus(formattedToken)
                 val data = response.data
-                _stripeGateState.value = when {
-                    data.status == "active" && data.chargesEnabled == true && data.payoutsEnabled == true ->
-                        StripeGateState.Active
-                    data.status == "pending" ->
-                        StripeGateState.Pending
-                    data.status == "incomplete" ->
-                        StripeGateState.Incomplete(data.requirements ?: emptyList())
-                    else -> StripeGateState.NotConnected
+                _stripeGateState.value = if (data == null) {
+                    StripeGateState.NotConnected
+                } else {
+                    when {
+                        data.status == "active" && data.chargesEnabled == true && data.payoutsEnabled == true ->
+                            StripeGateState.Active
+                        data.status == "pending" ->
+                            StripeGateState.Pending
+                        data.status == "incomplete" ->
+                            StripeGateState.Incomplete(data.requirements ?: emptyList())
+                        else -> StripeGateState.NotConnected
+                    }
                 }
             } catch (e: Exception) {
                 _stripeGateState.value = StripeGateState.NotConnected
